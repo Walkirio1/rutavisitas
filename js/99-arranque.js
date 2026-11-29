@@ -136,6 +136,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden) setTimeou
 // de 27-dupla.js
 dpIniciar();
 
+// plan real: con sesión Google y red, se pide al servidor sin tapar la pantalla
+setTimeout(()=>{
+  if(lsGet(SK_MODO)==='google'&&navigator.onLine!==false&&typeof refrescarPlanServidor==='function') refrescarPlanServidor(false);
+},2500);
+
 // de 28-contador.js
 setTimeout(contadorPing,4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) setTimeout(contadorPing,3000);});

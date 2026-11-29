@@ -20,9 +20,26 @@ const dpNombre=()=>((typeof perfil==='function'&&perfil().nombre)||'').trim()||'
 
 // ── Crear la dupla o unirse con el código de 6 letras
 async function dpCrear(){
+  if(typeof esPro==='function'&&!esPro()){
+    if(typeof abrirModalPlan==='function') abrirModalPlan('dupla');
+    const box=document.getElementById('dpBox');
+    if(box&&!dupla()) box.innerHTML='<div class="dp-t">Modo Dupla es del plan Pro</div><div style="font-size:13px;color:var(--text-soft);margin:6px 0 12px">Con el plan Gratis no podés compartir la jornada en vivo.</div><button class="btn ba" type="button" onclick="abrirModalPlan(\'dupla\')">Ver Gratis vs Pro</button>';
+    return;
+  }
   try{
-    const r=await eqApi('POST','/api/dupla/crear',{nombre:dpNombre(),foto:await dpMiniatura(),rol:'navegante'},{api:dpBase()});
-    lsSet(SK_DUPLA,{api:dpBase(),token:r.token,codigo:r.codigo,rol:r.rol,companero:null,version:0});
+    const token=lsGet('logimap:ses')||'';
+    const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),10000);
+    let r,j;
+    try{
+      r=await fetch(String(dpBase()).replace(/\/$/,'')+'/api/dupla/crear',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({nombre:dpNombre(),foto:await dpMiniatura(),rol:'navegante'})});
+      j=await r.json().catch(()=>({}));
+    }finally{clearTimeout(tm);}
+    if(r.status===403){
+      if(typeof abrirModalPlan==='function') abrirModalPlan('dupla');
+      throw new Error(j.error||'El modo Dupla es del plan Pro');
+    }
+    if(!r.ok) throw new Error(j.error||'No se pudo crear la dupla');
+    lsSet(SK_DUPLA,{api:dpBase(),token:j.token,codigo:j.codigo,rol:j.rol,companero:null,version:0});
     if(_dpEs){_dpEs.close();_dpEs=null;}
     dpArrancar();dpPintarDlg();dpPintarCabecera();
   }catch(e){

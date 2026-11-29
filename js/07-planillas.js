@@ -9,7 +9,8 @@ function setPlDef(id){
 function renderPlanillas(){
   const plList=document.getElementById('plList');
   const plEmpty=document.getElementById('plEmpty');
-  document.getElementById('plCount').textContent=planillas.length?`(${planillas.length}/10)`:'';
+  const maxPl=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:10)||10;
+  document.getElementById('plCount').textContent=planillas.length?`(${planillas.length}/${maxPl})`:'';
   plEmpty.style.display='none';
   const fila=(nombre,sub,activa,onclick,extra,abajo)=>`
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 13px;background:var(--bg-2);border:1px solid ${activa?'rgba(16,185,129,.5)':'var(--line-2)'};border-radius:11px;margin-bottom:6px">
@@ -58,6 +59,14 @@ function guardarNuevaPlanilla(){
   if(!nuevaPdfB64){showToast('Elegí un PDF primero',true);return;}
   const nombre=document.getElementById('nuevaPlNombre').value.trim();
   if(!nombre){showToast('Escribí un nombre',true);return;}
+  if(typeof esPro==='function'&&!esPro()){
+    const max=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:1)||1;
+    if(planillas.length>=max){
+      showToast('El plan Gratis incluye '+max+' planilla PDF',true);
+      if(typeof abrirModalPlan==='function') abrirModalPlan('planillas');
+      return;
+    }
+  }
   if(planillas.length>=10){showToast('Máximo 10 planillas',true);return;}
   const np=[{id:'pl_'+Date.now(),nombre,b64:nuevaPdfB64,fecha:hoy()},...planillas].slice(0,10);
   planillas=np;lsSet(SK.planillas,planillas);
@@ -193,8 +202,6 @@ function confirmarDesmarcar(){
 }
 
 async function guardarVisita(soloGuardar,confirmado){
-  const modoLocal=lsGet(SK_MODO)==='local'&&!drv.connected;
-  if(modoLocal) soloGuardar=true; // sin cuenta de Google no hay envío a Drive
   // Editando una visita ya hecha y sin nada marcado ni escrito: probablemente se marcó por error
   const yaHecha=visits[curId]&&visits[curId].done;
   if(yaHecha&&!confirmado&&!Object.values(plC).some(Boolean)&&!document.getElementById('plO').value.trim()&&!fotoData&&!Object.values(plExtra).some(Boolean)){

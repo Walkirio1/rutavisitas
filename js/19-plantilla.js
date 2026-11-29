@@ -243,9 +243,8 @@ async function generarPlanillaGeneralPDF(punto,visita){
 }
 
 
-// ── MARCA DE AGUA (plan gratis) · el plan Pro sale sin marca
-// Todavía no hay cobro: se activa desde Ajustes con una contraseña provisoria (el sistema real de cuentas y pago reemplaza esto)
-const esPro=()=>lsGet('sube:pro')===true;
+// ── MARCA DE AGUA (plan gratis) · Pro y Equipos salen sin marca
+function esPro(){return planActual()!=='gratis';}
 let _logoMarcaBytes=null;
 async function marcaDeAgua(doc,modo){
   if(esPro()) return;
@@ -295,28 +294,162 @@ async function plEdVista(){
 }
 function plVistaCerrar(){document.getElementById('plVistaDlg').classList.remove('show');}
 
-const PRO_HASH='b58bf8d0d9b8f62ea5b8c7f40978ebbb3f1c3bac743796a0ebd381aae969906d'; // SHA-256 de la contraseña provisoria
-async function sha256Hex(t){
-  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
-  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+// ── PLAN: lo define el servidor (POST /api/auth/google y GET /api/plan). Sin clave local.
+const SK_SES_APP='logimap:ses';
+const SK_PLAN_INFO='logimap:plan';
+const LIMITES_GRATIS={maxPuntosDia:20,maxPlanillas:1,calles:false,dupla:false};
+const LIMITES_PAGO={maxPuntosDia:500,maxPlanillas:10,calles:true,dupla:true};
+function cuentaPlan(){
+  const c=lsGet(SK_PLAN_INFO);
+  return c&&typeof c==='object'?c:{};
+}
+function planHastaMs(c){
+  const n=Number(c&&c.plan_hasta);
+  return Number.isFinite(n)&&n>0?n:0;
+}
+function planActual(){
+  const c=cuentaPlan();
+  let plan=c.plan||'gratis';
+  if(plan!=='gratis'&&planHastaMs(c)&&Date.now()>planHastaMs(c)) plan='gratis';
+  return plan==='pro'||plan==='equipos'?plan:'gratis';
+}
+function limitesActuales(){
+  if(!esPro()) return LIMITES_GRATIS;
+  const lim=cuentaPlan().limites;
+  if(lim&&typeof lim==='object'){
+    return {
+      maxPuntosDia:Number(lim.maxPuntosDia)>0?Number(lim.maxPuntosDia):LIMITES_PAGO.maxPuntosDia,
+      maxPlanillas:Number(lim.maxPlanillas)>0?Number(lim.maxPlanillas):LIMITES_PAGO.maxPlanillas,
+      calles:lim.calles!==false,
+      dupla:lim.dupla!==false
+    };
+  }
+  return LIMITES_PAGO;
+}
+function diasRestantesPlan(){
+  const hasta=planHastaMs(cuentaPlan());
+  if(!hasta||planActual()==='gratis') return null;
+  return Math.max(0,Math.ceil((hasta-Date.now())/86400000));
+}
+function emailPlan(){
+  const c=cuentaPlan();
+  return c.email||(typeof perfil==='function'&&perfil().email)||(typeof drv!=='undefined'&&drv.user)||'';
+}
+function baseServidorPlan(){
+  const u=typeof SERVIDOR_URL==='string'?SERVIDOR_URL:'https://app.logimap.app';
+  return String(u).replace(/\/$/,'');
+}
+function guardarCuentaPlan(cuenta){
+  if(!cuenta||typeof cuenta!=='object') return;
+  const prev=cuentaPlan();
+  lsSet(SK_PLAN_INFO,{...prev,...cuenta,limites:cuenta.limites||prev.limites||null});
 }
 function proSync(){
-  const c=document.getElementById('optPro'),r=document.getElementById('proClaveFila'),e=document.getElementById('proEstado');
-  if(c) c.checked=esPro();
-  if(r) r.style.display='none';
-  if(e) e.textContent=esPro()?'Activo: los PDF salen sin marca de agua':'Los PDF llevan el logo como marca de agua';
+  const p=planActual();
+  const d=diasRestantesPlan();
+  const c=cuentaPlan();
+  const vencio=!!(c.plan&&c.plan!=='gratis'&&planHastaMs(c)&&Date.now()>planHastaMs(c));
+  let texto='Plan Gratis';
+  if(p==='pro') texto=d==null?'Plan Pro':'Plan Pro · quedan '+d+' día'+(d===1?'':'s');
+  else if(p==='equipos') texto='Plan Equipos';
+  const badge=document.getElementById('planBadge');
+  if(badge){badge.textContent=texto;badge.className='plan-badge '+(p==='gratis'?'gratis':p);}
+  const sub=document.getElementById('planSub');
+  if(sub){
+    sub.textContent=vencio
+      ?'Tu plan venció. Estás en Gratis.'
+      :(p==='gratis'
+        ?'Hasta 20 puntos por día, 1 PDF con marca y ruta en línea recta.'
+        :'Calles reales, más planillas sin marca y modo Dupla.');
+  }
+  const mail=document.getElementById('planMail');
+  if(mail) mail.textContent=emailPlan()||'Cuenta de Google';
+  const est=document.getElementById('planEstadoDlg');
+  if(est){
+    if(vencio) est.textContent='Venció. El plan actual es Gratis.';
+    else if(p==='gratis') est.textContent='Plan Gratis';
+    else if(p==='equipos') est.textContent=d==null?'Plan Equipos':'Plan Equipos · quedan '+d+' día'+(d===1?'':'s');
+    else est.textContent=texto;
+  }
 }
-function optProCambio(on){
-  if(!on){lsSet('sube:pro',false);proSync();showToast('Plan gratis: los PDF llevan marca');return;}
-  document.getElementById('optPro').checked=false; // hasta que ponga la clave
-  const r=document.getElementById('proClaveFila');r.style.display='flex';
-  const i=document.getElementById('proClave');i.value='';setTimeout(()=>i.focus(),50);
+async function sincronizarPlanGoogle(accessToken){
+  if(!accessToken) return null;
+  const r=await fetch(baseServidorPlan()+'/api/auth/google',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({accessToken})
+  });
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||'No se pudo validar el plan');
+  if(j.token) lsSet(SK_SES_APP,j.token);
+  if(j.cuenta) guardarCuentaPlan(j.cuenta);
+  proSync();
+  return j;
 }
-async function proActivar(){
-  const i=document.getElementById('proClave'),v=i.value.trim();
-  if(!v) return;
-  let ok=false;
-  try{ok=(await sha256Hex(v))===PRO_HASH;}catch(e){}
-  if(!ok){showToast('Contraseña incorrecta',true);i.value='';return;}
-  lsSet('sube:pro',true);proSync();showToast('⭐ Plan Pro activado: los PDF salen sin marca');
+async function refrescarPlanServidor(mostrarToast){
+  try{
+    let token=lsGet(SK_SES_APP);
+    if(!token){
+      if(!drv.accessToken) throw new Error('Entrá con Google para actualizar el plan');
+      await sincronizarPlanGoogle(drv.accessToken);
+      token=lsGet(SK_SES_APP);
+      if(!token) throw new Error('No hay sesión del servidor');
+    }
+    const pedir=tk=>fetch(baseServidorPlan()+'/api/plan',{headers:{Authorization:'Bearer '+tk}});
+    let r=await pedir(token);
+    if((r.status===401)&&drv.accessToken){
+      await sincronizarPlanGoogle(drv.accessToken);
+      token=lsGet(SK_SES_APP);
+      if(token) r=await pedir(token);
+    }
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error||'No se pudo actualizar el plan');
+    const prev=cuentaPlan();
+    lsSet(SK_PLAN_INFO,{...prev,plan:j.plan||'gratis',plan_hasta:j.plan_hasta||null,limites:j.limites||prev.limites||null,email:j.email||prev.email||emailPlan()||''});
+    proSync();
+    if(mostrarToast) showToast(esPro()?'Plan actualizado: '+(planActual()==='equipos'?'Equipos':'Pro'):'Plan actualizado: Gratis');
+  }catch(e){
+    if(mostrarToast) showToast((e&&e.message)||'No se pudo actualizar el plan',true);
+    else console.warn('plan:',e);
+  }
+}
+function abrirModalPlan(motivo){
+  proSync();
+  const m=document.getElementById('planMotivo');
+  const maxP=(limitesActuales().maxPuntosDia)||20;
+  const maxPl=(limitesActuales().maxPlanillas)||1;
+  const textos={
+    puntos:'El plan Gratis permite hasta '+maxP+' puntos por día. Pro llega a 500 por día.',
+    planillas:'El plan Gratis incluye '+maxPl+' planilla PDF propia, con marca de agua. Pro permite hasta 10 sin marca.',
+    calles:'El plan Gratis ordena la ruta en línea recta. Pro la ordena por calles reales.',
+    dupla:'El modo Dupla (2 personas en vivo) está incluido en Pro.'
+  };
+  if(m){
+    if(textos[motivo]){m.style.display='';m.textContent=textos[motivo];}
+    else m.style.display='none';
+  }
+  const dlg=document.getElementById('planDlg');
+  if(dlg) dlg.classList.add('show');
+}
+function cerrarModalPlan(){
+  const dlg=document.getElementById('planDlg');
+  if(dlg) dlg.classList.remove('show');
+}
+async function solicitarActivacionPro(){
+  const email=emailPlan()||'(sin email de Google)';
+  const msg='Hola, quiero activar LogiMap Pro.\nMi cuenta de Google es: '+email+'\nGracias.';
+  let copiado=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);copiado=true;}
+  }catch(e){}
+  if(!copiado){
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=msg;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.left='-9999px';
+      document.body.appendChild(ta);ta.select();
+      copiado=document.execCommand('copy');
+      ta.remove();
+    }catch(e){}
+  }
+  showToast(copiado?'Mensaje copiado. Enviáselo a quien activa los planes.':'No se pudo copiar. Tu email es '+email,!copiado);
 }

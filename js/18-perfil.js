@@ -31,17 +31,16 @@ async function guardarPerfil(info){
 }
 const G_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 function openPerfil(){
-  const p=perfil(),conn=drv.connected,modo=lsGet(SK_MODO);
+  const p=perfil(),conn=drv.connected;
   pintarAvatar(document.getElementById('perfilAv'),p);
   document.getElementById('perfilNom').value=p.nombre||'';
-  document.getElementById('perfilMail').textContent=p.email||drv.user||(modo==='local'?'Sin cuenta de Google':'');
+  document.getElementById('perfilMail').textContent=p.email||drv.user||'';
   const est=document.getElementById('perfilEst');
-  est.innerHTML=conn?'<span class="gmark">'+G_SVG+'</span>Conectado a Google Drive':(modo==='local'?'Sin Google · solo en este celular':'Sin conexión con Drive');
+  est.innerHTML=conn?'<span class="gmark">'+G_SVG+'</span>Conectado a Google Drive':'Sin conexión con Drive';
   est.classList.toggle('off',!conn);
   const reco=document.getElementById('perfilReco');
-  reco.innerHTML=G_SVG+'<span>'+(modo==='local'?'Conectar con Google':'Reconectar con Google')+'</span>';
+  reco.innerHTML=G_SVG+'<span>Reconectar con Google</span>';
   reco.style.display=conn?'none':'';
-  document.getElementById('perfilSinCon').style.display=conn?'':'none';
   document.getElementById('perfilEmpresa').value=p.emailEmpresa||'';
   renderPerfilEquipo();document.getElementById('optUbi').checked=ubiOn();document.getElementById('optSello').checked=selloOn();const op=document.getElementById('optProx');if(op)op.checked=proxOn();const on=document.getElementById('optNotif');if(on)on.checked=typeof notifOn==='function'&&notifOn();contadorSync();proSync();
   document.getElementById('perfilEnviarEmp').style.display=(conn&&p.emailEmpresa)?'':'none';
@@ -76,18 +75,12 @@ async function perfilCambiarFoto(input){
     pintarAvatar(document.getElementById('perfilAv'),p);renderPerfilBtn();showToast('Foto actualizada ✓');
   }catch(e){showToast('No se pudo usar esa foto',true);}
 }
-function perfilSeguirSinConexion(){
-  confirm2('¿Desconectar Google y seguir sin Google? Tus visitas quedan solo en este celular (no se envían a Drive). Podés volver a conectar cuando quieras.',function(){
-    closePerfil();disconnectDrive();lsSet(SK_MODO,'local');renderPerfilBtn();
-    showToast('Seguís sin Google: tus visitas quedan en este celular');
-  });
-}
 function closePerfil(){document.getElementById('perfilDlg').classList.remove('show');}
 function perfilIr(n){closePerfil();showTab(n);}
 function perfilSalir(){
   closePerfil();
   confirm2('¿Cerrar sesión? Tus datos de hoy siguen en este celular. Para volver a usar Drive tenés que entrar con Google otra vez.',function(){
-    disconnectDrive();lsDel(SK_MODO);
+    disconnectDrive();lsDel(SK_MODO);lsDel('logimap:ses');lsDel('logimap:plan');
     document.documentElement.classList.remove('logged');
     lsDel(SK_PERFIL);renderPerfilBtn();
     actualizarGate();

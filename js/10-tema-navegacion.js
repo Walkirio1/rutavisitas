@@ -100,13 +100,23 @@ function estimarRuta(start,orden){
   return {km,min};
 }
 function fmtMin(m){return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':m+' min';}
-// Orden por calles reales: lo calcula el servidor (si no responde, se usa el orden en línea recta de acá)
+// Orden por calles reales: lo calcula el servidor. Gratis, o un 403, queda en línea recta.
+let _callesBloqueadoPlan=false;
+function avisarCallesPlan(){
+  _callesBloqueadoPlan=true;
+  if(typeof showToast==='function') showToast('Plan Gratis: orden en línea recta. Pro usa calles reales.');
+}
 async function optimizarPorCalles(start,pts){
-  const e=typeof equipo==='function'?equipo():null,base=(e&&e.api)||lsGet('sube:srv')||SERVIDOR_URL;
+  if(typeof esPro==='function'&&!esPro()){avisarCallesPlan();return null;}
+  const e=typeof equipo==='function'?equipo():null,base=(e&&e.api)||lsGet('sube:srv')||(typeof SERVIDOR_URL==='string'?SERVIDOR_URL:'');
   if(!base||!navigator.onLine||pts.length>80) return null;
   const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
   try{
-    const r=await fetch(base.replace(/\/$/,'')+'/api/optimizar',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({inicio:start,puntos:pts.map(p=>({id:p.id,lat:p.lat,lng:p.lng}))})});
+    const token=lsGet('logimap:ses');
+    const headers={'Content-Type':'application/json'};
+    if(token) headers.Authorization='Bearer '+token;
+    const r=await fetch(base.replace(/\/$/,'')+'/api/optimizar',{method:'POST',headers,signal:c.signal,body:JSON.stringify({inicio:start,puntos:pts.map(p=>({id:p.id,lat:p.lat,lng:p.lng}))})});
+    if(r.status===403){avisarCallesPlan();return null;}
     if(!r.ok) return null;
     const j=await r.json(),por=new Map(pts.map(p=>[String(p.id),p])),orden=(j.orden||[]).map(id=>por.get(String(id))).filter(Boolean);
     return orden.length===pts.length?{orden,km:j.km,min:j.min}:null;
@@ -121,6 +131,7 @@ async function rutaCompleta(){
   const start=ini?{lat:ini.lat,lng:ini.lng}:(yo?{lat:yo.lat,lng:yo.lng}:{lat:faltan[0].lat,lng:faltan[0].lng});
   const resto=ini?faltan.filter(p=>p!==ini):faltan;
   let todo=(ini?[ini]:[]).concat(optimizarOrden(start,resto)),est=estimarRuta(start,todo),calles=false;
+  _callesBloqueadoPlan=false;
   const sv=resto.length?await optimizarPorCalles(start,resto):null;
   if(sv){todo=(ini?[ini]:[]).concat(sv.orden);est={km:sv.km,min:Math.round(sv.min+todo.length*8)};calles=true;}
   // el orden queda guardado: la lista de Visitas se muestra en este orden
@@ -134,6 +145,7 @@ async function rutaCompleta(){
   const lista=todo.slice(0,15).map((p,i)=>`${i+1}. ${p.nombre||p.dir}`).join('\n')+(todo.length>15?`\n… y ${todo.length-15} más`:'');
   mostrarDlgEnvio(`${calles?'Ruta por calles reales':'Ruta en línea recta'}: ${todo.length} parada${todo.length>1?'s':''}\n≈ ${est.km.toFixed(1)} km · ≈ ${fmtMin(est.min)} (manejo + 8 min por visita)\n\n${lista}${calles?'':'\n\nℹ️ El orden es por distancia en línea recta (no pude consultar las calles reales), así que puede dar alguna vuelta.'}${aviso}${todo.length>orden.length?`\n\nGoogle Maps lleva ${orden.length} paradas por vez; cuando termines tocá "Ruta completa" de nuevo.`:''}`,[
     {txt:'🧭 Abrir en Google Maps',cls:'ba',fn:()=>{window.open(url,'_blank');}},
+    ...(_callesBloqueadoPlan?[{txt:'Ver Gratis vs Pro',cls:'bd',fn:()=>{if(typeof abrirModalPlan==='function') abrirModalPlan('calles');}}]:[]),
     {txt:'Cerrar',cls:'bd'}
   ]);
 }
