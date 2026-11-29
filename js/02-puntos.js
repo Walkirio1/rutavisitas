@@ -146,9 +146,24 @@ function toggleFiltroGeoP(){
   renderP();
 }
 
+function topePuntosGratis(){
+  if(typeof esPro==='function'&&esPro()) return Infinity;
+  const max=typeof limitesActuales==='function'?limitesActuales().maxPuntosDia:20;
+  return Number(max)>0?Number(max):20;
+}
 function agregarTodosARuta(){
-  const noSel = puntos.filter(p=>!sel.has(p.id));
+  let noSel = puntos.filter(p=>!sel.has(p.id));
   if(!noSel.length){showToast('Ya están todos en la ruta');return;}
+  const max=topePuntosGratis();
+  if(sel.size>=max){
+    if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
+    showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
+    return;
+  }
+  if(sel.size+noSel.length>max){
+    noSel=noSel.slice(0,max-sel.size);
+    if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
+  }
   noSel.forEach(p=>sel.add(p.id));
   lsSet(SK.sel,[...sel]);
   renderP();updStats();if(typeof proxActualizar==='function') proxActualizar();
@@ -171,7 +186,15 @@ function quitarTodosDeRuta(){
 function toggleSel(id){
   const punto = puntos.find(p=>p.id===id);
   const agregando = !sel.has(id);
-  if(agregando) sel.add(id); else sel.delete(id);
+  if(agregando){
+    const max=topePuntosGratis();
+    if(sel.size>=max){
+      if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
+      showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
+      return;
+    }
+    sel.add(id);
+  }else sel.delete(id);
   lsSet(SK.sel,[...sel]);
   renderP();updStats();if(typeof proxActualizar==='function') proxActualizar();
   // Aviso especial si está agregando un punto sin ubicación
@@ -363,25 +386,31 @@ function importXL(input){
       const aplicarImport=(modo)=>{
         try{lsSet('sube:excel',{name:file.name,aoa:aoaConId,ts:Date.now()});}catch(e){}
         const prev=puntos.slice();
+        const max=topePuntosGratis();
+        let corto=false;
         if(modo==='reemplazar'){
-          const nuevosGeo=nuevos.map(n=>conGeoDe(prev,n));
+          let nuevosGeo=nuevos.map(n=>conGeoDe(prev,n));
+          if(nuevosGeo.length>max){nuevosGeo=nuevosGeo.slice(0,max);corto=true;}
           if(typeof reiniciarEstadoLocal==='function') reiniciarEstadoLocal({conservarExcel:true});
           puntos=nuevosGeo;
           lsSet(SK.puntos,puntos);
           renderP();renderV();updStats();
           if(typeof renderMapa==='function'&&mapa) renderMapa();
-          showToast(nuevos.length+(nuevos.length===1?' lugar importado':' lugares importados')+' (lista nueva) ✓');
+          showToast(puntos.length+(puntos.length===1?' lugar importado':' lugares importados')+' (lista nueva) ✓'+(corto?' · el plan Gratis llega hasta '+max:''));
         }else{
           const antes=puntos.length,repetidos=nuevos.filter(n=>puntos.some(p=>p.id===n.id)).length;
           // mantener lat/lng de puntos existentes si coincide ID o dirección
-          puntos=[...puntos.filter(p=>!nuevos.find(n=>n.id===p.id)),...nuevos.map(n=>conGeoDe(prev,n))];
+          let lista=[...puntos.filter(p=>!nuevos.find(n=>n.id===p.id)),...nuevos.map(n=>conGeoDe(prev,n))];
+          if(lista.length>max){lista=lista.slice(0,max);corto=true;}
+          puntos=lista;
           if(typeof limpiarVisitasHuerfanas==='function') limpiarVisitasHuerfanas();
           lsSet(SK.puntos,puntos);
           renderP();renderV();updStats();
           if(typeof renderMapa==='function'&&mapa) renderMapa(true);
-          const nv=nuevos.length-repetidos;
-          showToast(nuevos.length+(nuevos.length===1?' lugar importado':' lugares importados')+' ✓'+(antes&&nv>0?' · se sumaron a los '+antes+' que ya tenías':(repetidos?' · '+repetidos+' ya estaban y se actualizaron':'')));
+          const nv=Math.max(0,puntos.length-antes);
+          showToast(puntos.length+(puntos.length===1?' lugar en la lista':' lugares en la lista')+' ✓'+(antes&&nv>0?' · se sumaron a los '+antes+' que ya tenías':(repetidos?' · '+repetidos+' ya estaban y se actualizaron':''))+(corto?' · el plan Gratis llega hasta '+max:''));
         }
+        if(corto&&typeof abrirModalPlan==='function') setTimeout(()=>abrirModalPlan('puntos'),350);
         // arrancar geocodificación automática
         setTimeout(()=>geocodificarTodos(true),400);
         // autosave

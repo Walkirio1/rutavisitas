@@ -31,3 +31,22 @@ html.logged .gate{display:none!important}
 .perfil .pemp input{width:100%;text-align:center;font-size:13px;border-radius:12px;padding:9px 10px;border:1px solid rgba(120,150,200,.4);background:rgba(255,255,255,.6);color:var(--text)}
 .perfil .pemp-t{font-size:10.5px;line-height:1.45;color:var(--text-mute);margin:6px 0 8px}
 .dlgw.perfil{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.plan-badge{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 8px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(120,150,200,.18);color:var(--text)}
+.plan-badge.pro{background:rgba(37,99,235,.16);color:#1d4ed8}
+.plan-badge.equipos{background:rgba(16,185,129,.16);color:#047857}
+:root[data-theme="dark"] .plan-badge.pro{color:#93c5fd}
+:root[data-theme="dark"] .plan-badge.equipos{color:#6ee7b7}
+.plan-sub{font-size:12px;color:var(--text-mute);line-height:1.45;margin:0 2px 10px;text-align:center}
+.plan-acts,.plan-btns{display:grid;gap:8px}
+.plan-dlg{max-width:420px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left}
+.plan-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-mute)}
+.plan-mail{font-size:14px;font-weight:800;margin:4px 0 2px;word-break:break-all;color:var(--text)}
+.plan-estado{font-size:13px;line-height:1.4;margin-bottom:10px;color:var(--text)}
+.plan-motivo{font-size:13px;line-height:1.45;background:rgba(245,158,11,.16);border-radius:12px;padding:10px 12px;margin-bottom:10px;color:var(--text)}
+.plan-tabla{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;margin-bottom:12px;font-size:12px;line-height:1.35}
+.plan-fila{display:grid;grid-template-columns:1.05fr .95fr 1.15fr}
+.plan-fila span{padding:8px 7px;border-top:1px solid var(--line-2)}
+.plan-fila:first-child span{border-top:0;font-weight:800;background:rgba(120,150,200,.12)}
+.plan-fila span:nth-child(2),.plan-fila span:nth-child(3){border-left:1px solid var(--line-2);text-align:center}
+.plan-fila span small{display:block;font-weight:700;color:var(--text-mute)}
+@media (max-width:380px){.plan-tabla{font-size:11px}.plan-fila span{padding:7px 5px}}
