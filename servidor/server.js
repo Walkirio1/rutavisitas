@@ -39,7 +39,7 @@ const admin=req=>{const t=bearer(req);return t?ult('SELECT * FROM equipos WHERE 
 const miembro=req=>{const t=bearer(req);const m=t?ult('SELECT * FROM miembros WHERE token=?',t):null;if(m)run('UPDATE miembros SET visto=? WHERE id=?',Date.now(),m.id);return m;};
 const hashPass=p=>{const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(String(p),salt,64).toString('hex');};
 const checkPass=(p,stored)=>{try{const [salt,hex,...rest]=String(stored||'').split(':');if(!salt||!hex||rest.length)return false;const a=Buffer.from(hex,'hex'),b=crypto.scryptSync(String(p),salt,64);return a.length===b.length&&crypto.timingSafeEqual(a,b);}catch(e){return false;}};
-const limitesPlan=plan=>plan==='gratis'?{maxPuntosDia:20,maxPlanillas:1,maxMiembros:1,calles:false,dupla:false,panel:false}:plan==='pro'?{maxPuntosDia:500,maxPlanillas:10,maxMiembros:2,calles:true,dupla:true,panel:false}:{maxPuntosDia:500,maxPlanillas:10,maxMiembros:5,calles:true,dupla:true,panel:true};
+const limitesPlan=plan=>plan==='gratis'?{maxPuntosDia:10,maxPlanillas:1,maxMiembros:1,calles:false,dupla:false,panel:false}:plan==='pro'?{maxPuntosDia:500,maxPlanillas:10,maxMiembros:2,calles:true,dupla:true,panel:false}:{maxPuntosDia:500,maxPlanillas:10,maxMiembros:5,calles:true,dupla:true,panel:true};
 const cuentaDe=req=>{const s=ult('SELECT * FROM sesiones WHERE token=? AND expira>?',bearer(req),Date.now());return s?ult('SELECT * FROM cuentas WHERE id=?',s.cuenta_id):null;};
 const planEfectivo=cuenta=>cuenta.plan!=='gratis'&&cuenta.plan_hasta&&cuenta.plan_hasta<Date.now()?'gratis':(cuenta.plan||'gratis');
 const diasRestantes=planHasta=>planHasta&&planHasta>Date.now()?Math.ceil((planHasta-Date.now())/86400000):0;

@@ -148,8 +148,8 @@ function toggleFiltroGeoP(){
 
 function topePuntosGratis(){
   if(typeof esPro==='function'&&esPro()) return Infinity;
-  const max=typeof limitesActuales==='function'?limitesActuales().maxPuntosDia:20;
-  return Number(max)>0?Number(max):20;
+  const max=typeof limitesActuales==='function'?limitesActuales().maxPuntosDia:10;
+  return Number(max)>0?Number(max):10;
 }
 function agregarTodosARuta(){
   let noSel = puntos.filter(p=>!sel.has(p.id));

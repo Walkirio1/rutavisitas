@@ -297,7 +297,7 @@ function plVistaCerrar(){document.getElementById('plVistaDlg').classList.remove(
 // ── PLAN: lo define el servidor (POST /api/auth/google y GET /api/plan). Sin clave local.
 const SK_SES_APP='logimap:ses';
 const SK_PLAN_INFO='logimap:plan';
-const LIMITES_GRATIS={maxPuntosDia:20,maxPlanillas:1,calles:false,dupla:false};
+const LIMITES_GRATIS={maxPuntosDia:10,maxPlanillas:1,calles:false,dupla:false};
 const LIMITES_PAGO={maxPuntosDia:500,maxPlanillas:10,calles:true,dupla:true};
 function cuentaPlan(){
   const c=lsGet(SK_PLAN_INFO);
@@ -359,7 +359,7 @@ function proSync(){
     sub.textContent=vencio
       ?'Tu plan venció. Estás en Gratis.'
       :(p==='gratis'
-        ?'Hasta 20 puntos por día, 1 PDF con marca y ruta en línea recta.'
+        ?'Hasta 10 puntos por día, 1 PDF con marca y ruta en línea recta.'
         :'Calles reales, más planillas sin marca y modo Dupla.');
   }
   const mail=document.getElementById('planMail');
@@ -416,7 +416,7 @@ async function refrescarPlanServidor(mostrarToast){
 function abrirModalPlan(motivo){
   proSync();
   const m=document.getElementById('planMotivo');
-  const maxP=(limitesActuales().maxPuntosDia)||20;
+  const maxP=(limitesActuales().maxPuntosDia)||10;
   const maxPl=(limitesActuales().maxPlanillas)||1;
   const textos={
     puntos:'El plan Gratis permite hasta '+maxP+' puntos por día. Pro llega a 500 por día.',
