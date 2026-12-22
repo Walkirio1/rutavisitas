@@ -1,7 +1,11 @@
 name: Armar app para Google Play
 
-# Solo a mano: Actions → Armar app para Google Play → Run workflow
-on: workflow_dispatch
+# Corre solo cuando cambia el proyecto Android, o a mano desde Actions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-play/**', '.github/workflows/android-play.yml']
 
 permissions:
   contents: read
@@ -30,10 +34,11 @@ jobs:
           fi
       - name: Compilar
         working-directory: android-play
-        run: gradle --no-daemon bundleRelease assembleRelease
+        run: gradle --no-daemon bundleRelease assembleRelease assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: LogiMap-Play
           path: |
             android-play/app/build/outputs/bundle/release/*.aab
             android-play/app/build/outputs/apk/release/*.apk
+            android-play/app/build/outputs/apk/debug/*.apk
