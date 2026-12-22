@@ -58,6 +58,8 @@ async function exportarCopia(){
       const k=localStorage.key(i);
       if(k&&k.startsWith('sube:')&&k!==SK_DRV_ON&&k!==SK_DRV_USER&&k!==SK_IA) datos[k]=localStorage.getItem(k);
     }
+    datos[SK.visits]=JSON.stringify(visitsSinFotos(visits)); // pueden estar solo en IndexedDB
+    delete datos[SK_VISTS];
     datos[SK.planillas]=JSON.stringify(planillas||[]);
     datos[SK.historial]=JSON.stringify(historial||[]);
     datos[SK.listas]=JSON.stringify(listasGuardadas||[]);
@@ -97,6 +99,12 @@ function restaurarCopia(input){
             let valor;try{valor=JSON.parse(v);}catch(e){continue;}
             if(v.length<600000){try{localStorage.setItem(k,v);}catch(e){try{localStorage.removeItem(k);}catch{}}}else{try{localStorage.removeItem(k);}catch{}}
             if(typeof datoPut==='function')await datoPut(k,valor);
+          }else if(k===SK.visits){
+            let valor;try{valor=JSON.parse(v);}catch(e){continue;}
+            const ts=_visitsUltTs=Math.max(Date.now(),_visitsUltTs+1);
+            const enIdb=await datoPut(SK.visits,{ts,visits:valor});
+            try{localStorage.setItem(k,v);localStorage.setItem(SK_VISTS,String(ts));}
+            catch(e){if(enIdb===null||enIdb===undefined) throw e;localStorage.removeItem(k);localStorage.removeItem(SK_VISTS);}
           }else localStorage.setItem(k,v);
         }
         await fotosClear();

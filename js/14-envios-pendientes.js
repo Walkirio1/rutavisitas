@@ -9,6 +9,15 @@ function marcarEnvio(id,estado,motivo){
 function pendientesEnvio(){
   return Object.keys(visits).filter(id=>{const v=visits[id];return v&&v.done&&!v.remoto&&v.planilla&&v.envio&&v.envio.estado==='pendiente';});
 }
+// Visitas con planilla que no llegaron a Drive ni se guardaron en el celular (incluye «Solo guardar»)
+function visitasSinSubir(){
+  return Object.keys(visits).filter(id=>{
+    const v=visits[id];if(!v||!v.done||v.remoto||v.noVisitado||!v.planilla) return false;
+    const e=v.envio||{};return e.estado!=='ok'&&!e.local&&!v.planilla.drivePdfUrl;
+  });
+}
+// Marcadas como hechas sin abrir la planilla: no generan PDF
+const visitasSinPlanilla=()=>Object.keys(visits).filter(id=>{const v=visits[id];return v&&v.done&&!v.remoto&&!v.noVisitado&&!v.planilla;});
 function marcarVisitasSinEnviarAlConectar(){
   let n=0;
   for(const [id,v] of Object.entries(visits)){
@@ -88,7 +97,7 @@ function avisarEnvioCompletoDrive(enviadas){
 let _reintentando=false;
 async function reintentarPendientes(silent){
   if(_reintentando) return;
-  const ids=pendientesEnvio();
+  const ids=pendientesEnvio().filter(id=>!silent||!visits[id].envio.relleno);
   if(!ids.length){if(!silent)showToast('No hay nada pendiente ✓');return;}
   if(navigator.onLine===false){if(!silent)showToast('Sin internet: se reintenta solo cuando vuelva',true);return;}
   if(!drv.connected){
@@ -107,7 +116,7 @@ async function reintentarPendientes(silent){
         if(!punto||!v||!v.planilla) continue;
         if(v.planilla.tieneFoto&&!v.planilla.foto){const f=await fotoGet(id);if(f)v.planilla.foto=f;}
         if(await subirVisitaADrive(punto,v,pdf.b64,pdf.nombre)) enviadas.push(punto.nombre||punto.dir||id);
-        else{if(v.envio&&v.envio.motivo==='Sesión de Google vencida') authErr=true;break;} // si una falla, probablemente no hay señal o venció la sesión
+        else{if(v.envio&&v.envio.motivo==='Sesión de Google vencida') authErr=true;if(authErr||!(v.envio&&/^No se subió/.test(v.envio.motivo||''))) break;} // si una falla, probablemente no hay señal o venció la sesión
       }
     }
   }catch(e){console.error('reintentar:',e);}
@@ -136,8 +145,9 @@ function b64ABlob(b64,tipo){
   return new Blob([arr],{type:tipo});
 }
 let _archivosListos=null;
+let _sinPdf=[]; // visitas cuyo PDF no se pudo completar en la última preparación
 async function prepararArchivos(ids){
-  const files=[];const usados=new Set();const pdf=await pdfParaVisita();
+  _sinPdf=[];const files=[];const usados=new Set();const pdf=await pdfParaVisita();
   for(const id of ids){
     const punto=puntos.find(p=>p.id===id),v=visits[id];
     if(!punto||!v||!v.planilla) continue;
@@ -146,10 +156,10 @@ async function prepararArchivos(ids){
     if(usados.has(base.toLowerCase())) base+=' ('+id+')'; usados.add(base.toLowerCase()); // sin repetir nombres dentro del mismo envío
     if(v.planilla.foto&&fotoModo()==='aparte') files.push(new File([b64ABlob(v.planilla.foto,'image/jpeg')],base+' (foto).jpg',{type:'image/jpeg'}));
     if(pdf.b64){
-      let b=pdf.b64;
-      try{b=await rellenarPlanillaPDF(pdf.b64,punto,v);}catch(e){console.warn('pdf en blanco:',e);}
+      let b;
+      try{b=await rellenarPlanillaPDF(pdf.b64,punto,v);}catch(e){console.error('pdf:',e);_sinPdf.push(id);continue;}
       files.push(new File([b64ABlob(b,'application/pdf')],base+'.pdf',{type:'application/pdf'}));
-    }
+    }else _sinPdf.push(id);
   }
   return files;
 }
@@ -161,13 +171,13 @@ function descargarArchivos(files){
   showToast('Descargando '+files.length+' archivo'+(files.length>1?'s':'')+'… quedan en Descargas');
 }
 function marcarCopiaLocal(ids){
-  ids.forEach(id=>{if(visits[id]&&visits[id].envio){visits[id].envio.local=true;}});
+  ids.forEach(id=>{if(visits[id]) visits[id].envio={...(visits[id].envio||{estado:'local',ts:Date.now()}),local:true};});
   guardarVisits();renderV();
 }
 async function compartirListos(){
   const files=_archivosListos;if(!files||!files.length) return;
   try{
-    await navigator.share({files,title:'Visitas SUBE'});
+    await navigator.share({files,title:'Visitas'});
     showToast('✓ Elegí "Guardar en Archivos" para dejarlas en el celular');
   }catch(e){if(!e||e.name!=='AbortError'){console.warn(e);descargarArchivos(files);}}
 }
@@ -178,10 +188,11 @@ async function guardarEnCelular(ids){
   let files;
   try{files=await prepararArchivos(ids);}catch(e){console.error(e);showToast('No se pudieron preparar los archivos',true);return;}
   if(!files.length){showToast('No hay archivos para guardar',true);return;}
-  _archivosListos=files;marcarCopiaLocal(ids);
+  _archivosListos=files;marcarCopiaLocal(ids.filter(id=>!_sinPdf.includes(id)));
+  if(_sinPdf.length) showToast('No pude completar el PDF de '+_sinPdf.length+' visita'+(_sinPdf.length===1?'':'s')+'. Revisá la planilla',true);
   if(compartirArchivosOk()&&navigator.canShare({files})){
     try{
-      await navigator.share({files,title:'Visitas SUBE'});
+      await navigator.share({files,title:'Visitas'});
       showToast('✓ Elegí "Guardar en Archivos" para dejarlas en el celular');
       return;
     }catch(e){

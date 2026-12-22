@@ -4,7 +4,10 @@ const SERVIDOR_HOST='hivemind.tail38381c.ts.net';
 const esHostOficial=h=>typeof h==='string'&&(h==='logimap.app'||h.endsWith('.logimap.app')||h===SERVIDOR_HOST);
 const SERVIDOR_URL=(typeof location!=='undefined'&&esHostOficial(location.hostname))?location.origin:'https://app.logimap.app';
 const SK_EQ='sube:eq',SK_EQCOLA='sube:eqcola',SK_EQVISTO='sube:eqvisto';
-const equipo=()=>lsGet(SK_EQ)||null;
+// Equipos y el panel del jefe todavía no se ofrecen: con false no se comparte ni se consulta nada, y se muestra «Próximamente».
+// Para volver a activarlos: true acá y EQUIPOS=1 en el servidor.
+const EQUIPOS_ACTIVO=false;
+const equipo=()=>EQUIPOS_ACTIVO?(lsGet(SK_EQ)||null):null;
 
 async function eqApi(metodo,ruta,cuerpo,eq){
   const e=eq||equipo();if(!e) throw new Error('Sin equipo');
@@ -52,11 +55,12 @@ function renderPerfilEquipo(){
   const e=equipo(),d=typeof dupla==='function'?dupla():null;
   const ic=n=>`<svg class="ico pf-ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const bt=(n,t)=>`<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg> ${t}`;
-  let h='<div class="popc-t">Trabajo en grupo · Beta</div><div style="display:grid;gap:8px">';
+  let h='<div class="popc-t">Trabajo en grupo</div><div style="display:grid;gap:8px">';
   // EQUIPO (el jefe ve tu trabajo)
   if(e) h+=`<div class="popc-f" style="cursor:default">${ic('users')}<span>Equipo: ${escapeHtml(e.equipo)}<small>Tu jefe ve tus visitas y te puede asignar rutas</small></span></div>
     <label class="popc-f">${ic('pin')}<span>Compartir mi posición con el equipo<small>Tu jefe te ve en el mapa mientras tenés la app abierta</small></span><input type="checkbox" id="eqPos" onchange="eqPosCambio(this.checked)"${eqPosOn()?' checked':''}><i class="popc-sw"></i></label>
     <button class="sm sma" onclick="eqTraerRuta()">${bt('download','Traer mi ruta de hoy')}</button>`;
+  else if(!EQUIPOS_ACTIVO) h+=`<div class="popc-f" style="cursor:default;opacity:.7">${ic('users')}<span>Equipos y panel del jefe<small>Próximamente</small></span></div>`;
   else h+=`<button class="sm smh" onclick="eqMostrarInvitacion()">${bt('users','Unirme al equipo')}</button>
     <div id="eqInvBox" style="display:none"><input type="text" id="eqInv" placeholder="Pegá la invitación" autocomplete="off" style="width:100%"><button class="sm sma" style="margin-top:6px;width:100%" onclick="eqUnirseDesdeCampo()">Unirme</button></div>`;
   // DUPLA (se puede tener junto con el equipo)
@@ -146,7 +150,7 @@ function eqReportarVisita(id){
   const p=puntos.find(x=>String(x.id)===String(id))||{};
   const g=pl&&pl.gps;
   const irr=pl&&typeof irregsDe==='function'?irregsDe(pl).length>0:false;
-  const item={punto_id:String(id),nombre:p.nombre||'',localidad:p.localidad||'',estado:(v.noVisitado||(pl&&pl.cierra))?'cerrado':'ok',ts:Date.now(),lat:g?g.lat:(p.lat||null),lng:g?g.lng:(p.lng||null),dist:pl&&pl.dist!=null?pl.dist:null,dur:pl&&pl.durMin!=null?pl.durMin:null,irr,dupla_con:eqCompanero(),obs:(pl&&pl.obs)?String(pl.obs).slice(0,1000):'',irregs:(pl&&typeof irregsDe==='function')?irregsDe(pl):[]};
+  const item={punto_id:String(id),nombre:p.nombre||'',localidad:p.localidad||'',estado:(v.noVisitado||visitaCerrada(pl))?'cerrado':'ok',ts:Date.now(),lat:g?g.lat:(p.lat||null),lng:g?g.lng:(p.lng||null),dist:pl&&pl.dist!=null?pl.dist:null,dur:pl&&pl.durMin!=null?pl.durMin:null,irr,dupla_con:eqCompanero(),obs:(pl&&pl.obs)?String(pl.obs).slice(0,1000):'',irregs:(pl&&typeof irregsDe==='function')?irregsDe(pl):[]};
   const cola=(lsGet(SK_EQCOLA)||[]).filter(x=>x.punto_id!==item.punto_id);cola.push(item);lsSet(SK_EQCOLA,cola);
   eqVaciarCola();
 }
@@ -166,6 +170,7 @@ function eqInvitacionEnUrl(){
   const q=new URLSearchParams(location.search),codigo=q.get('e'),s=q.get('s'),api=servidorValido(s);
   if(!codigo||!s) return;
   history.replaceState(null,'',location.pathname);
+  if(!EQUIPOS_ACTIVO){showToast('Los equipos van a estar disponibles próximamente');return;}
   if(!api){showToast('Esa invitación apunta a un servidor que no es el de Verific: no la uso',true);return;}
   if(equipo()) return;
   const enApp=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;

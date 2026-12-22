@@ -85,7 +85,7 @@ function repDatos(per){
   const dias={hoy:1,semana:7,mes:30}[per]||1,hasta=new Date();hasta.setHours(23,59,59,999);
   const desde=new Date();desde.setHours(0,0,0,0);desde.setDate(desde.getDate()-(dias-1));
   const r=repRegistros().filter(x=>{const d=repFecha(x.pl.fecha);return d&&d>=desde&&d<=hasta;});
-  const cerr=r.filter(x=>x.pl.cierra).length,irr=r.filter(x=>irregsDe(x.pl).length).length;
+  const cerr=r.filter(x=>visitaCerrada(x.pl)).length,irr=r.filter(x=>irregsDe(x.pl).length).length;
   const conGps=r.filter(x=>x.pl.gps).length,enLocal=r.filter(x=>x.pl.dist!=null&&x.pl.dist<=150).length;
   const durs=r.map(x=>x.pl.durMin).filter(n=>n>0),prom=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):null;
   const loc={};r.forEach(x=>{const k=x.p.localidad||'Sin localidad';loc[k]=(loc[k]||0)+1;});

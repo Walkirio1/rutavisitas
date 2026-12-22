@@ -246,7 +246,7 @@ async function dpReportarVisita(id){
   try{
     if(v&&v.done){
       sacarDeCola();
-      const est=(v.noVisitado||(v.planilla&&v.planilla.cierra))?'cerrado':'ok';
+      const est=(v.noVisitado||visitaCerrada(v.planilla))?'cerrado':'ok';
       const irr=!!(v.planilla&&typeof irregsDe==='function'&&irregsDe(v.planilla).length>0);
       await dpApi('POST','/api/dupla/estado',{visita:{id:sid,estado:est,irr,nombre:p.nombre||p.dir||''}});
     }else{

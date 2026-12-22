@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def firma = System.getenv('PLAY_KEYSTORE')
+
+android {
+    namespace 'app.logimap.mobile'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.logimap.mobile' // no se puede cambiar nunca más después de subirla a Play
+        minSdk 23
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as Integer)
+        versionName '1.0.' + (System.getenv('VERSION_CODE') ?: '1')
+    }
+    signingConfigs {
+        play {
+            if (firma) {
+                storeFile file(firma)
+                storeType 'PKCS12'
+                storePassword System.getenv('PLAY_KEYSTORE_CLAVE')
+                keyAlias 'logimap'
+                keyPassword System.getenv('PLAY_KEYSTORE_CLAVE')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (firma) signingConfig signingConfigs.play } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }

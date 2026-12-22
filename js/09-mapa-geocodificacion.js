@@ -59,10 +59,18 @@ const ICON_INICIO = (ic) => {
 
 // Estado de una visita: 'ok' (visitado), 'cerrado' (comercio cerrado / domicilio inexistente),
 // 'no' (marcado como no visitado) o null (sin visitar)
+// Local cerrado: por una casilla del PDF que lo indica o por el NOMBRE del ítem marcado (no por su posición en la lista)
+const RE_CERRADO=/\bcerrad[oa]s?\b|inexistente|no existe/i;
+function visitaCerrada(pl){
+  if(!pl) return false;
+  if(pl.cierra) return true;
+  const items=pl.itemsC||CN;
+  return (pl.chC||[]).some((m,i)=>m&&RE_CERRADO.test(items[i]||''));
+}
 function estadoVisita(id){
   const v=visits[id];if(!v) return null;
   if(v.noVisitado) return 'no';
-  if(v.done){const c=(v.planilla&&v.planilla.chC)||[];return (c[0]||c[1]||(v.planilla&&v.planilla.cierra))?'cerrado':'ok';}
+  if(v.done) return visitaCerrada(v.planilla)?'cerrado':'ok';
   return null;
 }
 
@@ -185,9 +193,9 @@ function renderMapa(noFit){
       <div class="popup-dir">${escapeHtml(p.dir)}</div>
       <div class="popup-id">ID: ${escapeHtml(p.id)}${p.localidad?' · '+escapeHtml(p.localidad):''}</div>
       <a href="${gmUrl}" target="_blank" rel="noopener" class="popup-btn gm"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg> Ir con ${NAV_APPS[appNav()].nombre}</a>
-      <button class="popup-btn" style="margin-top:5px;background:${esInicio?'#f97316':''};color:${esInicio?'#fff':''}" onclick="fijarInicio('${p.id}')">${IC('flag')} ${esInicio?'Arrancás acá (quitar)':'Arrancar desde acá'}</button>
-      <button class="popup-btn" style="margin-top:5px" onclick="toggleSelFromMap('${p.id}')">${enRuta?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Agregar a ruta'}</button>
-      <button class="popup-btn" style="margin-top:5px;${est==='ok'?'':'background:#10b981;color:#fff'}" onclick="toggleHechaFromMap('${p.id}')">${est==='ok'?'↩ Desmarcar hecha':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Marcar como hecha'}</button>
+      <button class="popup-btn" style="margin-top:5px;background:${esInicio?'#f97316':''};color:${esInicio?'#fff':''}" data-id="${escapeHtml(p.id)}" onclick="fijarInicio(this.dataset.id)">${IC('flag')} ${esInicio?'Arrancás acá (quitar)':'Arrancar desde acá'}</button>
+      <button class="popup-btn" style="margin-top:5px" data-id="${escapeHtml(p.id)}" onclick="toggleSelFromMap(this.dataset.id)">${enRuta?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Agregar a ruta'}</button>
+      <button class="popup-btn" style="margin-top:5px;${est==='ok'?'':'background:#10b981;color:#fff'}" data-id="${escapeHtml(p.id)}" onclick="toggleHechaFromMap(this.dataset.id)">${est==='ok'?'↩ Desmarcar hecha':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Marcar como hecha'}</button>
     `;
     if(modoInicio){
       marker.on('click',()=>fijarInicio(p.id));

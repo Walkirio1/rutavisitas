@@ -90,6 +90,8 @@ async function cargarJornadaDesdeDrive(){
 
 function aplicarJornada(j){
   if(!j || !j.puntos) return;
+  const _antes=new Map(puntos.map(p=>[String(p.id),p.dir]));
+  j.puntos.forEach(p=>{const id=String(p.id);if(_antes.has(id)&&_antes.get(id)!==p.dir){fotoDel(id);fotosEnIDB.delete(id);if(j.visits&&j.visits[id]&&j.visits[id].planilla) j.visits[id].planilla.tieneFoto=false;}});
   puntos = j.puntos||[];
   sel = new Set(j.sel||[]);
   visits = j.visits||{};

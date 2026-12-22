@@ -1,7 +1,15 @@
 // Versión, ajuste de pantalla iPhone, instalar como app, modo sin señal
 // ── VERSIÓN (se ve en Configuración para saber qué versión está cargada)
-const APP_VERSION='2026-12-22 · 114';
+const APP_VERSION='2026-12-22 · 116';
 const esAppNativa=()=>!!(typeof window!=='undefined'&&window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
+// Abierta desde la app de Google Play (Android abre esta misma web en pantalla completa). Se recuerda solo en esta
+// ventana: Chrome comparte los datos guardados con la app, y en Chrome común no tiene que figurar como Play.
+const esAppPlay=()=>{
+  try{
+    if(String(document.referrer).startsWith('android-app://app.logimap.mobile')) sessionStorage.setItem('logimap:play','1');
+    return sessionStorage.getItem('logimap:play')==='1';
+  }catch(e){return false;}
+};
 /* (se ejecuta al final, en js/99-arranque.js) */
 
 // ── iPhone (app instalada): la altura automática a veces no llega al borde inferior

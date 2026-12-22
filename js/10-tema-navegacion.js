@@ -159,6 +159,7 @@ function toggleModoInicio(){
 function fijarInicio(id){
   const p=puntos.find(x=>x.id===id);if(!p) return;
   modoInicio=false;
+  if(inicioId!==id&&!sel.has(id)&&!estadoVisita(id)&&!hayLugarEnRuta()) return;
   if(inicioId===id){inicioId=null;lsDel('sube:inicio');showToast('Ya no hay punto de partida: arrancás desde tu ubicación');}
   else{
     inicioId=id;lsSet('sube:inicio',id);
@@ -183,6 +184,7 @@ function marcarDesdeMapa(id){
     return;
   }
   const agregando=!sel.has(id);
+  if(agregando&&!hayLugarEnRuta()) return;
   if(agregando) sel.add(id); else sel.delete(id);
   lsSet(SK.sel,[...sel]);
   renderP();updStats();if(typeof proxActualizar==='function') proxActualizar();
@@ -204,7 +206,7 @@ function toggleHechaFromMap(id){
     else hacer();
     return;
   }
-  if(!sel.has(id)){sel.add(id);lsSet(SK.sel,[...sel]);renderP();}
+  if(!sel.has(id)){if(!hayLugarEnRuta()) return;sel.add(id);lsSet(SK.sel,[...sel]);renderP();}
   if(visits[id]){
     delete visits[id].noVisitado;
     if(visits[id].planilla&&visits[id].planilla.cierra) visits[id].planilla.cierra=false;

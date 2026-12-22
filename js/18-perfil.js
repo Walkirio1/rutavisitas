@@ -45,7 +45,7 @@ function openPerfil(){
   renderPerfilEquipo();document.getElementById('optUbi').checked=ubiOn();document.getElementById('optSello').checked=selloOn();const op=document.getElementById('optProx');if(op)op.checked=proxOn();const on=document.getElementById('optNotif');if(on)on.checked=typeof notifOn==='function'&&notifOn();contadorSync();proSync();
   document.getElementById('perfilEnviarEmp').style.display=(conn&&p.emailEmpresa)?'':'none';
   const hechasHoy=Object.values(visits).filter(v=>v&&v.done).length;
-  const totHist=historial.reduce((a,h)=>a+(h.hechos||0),0);
+  const totHist=historial.reduce((a,h)=>a+verificadasDe(h),0);
   document.getElementById('perfilStats').innerHTML=
     `<div><b>${hechasHoy}</b><span>hechas hoy</span></div><div><b>${historial.length}</b><span>jornadas</span></div><div><b>${totHist+hechasHoy}</b><span>visitas en total</span></div>`;
   document.getElementById('perfilInf').innerHTML=
@@ -77,6 +77,19 @@ async function perfilCambiarFoto(input){
 }
 function closePerfil(){document.getElementById('perfilDlg').classList.remove('show');}
 function perfilIr(n){closePerfil();showTab(n);}
+function perfilEliminarCuenta(){
+  closePerfil();
+  confirm2('¿Eliminar tu cuenta de LogiMap? Se borran de nuestro servidor tu correo, tu nombre y tu plan (si tenés Pro, lo perdés). No se puede deshacer.\n\nTus visitas de este celular y tus archivos de Drive no se tocan.',async function(){
+    try{
+      const d=typeof dupla==='function'&&dupla();
+      if(d){await eqApi('POST','/api/dupla/salir',{},{api:d.api,token:d.token}).catch(()=>{});lsDel(SK_DUPLA);lsDel(SK_DPVISTO);}
+      await eliminarCuentaServidor();
+      disconnectDrive();[SK_MODO,SK_SES_APP,SK_PLAN_INFO,SK_PERFIL].forEach(lsDel);
+      alert('Tu cuenta de LogiMap quedó eliminada.');
+      location.reload();
+    }catch(e){showToast(e.message==='Failed to fetch'?'Necesitás internet para eliminar la cuenta':e.message,true);}
+  });
+}
 function perfilSalir(){
   closePerfil();
   confirm2('¿Cerrar sesión? Tus datos de hoy siguen en este celular. Para volver a usar Drive tenés que entrar con Google otra vez.',function(){

@@ -94,16 +94,24 @@ function ocrEstado(msg,pct){
   const b=document.getElementById('ocrBarIn');if(b&&pct!=null)b.style.width=Math.round(pct*100)+'%';
 }
 function ocrEscribir(){
+  ocrSugerirLoc();
   const dlg=document.getElementById('ocrDlg'),txt=document.getElementById('ocrTxt');
   txt.value='';document.getElementById('ocrOk').disabled=false;
   document.getElementById('ocrBar').style.display='none';
   ocrEstado('Escribí o pegá una dirección por línea (calle y altura).',null);
   dlg.classList.add('show');setTimeout(()=>txt.focus(),300);
 }
+// localidad sugerida: la más repetida en la lista actual o la última que se usó
+function ocrSugerirLoc(){
+  const n={};puntos.forEach(p=>{const l=(p.localidad||'').trim();if(l)n[l]=(n[l]||0)+1;});
+  const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('ocrLoc').value=(top&&top[0])||lsGet('sube:ultloc')||'';
+}
 function ocrCerrar(){document.getElementById('ocrDlg').classList.remove('show');}
 async function ocrArchivo(input){
   const file=input.files[0];input.value='';
   if(!file) return;
+  ocrSugerirLoc();
   const dlg=document.getElementById('ocrDlg'),txt=document.getElementById('ocrTxt'),ok=document.getElementById('ocrOk');
   txt.value='';ok.disabled=true;dlg.classList.add('show');
   document.getElementById('ocrBar').style.display='block';
@@ -147,22 +155,30 @@ function limpiarLineasOCR(t){
     .filter(l=>l.length>=5&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(l));
 }
 function ocrArmarRuta(){
-  const lineas=document.getElementById('ocrTxt').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  let lineas=document.getElementById('ocrTxt').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   if(!lineas.length){showToast('No hay direcciones para cargar',true);return;}
+  const loc=document.getElementById('ocrLoc').value.trim();
+  if(!loc){showToast('Escribí la localidad de estas direcciones',true);document.getElementById('ocrLoc').focus();return;}
+  // mismo límite que al importar un Excel: se cargan las que entran y se avisa
+  const max=topePuntosGratis(),lugar=Math.max(0,max-Math.max(puntos.length,sel.size)),corto=lineas.length>lugar;
+  if(!lugar){hayLugarEnRuta()&&showToast('El plan Gratis permite hasta '+max+' puntos por día',true);return;}
+  if(corto) lineas=lineas.slice(0,lugar);
+  lsSet('sube:ultloc',loc);
   const base=Date.now().toString(36).toUpperCase(),usados=new Set(puntos.map(p=>p.id));
   const nuevos=lineas.map((l,i)=>{
     let id='F'+base+'-'+String(i+1).padStart(2,'0'),nombre='',dir=l;
     const pt=l.split(/\s*[;\t|]\s*/).filter(Boolean);
     if(pt.length>=3){id=pt[0];nombre=pt[1];dir=pt.slice(2).join(' ');}
     else if(pt.length===2){nombre=pt[0];dir=pt[1];}
-    return {id:usados.has(id)?id+'b':id,nombre:nombre||dir,dir,localidad:'Rosario',tipo:'',obs:'',lat:null,lng:null,geoErr:null};
+    return {id:usados.has(id)?id+'b':id,nombre:nombre||dir,dir,localidad:loc,tipo:'',obs:'',lat:null,lng:null,geoErr:null};
   });
   if(!puntos.length&&Object.keys(visits).length&&typeof limpiarVisitasHuerfanas==='function') limpiarVisitasHuerfanas();
   puntos=[...puntos,...nuevos];
   nuevos.forEach(n=>sel.add(n.id));
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);
   ocrCerrar();renderP();updStats();
-  showToast(nuevos.length+' direcciones cargadas y en la ruta ✓');
+  showToast(nuevos.length+' direcciones cargadas y en la ruta ✓'+(corto?' · el plan Gratis llega hasta '+max:''));
+  if(corto&&typeof abrirModalPlan==='function') setTimeout(()=>abrirModalPlan('puntos'),350);
   setTimeout(()=>geocodificarTodos(true),400);
   triggerAutosave();
 }

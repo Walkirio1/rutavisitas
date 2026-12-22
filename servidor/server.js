@@ -43,6 +43,24 @@ const limitesPlan=plan=>plan==='gratis'?{maxPuntosDia:10,maxPlanillas:1,maxMiemb
 const cuentaDe=req=>{const s=ult('SELECT * FROM sesiones WHERE token=? AND expira>?',bearer(req),Date.now());return s?ult('SELECT * FROM cuentas WHERE id=?',s.cuenta_id):null;};
 const planEfectivo=cuenta=>cuenta.plan!=='gratis'&&cuenta.plan_hasta&&cuenta.plan_hasta<Date.now()?'gratis':(cuenta.plan||'gratis');
 const diasRestantes=planHasta=>planHasta&&planHasta>Date.now()?Math.ceil((planHasta-Date.now())/86400000):0;
+// Equipos y panel del jefe: todavía no se ofrecen. EQUIPOS=1 los vuelve a habilitar (los datos guardados no se tocan).
+// Antes de habilitarlos hay que verificar el correo en el registro y ponerles vencimiento a los planes de los equipos.
+const EQUIPOS=process.env.EQUIPOS==='1';
+const SOLO_EQUIPOS=new Set(['/api/equipo/crear','/api/equipo/plantilla','/api/auth/registro','/api/auth/login','/api/auth/vincular','/api/auth/cambiar-clave','/api/mi-ruta','/api/visita','/api/posicion','/api/panel','/api/asignar','/api/miembro-perfil','/api/miembro-dupla']);
+// plan de quien pide: el de su cuenta; una dupla usa el de quien la creó (ya se controló al crearla)
+const planPedido=req=>{
+  const c=cuentaDe(req);if(c) return planEfectivo(c);
+  const a=admin(req),m=miembro(req),eq=a||(m?ult('SELECT * FROM equipos WHERE id=?',m.equipo_id):null);
+  if(!eq||(!EQUIPOS&&eq.tipo!=='dupla')) return 'gratis';
+  return eq.tipo==='dupla'?'pro':(eq.plan||'equipos');
+};
+// El token de Google tiene que haber sido emitido para LogiMap, no para otra aplicación
+const GOOGLE_CLIENTES=(process.env.GOOGLE_CLIENT_IDS||'197847834069-dagdtb4k8mq45vakhipof65j0gf286ro.apps.googleusercontent.com').split(',').map(x=>x.trim()).filter(Boolean);
+async function tokenEsDeLogiMap(accessToken){
+  const r=await fetch(process.env.GOOGLE_TOKENINFO_URL||'https://oauth2.googleapis.com/tokeninfo',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({access_token:accessToken})});
+  if(!r.ok) return false;
+  const t=await r.json();return GOOGLE_CLIENTES.includes(t.aud);
+}
 // clave para ver las estadísticas: la define ESTADISTICAS_CLAVE o se crea sola la primera vez (queda en datos/clave-estadisticas.txt)
 const CLAVE_STATS=(()=>{
   if(process.env.ESTADISTICAS_CLAVE) return process.env.ESTADISTICAS_CLAVE;
@@ -118,17 +136,21 @@ async function optimizar(b){
 }
 
 const rutas={
-  'POST /api/auth/google':async(req,b)=>{const accessToken=String(b.accessToken||'');if(!accessToken)return [401,{error:'Token de Google inválido'}];let p;try{const r=await fetch(process.env.GOOGLE_USERINFO_URL||'https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+accessToken}});if(!r.ok)return [401,{error:'Token de Google inválido'}];p=await r.json();}catch(e){return [401,{error:'Token de Google inválido'}];}if(!p.email||p.email_verified===false)return [401,{error:'Token de Google inválido'}];const email=String(p.email).toLowerCase();let c=ult('SELECT * FROM cuentas WHERE email=?',email);if(!c){const nombre=txt(p.name,80).trim()||email.split('@')[0],r=run('INSERT INTO cuentas(email,pass_hash,nombre,plan,plan_hasta,creado) VALUES(?,?,?,?,?,?)',email,'google:'+tok(),nombre,'gratis',null,Date.now());c=ult('SELECT * FROM cuentas WHERE id=?',Number(r.lastInsertRowid));}run('UPDATE cuentas SET ultimo_login=? WHERE id=?',Date.now(),c.id);const token=tok();run('INSERT INTO sesiones(token,cuenta_id,expira) VALUES(?,?,?)',token,c.id,Date.now()+30*86400000);const plan=planEfectivo(c),vencido=Boolean(c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now());return [200,{token,cuenta:{id:c.id,email:c.email,nombre:c.nombre,plan,plan_hasta:c.plan_hasta||null,dias_restantes:diasRestantes(c.plan_hasta),vencido,limites:limitesPlan(plan)}}];},
+  'POST /api/auth/google':async(req,b)=>{const accessToken=String(b.accessToken||'');if(!accessToken)return [401,{error:'Token de Google inválido'}];let p;try{if(!await tokenEsDeLogiMap(accessToken))return [401,{error:'Token de Google inválido'}];const r=await fetch(process.env.GOOGLE_USERINFO_URL||'https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+accessToken}});if(!r.ok)return [401,{error:'Token de Google inválido'}];p=await r.json();}catch(e){return [401,{error:'Token de Google inválido'}];}if(!p.email||p.email_verified===false)return [401,{error:'Token de Google inválido'}];const email=String(p.email).toLowerCase();let c=ult('SELECT * FROM cuentas WHERE email=?',email);if(!c){const nombre=txt(p.name,80).trim()||email.split('@')[0],r=run('INSERT INTO cuentas(email,pass_hash,nombre,plan,plan_hasta,creado) VALUES(?,?,?,?,?,?)',email,'google:'+tok(),nombre,'gratis',null,Date.now());c=ult('SELECT * FROM cuentas WHERE id=?',Number(r.lastInsertRowid));}else if(!c.pass_hash.startsWith('google:'))run('DELETE FROM sesiones WHERE cuenta_id=?',c.id);/* cuenta creada con contraseña y sin verificar el correo: se cierran esas sesiones */run('UPDATE cuentas SET ultimo_login=? WHERE id=?',Date.now(),c.id);const token=tok();run('INSERT INTO sesiones(token,cuenta_id,expira) VALUES(?,?,?)',token,c.id,Date.now()+30*86400000);const plan=planEfectivo(c),vencido=Boolean(c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now());return [200,{token,cuenta:{id:c.id,email:c.email,nombre:c.nombre,plan,plan_hasta:c.plan_hasta||null,dias_restantes:diasRestantes(c.plan_hasta),vencido,limites:limitesPlan(plan)}}];},
   'POST /api/auth/registro':async(req,b)=>{const email=txt(b.email,120).trim().toLowerCase(),pass=String(b.password||''),nombre=txt(b.nombre,80).trim(),nombreEquipo=txt(b.nombreEquipo,60).trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||pass.length<8)return [400,{error:'Email o contraseña inválidos (mínimo 8 caracteres)'}];if(ult('SELECT id FROM cuentas WHERE email=?',email))return [409,{error:'Ya existe una cuenta con ese email'}];let eq=null,plan='gratis',plan_hasta=null,equipo_id=null;if(nombreEquipo.length>=2){let codigo=cod();while(ult('SELECT 1 FROM equipos WHERE codigo=?',codigo))codigo=cod();const admin_token=tok(),r=run('INSERT INTO equipos(nombre,codigo,admin_token,creado,plan,max_miembros) VALUES(?,?,?,?,?,?)',nombreEquipo,codigo,admin_token,Date.now(),'equipos',5);eq={id:Number(r.lastInsertRowid),nombre:nombreEquipo,codigo,admin_token};equipo_id=eq.id;plan='equipos';plan_hasta=Date.now()+14*86400000;}const r=run('INSERT INTO cuentas(email,pass_hash,nombre,plan,plan_hasta,equipo_id,creado) VALUES(?,?,?,?,?,?,?)',email,hashPass(pass),nombre||email.split('@')[0],plan,plan_hasta,equipo_id,Date.now()),id=Number(r.lastInsertRowid),token=tok();run('INSERT INTO sesiones(token,cuenta_id,expira) VALUES(?,?,?)',token,id,Date.now()+30*86400000);return [200,{token,adminToken:eq?eq.admin_token:null,cuenta:{id,email,nombre:nombre||email.split('@')[0],plan,plan_hasta},equipo:eq?{id:eq.id,nombre:eq.nombre,codigo:eq.codigo}:null}];},
   'POST /api/auth/login':async(req,b)=>{const email=txt(b.email,120).trim().toLowerCase(),pass=String(b.password||''),c=ult('SELECT * FROM cuentas WHERE email=?',email);if(!c||!checkPass(pass,c.pass_hash))return [401,{error:'Email o contraseña incorrectos'}];run('UPDATE cuentas SET ultimo_login=? WHERE id=?',Date.now(),c.id);const token=tok();run('INSERT INTO sesiones(token,cuenta_id,expira) VALUES(?,?,?)',token,c.id,Date.now()+30*86400000);const eq=c.equipo_id?ult('SELECT * FROM equipos WHERE id=?',c.equipo_id):null;return [200,{token,adminToken:eq?eq.admin_token:null,cuenta:{id:c.id,email:c.email,nombre:c.nombre,plan:c.plan,plan_hasta:c.plan_hasta},equipo:eq?{id:eq.id,nombre:eq.nombre,codigo:eq.codigo}:null}];},
   'GET /api/auth/yo':async(req)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];const eq=c.equipo_id?ult('SELECT * FROM equipos WHERE id=?',c.equipo_id):null,plan=planEfectivo(c);return [200,{cuenta:{id:c.id,email:c.email,nombre:c.nombre,plan,plan_hasta:c.plan_hasta,dias_restantes:diasRestantes(c.plan_hasta),vencido:Boolean(c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now()),limites:limitesPlan(plan)},equipo:eq?{id:eq.id,nombre:eq.nombre,codigo:eq.codigo,adminToken:eq.admin_token,plan:eq.plan||'equipos',max_miembros:eq.max_miembros||20}:null}];},
   'POST /api/auth/vincular':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];const eq=ult('SELECT * FROM equipos WHERE admin_token=?',txt(b.adminToken,80).trim());if(!eq)return [404,{error:'Equipo no encontrado'}];run('UPDATE cuentas SET equipo_id=?,plan=? WHERE id=?',eq.id,eq.plan||'equipos',c.id);return [200,{ok:true,equipo:{id:eq.id,nombre:eq.nombre,codigo:eq.codigo,adminToken:eq.admin_token}}];},
   'POST /api/auth/logout':async(req)=>{const t=bearer(req);if(t)run('DELETE FROM sesiones WHERE token=?',t);return [200,{ok:true}];},
+  // Eliminar la cuenta a pedido de su dueño. Si maneja un equipo se resuelve por soporte: hay datos de otras personas.
+  'POST /api/auth/eliminar':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];if(b.confirmar!==true)return [400,{error:'Falta confirmar'}];if(c.equipo_id)return [409,{error:'Tu cuenta maneja un equipo. Escribinos a logimap.soporte@gmail.com y la eliminamos.'}];
+    db.exec('BEGIN');try{run('DELETE FROM sesiones WHERE cuenta_id=?',c.id);run('DELETE FROM recuperaciones WHERE cuenta_id=?',c.id);run('DELETE FROM cuentas WHERE id=?',c.id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+    return [200,{ok:true}];},
   'POST /api/auth/cambiar-clave':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];const actual=String(b.actual||''),nueva=String(b.nueva||'');if(nueva.length<8)return [400,{error:'La contraseña debe tener al menos 8 caracteres'}];if(!checkPass(actual,c.pass_hash))return [401,{error:'Contraseña actual incorrecta'}];run('UPDATE cuentas SET pass_hash=? WHERE id=?',hashPass(nueva),c.id);return [200,{ok:true}];},
-  'GET /api/plan':async(req)=>{const c=cuentaDe(req),a=admin(req),m=miembro(req);if(!c&&!a&&!m)return [401,{error:'Sin permiso'}];const eq=a||(m?ult('SELECT * FROM equipos WHERE id=?',m.equipo_id):null),plan=c?planEfectivo(c):((eq&&eq.plan)||'equipos'),planHasta=c?c.plan_hasta:null;return [200,{plan,plan_hasta:planHasta||null,dias_restantes:diasRestantes(planHasta),vencido:Boolean(c&&c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now()),limites:limitesPlan(plan)}];},
+  'GET /api/plan':async(req)=>{const c=cuentaDe(req),a=admin(req),m=miembro(req);if(!c&&!a&&!m)return [401,{error:'Sin permiso'}];const plan=planPedido(req),planHasta=c?c.plan_hasta:null;return [200,{plan,plan_hasta:planHasta||null,dias_restantes:diasRestantes(planHasta),vencido:Boolean(c&&c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now()),limites:limitesPlan(plan)}];},
   'POST /api/admin/plan':async(req,b)=>{if(bearer(req)!==CLAVE_STATS)return [401,{error:'Sin permiso'}];const email=txt(b.email,120).trim().toLowerCase(),plan=['gratis','pro','equipos'].includes(b.plan)?b.plan:null;if(!email||!plan)return [400,{error:'Email o plan inválido'}];let c=ult('SELECT * FROM cuentas WHERE email=?',email);const dias=Number(b.dias)>0?Number(b.dias):(plan==='pro'?10:30),plan_hasta=plan==='gratis'?null:Date.now()+dias*86400000,maxM=Number(b.max_miembros)>0?Math.round(Number(b.max_miembros)):limitesPlan(plan).maxMiembros;if(!c){const r=run('INSERT INTO cuentas(email,pass_hash,nombre,plan,plan_hasta,creado) VALUES(?,?,?,?,?,?)',email,'google:'+tok(),email.split('@')[0],plan,plan_hasta,Date.now());c=ult('SELECT * FROM cuentas WHERE id=?',Number(r.lastInsertRowid));}else{run('UPDATE cuentas SET plan=?,plan_hasta=? WHERE id=?',plan,plan_hasta,c.id);if(c.equipo_id)run('UPDATE equipos SET plan=?,max_miembros=? WHERE id=?',plan,maxM,c.equipo_id);}return [200,{ok:true,email,plan,plan_hasta,max_miembros:maxM}];},
   'GET /api/salud':async()=>{let calles=false;try{await osrmGet('/nearest/v1/driving/-60.65,-32.95');calles=true;}catch(e){}return [200,{ok:true,hora:Date.now(),calles}];},
-  'POST /api/optimizar':async(req,b)=>{const c=cuentaDe(req),a=admin(req),m=miembro(req),eq=a||(m?ult('SELECT * FROM equipos WHERE id=?',m.equipo_id):null),plan=c?planEfectivo(c):(eq?(eq.plan||'equipos'):'gratis');if(!limitesPlan(plan).calles)return [403,{error:'PLAN_PRO_REQUERIDO',mensaje:'La optimización por calles reales requiere Plan Pro.'}];return optimizar(b);},
+  'POST /api/optimizar':async(req,b)=>{if(!limitesPlan(planPedido(req)).calles)return [403,{error:'PLAN_PRO_REQUERIDO',mensaje:'La optimización por calles reales requiere Plan Pro.'}];return optimizar(b);},
   'POST /api/eventos/ticket':async(req)=>{
     const t=bearer(req);let e=t?ult('SELECT * FROM equipos WHERE admin_token=?',t):null;
     if(!e){const mm=t?ult('SELECT equipo_id FROM miembros WHERE token=?',t):null;if(mm)e=ult('SELECT * FROM equipos WHERE id=?',mm.equipo_id);}
@@ -163,6 +185,7 @@ const rutas={
   },
   'POST /api/unirse':async(req,b)=>{
     const e=ult('SELECT * FROM equipos WHERE codigo=?',txt(b.codigo,10).toUpperCase().trim());if(!e) return [404,{error:'Ese código no existe'}];
+    if(!EQUIPOS&&e.tipo!=='dupla') return [403,{error:'Los equipos van a estar disponibles próximamente'}];
     const otros=todos('SELECT * FROM miembros WHERE equipo_id=?',e.id);
     if(e.tipo==='dupla'&&otros.length>=2) return [409,{error:'Esa dupla ya tiene dos personas'}];
     if(e.tipo!=='dupla'&&e.max_miembros>0&&otros.length>=e.max_miembros)return [409,{error:'Este equipo alcanzó el límite de integrantes de su plan'}];
@@ -175,7 +198,7 @@ const rutas={
   },
   // ── Dupla: dos personas que comparten la misma jornada (uno navega, el otro baja a completar)
   'POST /api/dupla/crear':async(req,b)=>{
-    const c=cuentaDe(req),a=admin(req),miembroActual=miembro(req),eq=a||(miembroActual?ult('SELECT * FROM equipos WHERE id=?',miembroActual.equipo_id):null),plan=c?planEfectivo(c):(eq?(eq.plan||'equipos'):'gratis');if(!limitesPlan(plan).dupla)return [403,{error:'PLAN_PRO_REQUERIDO',mensaje:'El Modo Dupla requiere Plan Pro.'}];
+    const c=cuentaDe(req);if(!limitesPlan(c?planEfectivo(c):'gratis').dupla)return [403,{error:'PLAN_PRO_REQUERIDO',mensaje:'El Modo Dupla requiere Plan Pro.'}];
     const nombre=txt(b.nombre,60).trim()||'Sin nombre';let codigo=cod();while(ult('SELECT 1 FROM equipos WHERE codigo=?',codigo)) codigo=cod();
     const r=run('INSERT INTO equipos(nombre,codigo,admin_token,creado,tipo) VALUES(?,?,?,?,?)','Dupla de '+nombre,codigo,tok(),Date.now(),'dupla');
     const rol=b.rol==='verificador'?'verificador':'navegante',token=tok();
@@ -308,6 +331,11 @@ http.createServer(async(req,res)=>{
   try{
     if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end();}
     const url=new URL(req.url,'http://x');
+    if(url.pathname==='/.well-known/assetlinks.json'){ // le confirma a Android que la app de Play y este sitio son del mismo dueño
+      const f=path.join(APP_DIR||path.join(__dirname,'..'),'servidor','assetlinks.json');
+      if(!fs.existsSync(f)){res.writeHead(404);return res.end('No existe');}
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-cache'});return res.end(fs.readFileSync(f));
+    }
     if(url.pathname==='/app') {res.writeHead(302,{Location:'/app/'});return res.end();}
     if(url.pathname.startsWith('/app/')&&APP_DIR){ // la app (PWA) servida desde acá
       let rel=decodeURIComponent(url.pathname.slice(5))||'index.html';if(rel.endsWith('/')) rel+='index.html';
@@ -317,7 +345,7 @@ http.createServer(async(req,res)=>{
       res.writeHead(200,{'Content-Type':MIME[ext],'Cache-Control':'no-cache'});return fs.createReadStream(f).pipe(res);
     }
     if(!url.pathname.startsWith('/api/')){ // el panel web
-      const f=path.join(__dirname,url.pathname==='/'||url.pathname==='/panel'?'panel.html':url.pathname==='/estadisticas'?'estadisticas.html':'nada');
+      const f=path.join(__dirname,url.pathname==='/'||url.pathname==='/panel'?(EQUIPOS?'panel.html':'proximamente.html'):url.pathname==='/estadisticas'?'estadisticas.html':'nada');
       if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(f));}
       res.writeHead(404);return res.end('No existe');
     }
@@ -336,6 +364,7 @@ http.createServer(async(req,res)=>{
       if(limiteEstricto(req,esOpt?40:20,esOpt?'opt':'auth'))return json(res,429,{error:'Demasiados pedidos seguidos, esperá un minuto'});
     }
     if(abuso(req)) return json(res,429,{error:'Demasiados pedidos, esperá un momento'});
+    if(!EQUIPOS&&SOLO_EQUIPOS.has(url.pathname)) return json(res,403,{error:'Los equipos van a estar disponibles próximamente'});
     let m=url.pathname.match(/^\/api\/miembro\/(\d+)$/);
     if(m&&req.method==='DELETE'){const e=admin(req);if(!e) return json(res,401,{error:'Sin permiso'});run('DELETE FROM miembros WHERE id=? AND equipo_id=?',+m[1],e.id);return json(res,200,{ok:true});}
     const h=rutas[req.method+' '+url.pathname];if(!h) return json(res,404,{error:'No existe'});
@@ -345,3 +374,13 @@ http.createServer(async(req,res)=>{
 }).listen(PORT,()=>console.log('Verific servidor en el puerto '+PORT));
 const purgarTrazas=()=>{run('DELETE FROM trazas WHERE ts<?',Date.now()-30*86400000);};
 purgarTrazas();setInterval(purgarTrazas,86400000);
+// Copia diaria de la base en datos/respaldos (quedan las últimas 14). Protege de errores y borrados; no de un disco roto.
+const respaldar=()=>{
+  try{
+    const dir=path.join(path.dirname(DB),'respaldos'),f=path.join(dir,'verific-'+hoy()+'.db');
+    fs.mkdirSync(dir,{recursive:true});
+    if(!fs.existsSync(f)){const tmp=f+'.tmp';fs.rmSync(tmp,{force:true});db.prepare('VACUUM INTO ?').run(tmp);fs.renameSync(tmp,f);}
+    fs.readdirSync(dir).filter(x=>/^verific-\d{4}-\d\d-\d\d\.db$/.test(x)).sort().slice(0,-14).forEach(x=>fs.rmSync(path.join(dir,x)));
+  }catch(e){console.error('respaldo:',e);}
+};
+respaldar();setInterval(respaldar,3600000);

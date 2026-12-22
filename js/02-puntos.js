@@ -151,6 +151,14 @@ function topePuntosGratis(){
   const max=typeof limitesActuales==='function'?limitesActuales().maxPuntosDia:10;
   return Number(max)>0?Number(max):10;
 }
+// true si entra uno más en la ruta; si no, avisa del límite del plan Gratis
+function hayLugarEnRuta(){
+  const max=topePuntosGratis();
+  if(sel.size<max) return true;
+  if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
+  showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
+  return false;
+}
 function agregarTodosARuta(){
   let noSel = puntos.filter(p=>!sel.has(p.id));
   if(!noSel.length){showToast('Ya están todos en la ruta');return;}
@@ -187,12 +195,7 @@ function toggleSel(id){
   const punto = puntos.find(p=>p.id===id);
   const agregando = !sel.has(id);
   if(agregando){
-    const max=topePuntosGratis();
-    if(sel.size>=max){
-      if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
-      showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
-      return;
-    }
+    if(!hayLugarEnRuta()) return;
     sel.add(id);
   }else sel.delete(id);
   lsSet(SK.sel,[...sel]);

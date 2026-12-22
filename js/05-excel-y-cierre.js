@@ -133,7 +133,7 @@ function reiniciarEstadoLocal(opts){
     drv.autosavePending=false;
   }
   puntos=[];sel=new Set();visits={};
-  lsSet(SK.puntos,[]);lsSet(SK.sel,[]);lsSet(SK.visits,{});
+  lsSet(SK.puntos,[]);lsSet(SK.sel,[]);guardarVisits();
   fotosClear();fotosEnIDB.clear();
   if(!conservarExcel) lsDel('sube:excel');
   ordenRuta=[];lsDel(SK_ORDEN);
@@ -162,10 +162,11 @@ function borrarDia(){
 }
 
 // ── CERRAR DÍA / FINALIZAR JORNADA → HISTORIAL
+const MAX_HISTORIAL=200; // jornadas que se guardan en el celular
 function crearEntradaHistorial(){
   const enRuta=puntos.filter(p=>sel.has(p.id));
-  const hechos=puntos.filter(p=>estadoVisita(p.id)==='ok');
-  const cerrados=puntos.filter(p=>{const e=estadoVisita(p.id);return e==='cerrado'||e==='no';});
+  const hechos=puntos.filter(p=>['ok','cerrado'].includes(estadoVisita(p.id))); // verificadas: hechas + cerradas
+  const cerrados=puntos.filter(p=>estadoVisita(p.id)==='cerrado');
   return {
     fecha:hoy(),
     hora:ahora(),
@@ -185,12 +186,13 @@ function finalizarJornada(ignorarPendientes){
   if(!puntos.length&&!Object.keys(visits).length){
     showToast('No hay ninguna jornada activa para finalizar',true);return;
   }
-  const sinEnviar=typeof pendientesEnvio==='function'?pendientesEnvio().length:0;
+  const idsSinSubir=visitasSinSubir(),sinEnviar=idsSinSubir.length;
   if(sinEnviar&&!ignorarPendientes){
     mostrarDlgEnvio(
       'Hay '+sinEnviar+' visita'+(sinEnviar>1?'s':'')+' sin enviar a Drive.\n\nTe conviene enviarlas antes de finalizar (al finalizar se borran las fotos locales de hoy), pero si querés podés finalizar igual.',
       [
-        {txt:'☁️ Enviar pendientes a Drive',cls:'ba',fn:()=>{if(typeof showTab==='function')showTab(1);if(typeof reintentarPendientes==='function')reintentarPendientes();}},
+        {txt:'☁️ Enviar pendientes a Drive',cls:'ba',fn:()=>{idsSinSubir.forEach(id=>marcarEnvio(id,'pendiente','Pedido al finalizar'));showTab(1);reintentarPendientes();}},
+        {txt:'📁 Guardar en el celular',cls:'bd',fn:()=>guardarEnCelular(idsSinSubir)},
         {txt:'Finalizar igual',cls:'bd',fn:()=>finalizarJornada(true)},
         {txt:'Cancelar',cls:'bd'}
       ]
@@ -201,10 +203,11 @@ function finalizarJornada(ignorarPendientes){
   const cerrados=puntos.filter(p=>{const e=estadoVisita(p.id);return e==='cerrado'||e==='no';}).length;
   const pend=Math.max(0,puntos.length-hechos-cerrados);
   const resumen=hechos+' hecha'+(hechos===1?'':'s')+(cerrados?' · '+cerrados+' cerrada'+(cerrados===1?'':'s'):'')+(pend?' · '+pend+' pendiente'+(pend===1?'':'s'):'')+' (total: '+puntos.length+' punto'+(puntos.length===1?'':'s')+').';
-  confirm2('¿Finalizar la jornada actual?\n\n'+resumen+'\n\nSe guarda completa en el Historial (la podés volver a abrir cuando quieras) y la app queda limpia para la próxima jornada.',function(){
+  const sinPl=visitasSinPlanilla().length;
+  confirm2('¿Finalizar la jornada actual?\n\n'+resumen+(sinPl?'\n\n⚠️ '+sinPl+(sinPl===1?' está marcada como hecha sin planilla: no tiene PDF.':' están marcadas como hechas sin planilla: no tienen PDF.'):'')+'\n\nSe guarda completa en el Historial (la podés volver a abrir cuando quieras) y la app queda limpia para la próxima jornada.',function(){
     try{const fx=generarExcelJornada();if(typeof drv!=='undefined'&&drv.connected)subirExcelADrive(fx).then(()=>emailEmpresa()?compartirDiaConEmpresa(true):0).catch(e=>console.warn('excel del día:',e));}catch(e){console.warn(e);}
     const entrada=crearEntradaHistorial();
-    historial=[entrada,...historial].slice(0,60);
+    historial=[entrada,...historial].slice(0,MAX_HISTORIAL);
     lsSet(SK.historial,historial);
     reiniciarEstadoLocal();
     if(typeof renderH==='function') renderH();
@@ -233,7 +236,7 @@ function cerrarDia(){
       total:enRuta.length,
       hechos:hechos.length,
     };
-    historial=[entrada,...historial].slice(0,60);
+    historial=[entrada,...historial].slice(0,MAX_HISTORIAL);
     const ids=new Set(hechos.map(p=>p.id));
     hechos.forEach(p=>{fotoDel(p.id);fotosEnIDB.delete(String(p.id));});
     puntos=puntos.filter(p=>!ids.has(p.id));

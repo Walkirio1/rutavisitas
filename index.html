@@ -269,7 +269,6 @@
       <button class="sm smh" onclick="centrarEnMiUbicacion()"><svg class="ico" style="vertical-align:-2px"><use href="#i-pin"/></svg> Mi ubicación</button>
       <button class="sm smh" onclick="centrarEnPuntos()"><svg class="ico" style="vertical-align:-2px"><use href="#i-target"/></svg> Ver todos</button>
       <button class="sm sma" onclick="siguientePunto()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-nav"/></svg> Siguiente punto</button>
-      <button class="sm smh" onclick="finalizarJornada()">🏁 Finalizar jornada</button>
     </div>
 
     <div id="mapaListasBar"></div>
@@ -352,7 +351,7 @@
       <span class="stit"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder"/></svg> Carpeta destino en Drive</span>
       <input type="text" id="folderName" placeholder="Visitas LogiMap" style="margin-bottom:7px"/>
       <div style="font-size:10px;color:var(--text-mute);line-height:1.5;margin-bottom:8px">
-        Dentro se crean subcarpetas <code style="color:#60a5fa">YYYY-MM-DD/IdPunto_Nombre/</code> con la foto + PDF de cada visita.
+        Adentro se crea una carpeta por día, por ejemplo <code style="color:#60a5fa">2026-12-22</code>, con el PDF y la foto de cada visita. Se guarda en el Drive de quien completa la planilla.
       </div>
       <button class="sm sma" onclick="saveFolderName()"><svg class="ico" style="vertical-align:-2px"><use href="#i-save"/></svg> Guardar nombre</button>
     </div>
@@ -504,6 +503,8 @@ setTimeout(go,2500);})();</script>
     <div id="ocrBar" style="height:6px;border-radius:6px;background:rgba(120,150,200,.25);overflow:hidden;margin-bottom:10px"><div id="ocrBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .3s"></div></div>
     <textarea id="ocrTxt" rows="9" spellcheck="false" style="width:100%;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.55);color:inherit;font:13px/1.5 'Inter Tight',sans-serif;padding:10px;resize:vertical" placeholder="Una dirección por línea"></textarea>
     <div style="font-size:11px;color:var(--text-mute);margin:6px 0 12px;line-height:1.45">Una dirección por línea. Corregí lo que haya leído mal antes de armar la ruta. Opcional: <b>ID ; nombre ; dirección</b>.<br>La foto funciona con listas <b>impresas o tipeadas</b>. Si está escrita a mano, escribila o pegala acá.</div>
+    <label for="ocrLoc" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">Localidad</label>
+    <input type="text" id="ocrLoc" placeholder="Ej: Rosario" autocomplete="off" style="width:100%;margin-bottom:12px">
     <div style="display:grid;gap:8px">
       <button class="btn ba" id="ocrOk" onclick="ocrArmarRuta()">Armar la ruta</button>
       <button class="btn bd" onclick="ocrCerrar()">Cancelar</button>
@@ -551,6 +552,7 @@ setTimeout(go,2500);})();</script>
       <button class="btn bd" onclick="perfilIr(4)"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> Planilla de mi empresa</button>
       <button class="btn bd" onclick="perfilIr(5)"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg> Drive y carpeta</button>
       <button class="btn bd" onclick="perfilSalir()"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> Cerrar sesión</button>
+      <button class="btn bd" onclick="perfilEliminarCuenta()" style="color:var(--red,#dc2626)">Eliminar mi cuenta</button>
       <button class="btn bd" onclick="closePerfil()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg> Cerrar</button>
     </div>
   </div>
@@ -589,7 +591,7 @@ setTimeout(go,2500);})();</script>
       </div>
     </div>
     <div class="plan-btns">
-      <button class="btn ba" type="button" onclick="solicitarActivacionPro()">Solicitar activación Pro</button>
+      <button class="btn ba" type="button" id="planPedir" onclick="solicitarActivacionPro()">Solicitar activación Pro</button>
       <button class="btn bd" type="button" onclick="refrescarPlanServidor(true)">Ya me lo activaron · Actualizar</button>
       <button class="btn bd" type="button" onclick="cerrarModalPlan()">Cerrar</button>
     </div>

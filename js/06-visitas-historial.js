@@ -114,6 +114,11 @@ function markDone(id){
 }
 
 // ── HISTORIAL
+// visitas verificadas de una jornada (hechas + cerradas), también en las guardadas con versiones anteriores
+function verificadasDe(h){
+  const vs=Object.values((h&&h.visits)||{});
+  return vs.length?vs.filter(v=>v&&v.done&&!v.noVisitado).length:((h&&h.hechos)||0);
+}
 function renderH(){
   if(typeof renderReporte==='function') renderReporte();
   const hlist=document.getElementById('hlist');
@@ -121,7 +126,7 @@ function renderH(){
   const btnBH=document.getElementById('btnBorrarHist');
   if(!historial.length){hEmpty.style.display='block';hlist.innerHTML='';btnBH.style.display='none';return;}
   hEmpty.style.display='none';btnBH.style.display='';
-  const totH=historial.reduce((a,h)=>a+(h.hechos||0),0),totP=historial.reduce((a,h)=>a+(h.total||0),0);
+  const totH=historial.reduce((a,h)=>a+verificadasDe(h),0),totP=historial.reduce((a,h)=>a+(h.total||0),0);
   const irr=historial.reduce((a,h)=>a+Object.values(h.visits||{}).filter(v=>v&&v.planilla&&((v.planilla.chC||[]).some(Boolean)||(v.planilla.chV||[]).some(Boolean))).length,0);
   const resumen=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
     ${[[historial.length,'jornadas'],[totH,'visitas hechas'],[(totH/historial.length).toFixed(1),'por jornada'],[totP?Math.round(totH/totP*100)+'%':'–','cumplimiento']].map(([n,t])=>`<div class="sc" style="padding:9px 4px;cursor:default"><div style="font-size:17px;font-weight:800">${n}</div><div style="font-size:9.5px;color:var(--text-mute);margin-top:2px">${t}</div></div>`).join('')}
@@ -132,7 +137,7 @@ function renderH(){
       const v=h.visits&&h.visits[p.id]||{};
       const pl=v.planilla;
       const irregs=irregsDe(pl);
-      const icEst=v.noVisitado||(pl&&pl.cierra)?'🔴':(v.done?'✅':'⏳');
+      const icEst=v.noVisitado||visitaCerrada(pl)?'🔴':(v.done?'✅':'⏳');
       return `<div style="padding:7px 10px;background:var(--bg-2);border-radius:8px;margin-bottom:4px;border:1px solid var(--line)">
         <div style="display:flex;gap:6px">
           <span>${icEst}</span>
@@ -149,9 +154,9 @@ function renderH(){
       <div class="hrow" onclick="toggleHist(${i})">
         <div style="flex:1">
           <div style="font-size:13px;font-weight:700">📅 ${escapeHtml(h.fecha)} · ${escapeHtml(h.hora)}</div>
-          <div style="font-size:10px;color:var(--text-mute);margin-top:2px">${escapeHtml(String(h.hechos??''))}/${escapeHtml(String(h.total??''))} verificados</div>
+          <div style="font-size:10px;color:var(--text-mute);margin-top:2px">${verificadasDe(h)}/${escapeHtml(String(h.total??''))} verificados</div>
         </div>
-        <span class="bdg gr">${escapeHtml(String(h.hechos??''))} hechos</span>
+        <span class="bdg gr">${verificadasDe(h)} hechos</span>
         <span style="font-size:12px;color:var(--text-mute)">${open?'▲':'▼'}</span>
       </div>
       ${open?`<div style="margin-bottom:8px;padding-left:8px;border-left:2px solid rgba(59,130,246,.3)">
@@ -176,6 +181,9 @@ function aplicarJornadaHistorial(h){
     if(inicioId) lsSet('sube:inicio',inicioId); else lsDel('sube:inicio');
   }
   visits=JSON.parse(JSON.stringify(h.visits||{}));
+  // el historial no guarda fotos: se vacían las de la otra jornada para que no aparezcan en un punto con el mismo ID
+  fotosClear();fotosEnIDB.clear();
+  Object.values(visits).forEach(v=>{if(v&&v.planilla){delete v.planilla.foto;v.planilla.tieneFoto=false;}});
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);lsSet(SK_ORDEN,ordenRuta);guardarVisits();
   if(typeof borradorBorrar==='function') borradorBorrar();
   renderP();renderV();updStats();renderH();
@@ -190,11 +198,13 @@ function aplicarJornadaHistorial(h){
 function reabrirJornada(i){
   const h=historial[i];
   if(!h||!(h.puntos&&h.puntos.length)){showToast('Esta jornada no tiene puntos para abrir',true);return;}
+  const sinSubir=visitasSinSubir().length;
   const hayActiva=puntos.length>0||Object.keys(visits).length>0;
   if(hayActiva){
     mostrarDlgEnvio(
-      'Ya tenés una jornada en curso ('+puntos.length+' punto'+(puntos.length===1?'':'s')+').\n\n¿Qué querés hacer antes de volver a abrir la del '+h.fecha+' '+(h.hora||'')+'?',
+      'Ya tenés una jornada en curso ('+puntos.length+' punto'+(puntos.length===1?'':'s')+').\n\n¿Qué querés hacer antes de volver a abrir la del '+h.fecha+' '+(h.hora||'')+'?'+(sinSubir?'\n\n⚠️ Hay '+sinSubir+' visita'+(sinSubir===1?'':'s')+' sin subir a Drive: al cambiar de jornada se borran sus fotos.':''),
       [
+        ...(sinSubir?[{txt:'📁 Guardar en el celular primero',cls:'ba',fn:()=>guardarEnCelular(visitasSinSubir())}]:[]),
         {txt:'💾 Guardar la actual en Historial y abrir esa',cls:'ba',fn:()=>{
           const copia=JSON.parse(JSON.stringify(h));
           const act=typeof crearEntradaHistorial==='function'?crearEntradaHistorial():{
@@ -202,7 +212,7 @@ function reabrirJornada(i){
             orden:ordenRuta.slice(),visits:visitsSinFotos(visits),total:puntos.length,
             hechos:Object.values(visits).filter(v=>v&&v.done).length,completa:true
           };
-          historial=[act,...historial].slice(0,60);lsSet(SK.historial,historial);
+          historial=[act,...historial].slice(0,MAX_HISTORIAL);lsSet(SK.historial,historial);
           aplicarJornadaHistorial(copia);
         }},
         {txt:'Reemplazar la actual sin guardar',cls:'bd',fn:()=>aplicarJornadaHistorial(h)},

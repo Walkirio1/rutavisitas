@@ -3,3 +3,9 @@ node_modules/
 mobile/node_modules/
 mobile/www/
 mobile/android/
+
+android-play/.gradle/
+android-play/**/build/
+*.p12
+*.jks
+*.keystore

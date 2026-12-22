@@ -250,7 +250,7 @@ function fechaCarpetaLocal(fechaTexto){
 
 async function subirVisitaADrive(punto, visita, pdfB64, pdfNombre){
   if(!drv.connected){marcarEnvio(punto.id,'pendiente','Sin conexión con Drive');return false;}
-  const fallos = [];
+  const fallos = [];let relleno=false;
   try{
     const root = await driveGetRootFolderId();
     const fechaCarpeta = fechaCarpetaLocal(visita && visita.planilla && visita.planilla.fecha); // YYYY-MM-DD local
@@ -268,16 +268,13 @@ async function subirVisitaADrive(punto, visita, pdfB64, pdfNombre){
     if(pdfB64){
       try{
         // Rellenar el PDF con los datos antes de subirlo
-        let pdfFinal = pdfB64;
-        try{
-          pdfFinal = await rellenarPlanillaPDF(pdfB64, punto, visita);
-        }catch(e){
-          console.error('Error rellenando PDF, subo el original:',e);
-          showToast('<svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> No pude rellenar el PDF, se sube en blanco',true);
-        }
+        // Si no se puede rellenar, no se sube nada: un PDF en blanco parecería una visita bien enviada
+        let pdfFinal;
+        try{pdfFinal = await rellenarPlanillaPDF(pdfB64, punto, visita);}
+        catch(e){relleno=true;throw e;}
         const r = await driveSubirOReemplazar(`${base}.pdf`,'application/pdf',pdfFinal,dia);
         if(visits[punto.id]&&visits[punto.id].planilla) visits[punto.id].planilla.drivePdfUrl = r.webViewLink;
-      }catch(e){console.error('pdf:',e);fallos.push('el PDF');}
+      }catch(e){console.error('pdf:',e);fallos.push(relleno?'el PDF (no se pudo completar la planilla)':'el PDF');}
     }else{
       fallos.push('el PDF (no se pudo cargar la planilla predeterminada)');
     }
@@ -289,6 +286,7 @@ async function subirVisitaADrive(punto, visita, pdfB64, pdfNombre){
   }
   if(fallos.length){
     marcarEnvio(punto.id,'pendiente','No se subió '+fallos.join(' ni '));
+    if(relleno&&visits[punto.id]&&visits[punto.id].envio){visits[punto.id].envio.relleno=true;guardarVisits();} // no se reintenta solo: fallaría igual
     showToast('<svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> No se subió '+fallos.join(' ni '),true);
     return false;
   }

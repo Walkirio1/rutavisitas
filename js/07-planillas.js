@@ -238,12 +238,10 @@ async function guardarVisita(soloGuardar,confirmado){
   const idv=curId;
   const punto = puntos.find(p=>p.id===idv);
   if(soloGuardar){
-    if(!modoLocal&&drv.connected){
-      visits[idv].envio={estado:'local',ts:Date.now(),local:false};
-      guardarVisits();
-    }
-    // solo guardada en la app: no se envía ni queda pendiente
-    if(modoLocal) mostrarDlgEnvio('Visita guardada en la app. ¿Querés guardar también el PDF y la foto en el celular?',[
+    // solo guardada en la app: no se envía ni queda pendiente (al finalizar la jornada se avisa)
+    visits[idv].envio={estado:'local',ts:Date.now(),local:false};
+    guardarVisits();renderV();
+    if(!drv.connected) mostrarDlgEnvio('Visita guardada en la app. ¿Querés guardar también el PDF y la foto en el celular?',[
       {txt:'Guardar en el celular',cls:'ba',fn:()=>guardarEnCelular([idv])},
       {txt:'Más tarde',cls:'bd'}
     ]);

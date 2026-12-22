@@ -3,6 +3,7 @@
 
 aplicarPlantilla(); // listas de la planilla en uso (antes de dibujar nada)
 if (typeof hidratarDatosPesados === 'function') hidratarDatosPesados();
+const _visitsCargadas=hidratarVisits(); // las visitas más nuevas pueden estar en IndexedDB
 
 // de 02-puntos.js
 document.getElementById('fechaHdr').textContent=hoy();
@@ -115,7 +116,7 @@ setTimeout(()=>{
   updateDriveBadge();
   renderDriveTab();
   reconectarDrive();
-  cargarFotosVisits();
+  _visitsCargadas.then(cargarFotosVisits);
   actualizarGate();
 },300);
 
@@ -161,7 +162,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof re
 // Dos pestañas abiertas a la vez: la que estaba de fondo recarga los datos al volver, así no pisa lo que cargó la otra
 let _datosCambiaron=false;
 window.addEventListener('storage',e=>{
-  if(![SK.puntos,SK.visits,SK.sel,SK.planillas].includes(e.key)) return;
+  if(![SK.puntos,SK.visits,SK_VISTS,SK.sel,SK.planillas].includes(e.key)) return;
   if(document.hidden) _datosCambiaron=true;
   else showToast('Esto se cambió desde otra ventana de LogiMap. Dejá abierta una sola para no perder datos.',true);
 });

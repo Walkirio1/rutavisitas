@@ -428,12 +428,26 @@ function abrirModalPlan(motivo){
     if(textos[motivo]){m.style.display='';m.textContent=textos[motivo];}
     else m.style.display='none';
   }
+  // Google Play no permite ofrecer dentro de la app un pago por fuera de la tienda
+  const pedir=document.getElementById('planPedir');
+  if(pedir) pedir.style.display=esAppPlay()?'none':'';
   const dlg=document.getElementById('planDlg');
   if(dlg) dlg.classList.add('show');
 }
 function cerrarModalPlan(){
   const dlg=document.getElementById('planDlg');
   if(dlg) dlg.classList.remove('show');
+}
+// Borra la cuenta del servidor (Google Play lo exige). Lo del celular y lo de Drive es de la persona y no se toca.
+async function eliminarCuentaServidor(){
+  let token=lsGet(SK_SES_APP);
+  if(!token&&drv.accessToken){await sincronizarPlanGoogle(drv.accessToken);token=lsGet(SK_SES_APP);}
+  if(!token) throw new Error('Entrá con Google de nuevo para poder eliminar la cuenta');
+  const pedir=tk=>fetch(baseServidorPlan()+'/api/auth/eliminar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({confirmar:true})});
+  let r=await pedir(token);
+  if(r.status===401&&drv.accessToken){await sincronizarPlanGoogle(drv.accessToken);r=await pedir(lsGet(SK_SES_APP));}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||'No se pudo eliminar la cuenta');
 }
 async function solicitarActivacionPro(){
   const email=emailPlan()||'(sin email de Google)';

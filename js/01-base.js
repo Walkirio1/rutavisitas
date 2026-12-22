@@ -29,8 +29,16 @@ function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):nul
 function lsSet(k,v){
   let s;try{s=JSON.stringify(v);}catch(e){if(k===SK.planillas||k===SK.historial||k===SK.listas)void datoPut(k,v).catch(()=>{});return;}
   if(k===SK.planillas||k===SK.historial||k===SK.listas) void datoPut(k,v).catch(()=>{});
-  try{if(s.length<600000)localStorage.setItem(k,s);else localStorage.removeItem(k);}
-  catch(e){try{localStorage.removeItem(k);}catch{}if(k!==SK.planillas&&k!==SK.historial&&k!==SK.listas)showToast('Storage lleno: borrar historial viejo',true);}
+  // Las pesadas tienen copia en IndexedDB y el Excel original es prescindible: esas pueden salir de localStorage.
+  // El resto nunca se borra: si no entra, queda lo anterior y se avisa.
+  const prescindible=k===SK.planillas||k===SK.historial||k===SK.listas||k==='sube:excel';
+  if(prescindible&&s.length>=600000){try{localStorage.removeItem(k);}catch{}return true;}
+  try{localStorage.setItem(k,s);return true;}
+  catch(e){
+    if(prescindible){try{localStorage.removeItem(k);}catch{}}
+    else showToast('El celular no tiene más lugar para guardar. Exportá una copia desde Ajustes',true);
+    return false;
+  }
 }
 function lsDel(k){try{localStorage.removeItem(k);}catch{}if(k===SK.planillas||k===SK.historial||k===SK.listas)void datoDel(k).catch(()=>{});}
 
@@ -73,6 +81,45 @@ async function hidratarDatosPesados(){
 let puntos   = lsGet(SK.puntos)    || [];
 let sel      = new Set(lsGet(SK.sel) || []);
 let visits   = lsGet(SK.visits)    || {};
+
+// ── VISITAS: van a localStorage y también a IndexedDB. Con muchas firmas localStorage se llena; ahí manda IndexedDB.
+// Cada copia lleva su marca de tiempo, y al abrir se usa la más nueva.
+const SK_VISTS='sube:visitsts';
+const _visitsAlAbrir=JSON.stringify(visits);
+let _visitsListas=false,_visitsPorGuardar=false,_visitsUltTs=0;
+const _visitsTsLocal=()=>Number(lsGet(SK_VISTS))||0;
+function escribirVisits(limpio){
+  const s=JSON.stringify(limpio);
+  let local=false;
+  if(!_visitsListas){ // todavía no se leyó IndexedDB: se guarda acá sin marca nueva y se completa al terminar de leer
+    _visitsPorGuardar=true;
+    try{localStorage.setItem(SK.visits,s);}catch(e){}
+    return;
+  }
+  const ts=_visitsUltTs=Math.max(Date.now(),_visitsUltTs+1,_visitsTsLocal()+1);
+  try{localStorage.setItem(SK.visits,s);localStorage.setItem(SK_VISTS,String(ts));local=true;}catch(e){}
+  void datoPut(SK.visits,{ts,visits:JSON.parse(s)}).then(r=>{
+    if(local) return;
+    if(r===null||r===undefined) showToast('No pude guardar la visita: el celular no tiene lugar. No cierres la app y exportá una copia desde Ajustes',true);
+    else if(ts===_visitsUltTs){try{localStorage.removeItem(SK.visits);localStorage.setItem(SK_VISTS,String(ts-1));}catch(e){}} // ya está a salvo: se libera lugar
+  });
+}
+async function hidratarVisits(){
+  let g=null;
+  for(let i=0;i<3&&!g;i++){g=await datoGet(SK.visits);if(!g&&localStorage.getItem(SK.visits)!==null) break;}
+  if(g&&g.visits&&Number(g.ts)>_visitsTsLocal()){
+    // lo que haya cambiado mientras se leía queda por encima de lo guardado
+    const antes=JSON.parse(_visitsAlAbrir),nuevas={...g.visits};
+    for(const id of Object.keys(visits)) if(JSON.stringify(visits[id])!==JSON.stringify(antes[id])) nuevas[id]=visits[id];
+    visits=nuevas;_visitsUltTs=Number(g.ts);
+    try{if(typeof renderV==='function')renderV();if(typeof updStats==='function')updStats();}catch(e){}
+  }
+  if(!g&&localStorage.getItem(SK.visits)===null&&_visitsTsLocal()){ // las visitas están en IndexedDB y no respondió: no se pisa nada
+    showToast('No pude leer tus visitas guardadas. Cerrá la app y volvé a abrirla',true);return;
+  }
+  _visitsListas=true;
+  if(_visitsPorGuardar||!g) guardarVisits();
+}
 
 // ── FOTOS: se guardan aparte (IndexedDB, mucho más espacio que localStorage) y achicadas
 let _fotosDB=null;
@@ -127,7 +174,7 @@ function guardarVisits(){
       else limpio[id]={...v,planilla:{...pl,tieneFoto:!!(foto||pl.tieneFoto)}};
     }else limpio[id]=v;
   }
-  lsSet(SK.visits,limpio);
+  escribirVisits(limpio);
 }
 // Copia de las visitas sin fotos (para historial y para Drive)
 function visitsSinFotos(src){

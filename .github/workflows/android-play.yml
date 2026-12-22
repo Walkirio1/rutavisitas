@@ -1,0 +1,39 @@
+name: Armar app para Google Play
+
+# Solo a mano: Actions → Armar app para Google Play → Run workflow
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      PLAY_KEYSTORE_CLAVE: ${{ secrets.PLAY_KEYSTORE_CLAVE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Preparar la firma
+        env:
+          PLAY_KEYSTORE_B64: ${{ secrets.PLAY_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$PLAY_KEYSTORE_B64" ]; then
+            echo "::warning::Sin firma: sirve para comprobar que compila, no para subir a Play"
+          else
+            echo "$PLAY_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/logimap.p12"
+            echo "PLAY_KEYSTORE=$RUNNER_TEMP/logimap.p12" >> "$GITHUB_ENV"
+          fi
+      - name: Compilar
+        working-directory: android-play
+        run: gradle --no-daemon bundleRelease assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LogiMap-Play
+          path: |
+            android-play/app/build/outputs/bundle/release/*.aab
+            android-play/app/build/outputs/apk/release/*.apk
