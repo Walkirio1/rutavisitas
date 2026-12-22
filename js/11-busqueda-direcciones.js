@@ -346,7 +346,7 @@ function centrarEnMiUbicacion(){
     if(typeof actualizarAutoMapa==='function'){
       actualizarAutoMapa(la,lo,ac,hd);
       mapa.setView([la,lo],Math.max(mapa.getZoom()||15,16));
-      showToast('🚗 Siguiendo tu ubicación en tiempo real ✓');
+      showToast('Siguiendo tu ubicación en tiempo real ✓');
     }else{
       const ll=[la,lo];
       miUbicLayer.clearLayers();

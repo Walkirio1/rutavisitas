@@ -78,7 +78,7 @@ async function exportarCopia(){
   }catch(e){console.error(e);showToast('No se pudo armar la copia',true);}
 }
 const COPIA_CLAVES_PERMITIDAS=new Set([
-  'sube:puntos','sube:sel','sube:visits','sube:historial','sube:emails','sube:orden','sube:inicio','sube:tema','sube:nav','sube:ubi','sube:sello','sube:prox','sube:notif',
+  'sube:puntos','sube:sel','sube:visits','sube:historial','sube:emails','sube:orden','sube:inicio','sube:tema','sube:nav','sube:vehiculo','sube:ubi','sube:sello','sube:prox','sube:notif',
   'sube:planillas','sube:listas','sube:listaactiva','sube:autosave','sube:pldef','sube:excel','sube:errores','sube:tut','sube:instdismiss2','sube:dszoomvisto',
   'sube:borrador','sube:foldername','sube:plantilla','sube:plmodo'
 ]);

@@ -160,6 +160,11 @@
         <div class="cfg-tx"><div class="cfg-nm">App de navegación</div><div class="cfg-ds" id="navActual"></div></div>
         <span class="cfg-ar">›</span>
       </button>
+      <button class="cfg-item" onclick="elegirVehiculo()">
+        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Tu vehículo en el mapa</div><div class="cfg-ds" id="vehActual"></div></div>
+        <span class="cfg-ar">›</span>
+      </button>
       <button class="cfg-item" id="btnIA" style="display:none" onclick="configurarIA()">
         <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-target"/></svg></span>
         <div class="cfg-tx"><div class="cfg-nm">Lector con IA (letra a mano)</div><div class="cfg-ds" id="iaEst"></div></div>
@@ -478,6 +483,7 @@
 <script src="js/28-contador.js"></script>
 <script src="js/29-tutorial.js"></script>
 <script src="js/30-listas.js"></script>
+<script src="js/31-vehiculo.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}

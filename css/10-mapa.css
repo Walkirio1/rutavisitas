@@ -5,3 +5,13 @@
 @keyframes mkTitila{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes mkAnillo{0%{transform:scale(.7);opacity:.95}100%{transform:scale(2.3);opacity:0}}
 @media (prefers-reduced-motion:reduce){.leaflet-marker-icon.mk-tapado .pin-marker,.leaflet-marker-icon.mk-tapado::before{animation:none}.leaflet-marker-icon.mk-tapado::before{opacity:.6}}
+/* tu vehículo en el mapa y la hoja para elegirlo */
+.veh-caja{background:none;border:0;display:flex;align-items:center;justify-content:center}
+.veh{width:33px;height:60px;transform-origin:50% 50%;will-change:transform}
+.veh svg,.veh-mini svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(11,18,32,.5))}
+.veh-dlg{position:fixed;z-index:9000}
+.veh-op{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:8px 12px;margin-top:10px;border:1.5px solid var(--line,#cbd5e1);border-radius:14px;background:var(--bg-1);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.veh-op.on{border-color:#2563eb}
+.veh-mini{flex:0 0 72px;height:76px;border-radius:10px;background:#d9d0c9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.veh-tx{flex:1;min-width:0}.veh-tx b{display:block;font-size:16px;font-weight:600}.veh-tx small{display:block;font-size:13.5px;color:var(--text-mute);margin-top:2px;line-height:1.35}
+.veh-ok{font-size:13px;font-weight:600;color:#10b981;white-space:nowrap}

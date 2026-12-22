@@ -44,6 +44,7 @@ aplicarTema();
 
 // de 10-tema-navegacion.js
 mostrarAppNav();
+mostrarVehiculo();
 
 // de 10-tema-navegacion.js
 actualizarIAEst();
