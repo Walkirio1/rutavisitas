@@ -141,6 +141,9 @@ setTimeout(()=>{
   if(lsGet(SK_MODO)==='google'&&navigator.onLine!==false&&typeof refrescarPlanServidor==='function') refrescarPlanServidor(false);
 },2500);
 
+// de 11-busqueda-direcciones.js (corrige una vez los pines mal ubicados por versiones anteriores)
+setTimeout(()=>{if(navigator.onLine!==false&&puntos.some(p=>ubicacionDudosa(p))) geocodificarTodos(true);},6000);
+
 // de 28-contador.js
 setTimeout(contadorPing,4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) setTimeout(contadorPing,3000);});

@@ -306,12 +306,21 @@ async function buscarCandidatos(texto,localidad){
     if(vistos.has(k)||vistos.has(kl)) return; // mismo lugar o mismo texto: no repetir
     vistos.add(k);vistos.add(kl);out.push({lat,lng,label});
   };
-  const {calle,altura}=partirDireccion(texto);
+  const {calle,altura,bis}=partirDireccion(texto);
   const cands=calle?variantesCalle(calle):[];
   const loc=(localidad||'').trim();
+  let ids=[];try{ids=await idsLocalidad(loc);}catch(e){console.warn('manual localidad:',e);}
+  // en Rosario, primero el buscador de la Municipalidad (distingue el bis); el que coincide con lo escrito va arriba
+  if(ids[0]===ID_ROSARIO&&altura) for(const c of cands.slice(0,4)){
+    try{
+      const l=await buscarMuniRosario(c,altura);hubo=true;
+      l.sort((a,b)=>(b.bis===bis)-(a.bis===bis)).forEach(x=>add(x.lat,x.lng,x.nombre+', Rosario'));
+      if(l.length) break;
+    }catch(e){console.warn('manual rosario:',e);break;}
+  }
   for(const c of cands.slice(0,4)){
       try{
-        const url='https://apis.datos.gob.ar/georef/api/direcciones?max=3'+(loc?'&localidad_censal='+encodeURIComponent(loc):'')+'&direccion='+encodeURIComponent(c+(altura?' '+altura:''));
+        const url='https://apis.datos.gob.ar/georef/api/direcciones?max=3'+paramLocalidad(ids,loc)+'&direccion='+encodeURIComponent(c+(altura?' '+altura:''));
         const d=await fetchJson(url);hubo=true;
         for(const r of (d&&d.direcciones)||[]){
           const u=r.ubicacion;
