@@ -52,8 +52,16 @@ async function cuadradosDePagina(pg){
     if(Math.abs(A[1]-B[1])<.6&&Math.abs(A[0]-B[0])>=MIN&&Math.abs(A[0]-B[0])<=MAX) segs.push({h:true,c:(A[1]+B[1])/2,a:Math.min(A[0],B[0]),b:Math.max(A[0],B[0])});
     else if(Math.abs(A[0]-B[0])<.6&&Math.abs(A[1]-B[1])>=MIN&&Math.abs(A[1]-B[1])<=MAX) segs.push({h:false,c:(A[0]+B[0])/2,a:Math.min(A[1],B[1]),b:Math.max(A[1],B[1])});
   };
+  const imgs=[]; // imágenes chiquitas y cuadradas: hay planillas que dibujan cada casilla con la misma imagen
+  const imagen=(id,m)=>{const g=ctm;if(m) ctm=mul(m,ctm);const P=[[0,0],[1,0],[0,1],[1,1]].map(p=>aplicar(p[0],p[1]));ctm=g;
+    const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+    if(w>=MIN&&w<=MAX&&h>=MIN&&h<=MAX&&Math.max(w,h)/Math.min(w,h)<=1.4) imgs.push({id,x,y,w,h});};
   for(let i=0;i<ol.fnArray.length;i++){
     const fn=ol.fnArray[i],a=ol.argsArray[i];
+    if(fn===OPS.paintImageXObject) imagen(a[0]);
+    else if(fn===OPS.paintImageXObjectRepeat) for(let k=0;k<a[3].length;k+=2) imagen(a[0],[a[1],0,0,a[2],a[3][k],a[3][k+1]]);
+    else if(fn===OPS.paintFormXObjectBegin){pila.push(ctm.slice());if(a[0]) ctm=mul(a[0],ctm);}
+    else if(fn===OPS.paintFormXObjectEnd) ctm=pila.pop()||[1,0,0,1,0,0];
     if(fn===OPS.save) pila.push(ctm.slice());
     else if(fn===OPS.restore) ctm=pila.pop()||[1,0,0,1,0,0];
     else if(fn===OPS.transform) ctm=mul(a,ctm);
@@ -80,6 +88,7 @@ async function cuadradosDePagina(pg){
       cerrar();
     }
   }
+  imgs.filter(g=>imgs.filter(o=>o.id===g.id).length>=2).forEach(g=>res.push({x:g.x,y:g.y,w:g.w,h:g.h})); // una sola puede ser un logo
   // casillas dibujadas con cuatro líneas sueltas: dos horizontales y dos verticales que forman un cuadrado
   const H=segs.filter(s=>s.h),V=segs.filter(s=>!s.h);
   for(const t of H)for(const u of H){
@@ -132,7 +141,7 @@ async function cuadradosPorImagen(pg){
   return res;
 }
 
-const RX_AUTO=[[/^fecha/i,'fecha'],[/^hora/i,'hora'],[/^(direcci[oó]n|domicilio)/i,'direccion'],[/^(local|comercio|nombre del (local|comercio|establecimiento)|raz[oó]n social|establecimiento|punto de venta)/i,'nombre'],[/^(id|c[oó]digo|n[uú]mero de (local|punto))/i,'id'],[/^(rubro|tipo( de (local|comercio|negocio|establecimiento))?$)/i,'rubro']];
+const RX_AUTO=[[/^fecha/i,'fecha'],[/^(hora|hs\b)/i,'hora'],[/^(direcci[oó]n|domicilio)/i,'direccion'],[/^(local|comercio|nombre del (local|comercio|establecimiento)|raz[oó]n social|establecimiento|punto de venta)/i,'nombre'],[/^(id|c[oó]digo|n[uú]mero de (local|punto))/i,'id'],[/^(rubro|tipo( de (local|comercio|negocio|establecimiento))?$)/i,'rubro']];
 function limpiarEt(s){return String(s).replace(/[\s:_\.]+$/,'').replace(/\s+/g,' ').trim();}
 function puntosDe(s){const m=String(s).match(/\(?\s*(\d+(?:[.,]\d+)?)\s*(?:pts?\.?|puntos?)\s*\)?/i);return m?{p:parseFloat(m[1].replace(',','.')),s:s.replace(m[0],'').replace(/[\s\-–:]+$/,'').trim()}:{p:0,s};}
 
@@ -213,14 +222,17 @@ async function detectarCampos(pdf){
       if(/firma|aclaraci[oó]n/i.test(t)&&t.length<40){
         // el recuadro de la firma va del lado que tiene lugar libre: arriba de la leyenda (línea de firma abajo) o abajo de ella
         const bx=Math.max(10,Math.min(vp.width-180,s.x)),choques=(y0,y1)=>frases.filter(q=>q!==s&&q.y+q.h>y0&&q.y<y1&&q.x<bx+170&&q.x+q.w>bx).length;
+        const dx=s.x+s.w+8; // «Firma:» con lugar libre al lado: va ahí
+        if(/[:_]\s*$/.test(t)&&dx+140<vp.width-20&&!frases.some(q=>q!==s&&q.x+q.w>dx&&q.x<dx+140&&q.y+q.h>s.y-20&&q.y<s.y+34)){
+          campos.push({id:nid(),tipo:'firma',etiqueta:limpiarEt(t)||'Firma',pag:p,x:dx,y:Math.max(4,s.y-24),w:Math.min(170,vp.width-20-dx),h:62});continue;}
         const arriba=choques(s.y+6,s.y+68),abajo=choques(s.y-66,s.y-4);
         const yy=(abajo<arriba&&s.y-66>10)?s.y-66:s.y+6;
         campos.push({id:nid(),tipo:'firma',etiqueta:limpiarEt(t)||'Firma',pag:p,x:bx,y:yy,w:170,h:62});continue;}
       if(!/[:_]\s*$/.test(t)&&t.length>26) continue; // solo etiquetas cortas o que terminan en ":"
       if(!/[:_]\s*$/.test(t)) continue;
-      const base=limpiarEt(t),x=s.x+s.w+4,w=Math.max(40,Math.min(160,hasta-x));
+      const base=limpiarEt(t),x=s.x+s.w+4,sig=Math.min(vp.width-40,...frases.filter(q=>q!==s&&Math.abs(q.y-s.y)<6&&q.x>=x).map(q=>q.x-4)),w=Math.max(40,Math.min(160,hasta-x)),wl=Math.max(40,Math.min(360,sig-x));
       const auto=RX_AUTO.find(r=>r[0].test(base));
-      if(auto){campos.push({id:nid(),tipo:'auto',etiqueta:FUENTES_AUTO[auto[1]],fuente:auto[1],pag:p,x,y:s.y-2.5,w,h:14});continue;}
+      if(auto){campos.push({id:nid(),tipo:'auto',etiqueta:FUENTES_AUTO[auto[1]],fuente:auto[1],pag:p,x,y:s.y-2.5,w:wl,h:14});continue;}
       if(/total|puntaje|suma/i.test(base)){campos.push({id:nid(),tipo:'suma',etiqueta:base,pag:p,x,y:s.y-2.5,w:Math.min(w,60),h:14});continue;}
       if(base.length>=3&&base.length<=40) campos.push({id:nid(),tipo:/cantidad|n[uú]mero|importe|monto|edad|\bn[°º]|\((m|m2|m²|cm|kg|mts?)\)|altura|ancho|largo|superficie|a[nñ]o\b|niveles|pisos/i.test(base)?'numero':'texto',etiqueta:base,pag:p,x,y:s.y-2.5,w,h:14});
     }
@@ -261,46 +273,9 @@ async function camposDeFormulario(bytes,pdf){
 }
 
 // ── flujo: detectar → revisar la lista → usar
-async function detectarYRevisar(id){
-  const pl=planillas.find(x=>x.id===id);if(!pl) return;
-  try{
-    showToast('Buscando los campos de tu planilla…');
-    await cargarPdfJs();
-    const bin=atob(pl.b64.replace(/\s/g,''));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    const pdf=await window.pdfjsLib.getDocument({data:bytes.slice()}).promise;
-    let campos=await camposDeFormulario(bytes,pdf),origen='formulario';
-    if(!campos.length){campos=await detectarCampos(pdf);origen='hoja';}
-    _rev={id,campos:campos.map(c=>({...c,on:true})),origen};
-    if(!campos.length){mostrarDlgEnvio('No pude encontrar casillas ni datos en esta planilla (puede ser una imagen escaneada). Podés marcarlos vos sobre la hoja.',[{txt:'Marcar sobre la hoja',cls:'ba',fn:()=>abrirDisenador(id)},{txt:'Cancelar',cls:'bd'}]);return;}
-    pintarRevision();document.getElementById('revDlg').classList.add('show');
-  }catch(e){console.error('detectar:',e);showToast(e.message||'No se pudo leer la planilla',true);}
+// Busca los campos y los muestra pintados sobre la hoja
+function detectarYRevisar(id){return abrirDisenador(id,true);}
+async function buscarCampos(bytes,pdf){
+  const c=await camposDeFormulario(bytes,pdf);
+  return c.length?c:await detectarCampos(pdf);
 }
-let _rev=null;
-const NOMBRES_TIPO={tilde:'Casillas',auto:'Se completan solos',suma:'Totales',texto:'Textos',numero:'Números',fecha:'Fechas',firma:'Firma',foto:'Foto'};
-function pintarRevision(){
-  const g={};_rev.campos.forEach((c,i)=>{(g[c.tipo]=g[c.tipo]||[]).push([c,i]);});
-  const orden=['suma','numero','firma','tilde','auto','texto','fecha','foto'];
-  document.getElementById('revRes').textContent=(_rev.origen==='formulario'?'Es un formulario rellenable: usé sus campos reales. ':'Estos son los campos que encontré en la hoja. ')+(_rev.campos.some(c=>c.tipo==='tilde')?'En las casillas podés poner cuántos puntos vale cada una (opcional). ':'')+'Destildá los que no sirvan y corregí los nombres o puntos.';
-  document.getElementById('revLista').innerHTML=orden.filter(t=>g[t]).map(t=>`<div class="rev-g">${NOMBRES_TIPO[t]} <span>${g[t].length}</span></div>`+g[t].map(([c,i])=>`
-    <div class="rev-r"><input type="checkbox" ${c.on?'checked':''} onchange="_rev.campos[${i}].on=this.checked;actualizarRevCuenta()">
-      <input type="text" class="rev-n" value="${escapeHtml(c.etiqueta)}" onchange="_rev.campos[${i}].etiqueta=this.value.trim()||_rev.campos[${i}].etiqueta"${c.tipo==='auto'?' disabled':''}>
-      ${c.tipo==='tilde'?`<input type="number" inputmode="decimal" class="rev-p" placeholder="puntos" title="Cuántos puntos vale esta casilla (opcional)" value="${c.puntos||''}" onchange="_rev.campos[${i}].puntos=parseFloat(this.value)||0;if(!_rev.campos[${i}].puntos)delete _rev.campos[${i}].puntos">`:''}
-    </div>`).join('')).join('');
-  actualizarRevCuenta();
-}
-function actualizarRevCuenta(){const n=_rev.campos.filter(c=>c.on).length;document.getElementById('revOk').textContent='Usar estos '+n+' campos';}
-function revUsar(){
-  const pl=planillas.find(x=>x.id===_rev.id);if(!pl) return;
-  const campos=_rev.campos.filter(c=>c.on).map(c=>{const k={...c};delete k.on;return k;});
-  if(!campos.length){showToast('No hay campos elegidos',true);return;}
-  pl.campos=campos;delete pl.firma;lsSet(SK.planillas,planillas);
-  plDefId=pl.id;lsSet(SK.plDef,pl.id); // queda en uso: la visita ya sale con estos campos
-  document.getElementById('revDlg').classList.remove('show');aplicarPlantilla();renderPlanillas();
-  showToast('Listo ✓ '+campos.length+' campos. Si algo no queda bien, usá «🧩 Campos» para ajustarlo.');
-}
-function revAjustar(){
-  const pl=planillas.find(x=>x.id===_rev.id);if(!pl) return;
-  pl.campos=_rev.campos.filter(c=>c.on).map(c=>{const k={...c};delete k.on;return k;});
-  lsSet(SK.planillas,planillas);document.getElementById('revDlg').classList.remove('show');abrirDisenador(_rev.id);
-}
-function revCerrar(){document.getElementById('revDlg').classList.remove('show');}

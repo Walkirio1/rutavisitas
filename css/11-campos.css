@@ -210,3 +210,30 @@ body:has(.inst-bar.show) .cnt{padding-bottom:170px}
 /* Cartel de instalar: no aparece sobre el mapa, en Ajustes ni con el celular apaisado */
 body.sin-inst .inst-bar{display:none!important}
 @media (max-height:520px){.inst-bar{display:none!important}}
+
+/* Planilla PDF de la empresa: la hoja con lo encontrado pintado encima */
+.ds-pant{padding:0!important;background:var(--bg-2)!important}
+#dsNombre{flex:1;min-width:0;min-height:44px;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--text)!important;font-size:16px!important;font-weight:600!important;padding:0 6px!important;text-overflow:ellipsis}
+#dsNombre:focus{outline:2px solid rgb(var(--acc))!important;border-radius:6px!important}
+.ds-aviso{padding:11px 14px;font-size:14px;line-height:1.4;color:var(--text);background:var(--bg-1);border-bottom:1px solid var(--line-2);min-height:62px;box-sizing:border-box}
+.ds-medio{position:relative;flex:1;min-height:0;display:flex}
+.ds-medio .pf-scroll{border-radius:0;background:var(--bg-3,#cfd8e6)}
+.ds-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:8}
+.ds-zoom button,.ds-nav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line-2);background:var(--bg-1);color:var(--text);font-size:23px;cursor:pointer;box-shadow:0 4px 14px -4px rgba(15,23,42,.4)}
+.ds-nav{position:absolute;left:12px;bottom:12px;z-index:8;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text)}
+.ds-nav span{background:var(--bg-1);border-radius:999px;padding:6px 11px;border:1px solid var(--line-2)}
+.ds-pie{grid-template-columns:1fr 1.7fr}
+.ds-pie .btn:disabled{opacity:.45}
+.ds-pant .ds-tilde span{display:none}
+.ds-pant .ds-m{border-width:2px}
+.ds-punto{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:rgba(29,78,216,.3);border:3px solid #1d4ed8;box-sizing:border-box}
+.ds-mas{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.ds-mas summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:rgb(var(--acc));cursor:pointer}
+.pl-subir{display:flex!important;align-items:center;justify-content:center;gap:8px;cursor:pointer}.pl-subir input{display:none}
+.ds-aviso b{font-weight:600}.ds-aviso small{display:block;font-size:13px;color:var(--text-mute);margin-top:1px}
+.ds-acc2{display:flex;gap:6px}.ds-acc2 .btn{flex:1 1 auto;width:auto;font-size:14px!important;padding-left:8px!important;padding-right:8px!important}
+#dsAccTodos.sma{background:#dcfce7!important;color:#166534!important}
+.ds-acc2 .ds-rojo{color:#b42318!important}
+.lejos .ds-m span{display:none}.lejos .ds-firma span,.lejos .ds-foto span,.lejos .ds-zona span{display:block}
+.lejos .ds-tilde .ds-h{display:none}
+.ds-pant .mmas .btn{text-align:center}

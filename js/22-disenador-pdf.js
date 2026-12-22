@@ -19,28 +19,59 @@ function pdfConCampos(){
   return p&&p.campos&&p.campos.length?p:null;
 }
 
-// ── Abrir el diseñador
-async function abrirDisenador(id){
+// ── Abrir la hoja. Con «buscar», la app marca sola lo que encuentra; nada se guarda hasta tocar «Usar esta planilla»
+async function abrirDisenador(id,buscar){
   const pl=planillas.find(x=>x.id===id);if(!pl) return;
   try{
-    showToast('Abriendo la planilla…');
+    const dlg=document.getElementById('dsDlg');
+    _ds=null;dsMasCerrar();document.getElementById('dsMarcas').innerHTML='';document.getElementById('dsCv').width=0;
+    document.getElementById('dsNombre').value=pl.nombre;document.getElementById('dsAviso').textContent='Buscando los lugares para completar…';
+    document.getElementById('dsAcc').style.display='none';document.getElementById('dsPie').style.display='';document.getElementById('dsNav').style.display='none';
+    ['dsDeshacer','dsUsar','dsProbar'].forEach(b=>{document.getElementById(b).disabled=true;});
+    dlg.classList.add('show');
     await cargarPdfJs();
     const bin=atob(pl.b64.replace(/\s/g,''));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;
-    _ds={id,pdf,pag:0,pw:0,ph:0,zoom:1,tool:null,sel:null,campos:JSON.parse(JSON.stringify(pl.campos||[]))};
-    document.getElementById('dsDlg').classList.add('show');
-    document.getElementById('dsHint').style.display=lsGet('sube:dszoomvisto')?'none':'';
-    pintarHerramientas();
+    const pdf=await window.pdfjsLib.getDocument({data:bytes.slice()}).promise;
+    if(!dlg.classList.contains('show')) return; // se cerró mientras cargaba
+    const previos=JSON.parse(JSON.stringify(pl.campos||[]));
+    _ds={id,pdf,pag:0,pw:0,ph:0,zoom:1,tool:null,sel:null,campos:previos,antes:[],foto:JSON.stringify(previos),frases:{}};
+    _ds.ini=_ds.foto;
     await pintarPagDs();
+    if(buscar||!previos.length){
+      const ds=_ds;let hall=[];
+      try{hall=await buscarCampos(bytes.slice(),pdf);}catch(e){console.error('buscar campos:',e);}
+      if(_ds!==ds) return; // se cerró mientras buscaba
+      if(hall.length){_ds.campos=hall;_ds.sel=null;dsCambio();}
+      _ds.busco=true;_ds.hallo=hall.length;pintarMarcas();
+    }
   }catch(e){console.error('diseñador:',e);showToast(e.message||'No se pudo abrir la planilla',true);cerrarDisenador();}
 }
 function cerrarDisenador(){document.getElementById('dsDlg').classList.remove('show');_ds=null;}
-
-function pintarHerramientas(){
-  document.getElementById('dsTools').innerHTML=Object.entries(TOOLS_DS).map(([k,t])=>
-    `<button class="dst${_ds.tool===k?' on':''}" style="--c:${t.c}" onclick="dsTool('${k}')">${t.n}</button>`).join('');
+function dsSalir(){
+  if(!_ds){cerrarDisenador();return;}
+  if(JSON.stringify(_ds.campos)===_ds.ini){cerrarDisenador();return;}
+  dsMas('¿Salir sin guardar?',`<div class="pe-ayuda">El PDF queda en tu lista y lo podés terminar después.</div><button class="btn ba" onclick="dsMasCerrar()">Seguir acá</button><button class="btn bd" style="margin-top:8px" onclick="dsMasCerrar();cerrarDisenador()">Salir</button>`);
 }
-function dsTool(k){_ds.tool=_ds.tool===k?null:k;if(_ds.tool&&_ds.sel){_ds.sel=null;pintarMarcas();}pintarHerramientas();if(_ds.tool) showToast('Ahora tocá la hoja donde va');}
+// Deshacer: después de cada acción se compara con la foto anterior
+function dsCambio(){
+  const f=JSON.stringify(_ds.campos);if(f===_ds.foto) return;
+  _ds.antes.push(_ds.foto);if(_ds.antes.length>40) _ds.antes.shift();
+  _ds.foto=f;pintarMarcas();
+}
+function dsDeshacer(){if(!_ds||!_ds.antes.length) return;_ds.foto=_ds.antes.pop();_ds.campos=JSON.parse(_ds.foto);_ds.sel=null;_ds.grupo=[];pintarMarcas();}
+function dsMas(tit,html){
+  document.getElementById('dsMasC').innerHTML=`<div class="mmas-h"><strong>${escapeHtml(tit)}</strong><button onclick="dsMasCerrar()" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button></div>${html}`;
+  document.getElementById('dsMas').classList.add('show');
+}
+function dsMasCerrar(){document.getElementById('dsMas').classList.remove('show');}
+// Se tocó un lugar vacío: ¿qué va ahí?
+const DS_OPC=[['tilde','☑','Casilla para tildar','Se marca con una X'],['texto','Aa','Texto','Lo escribís en la visita'],['numero','123','Número','Cantidad, importe…'],['fecha','31','Fecha','La elegís en la visita'],['auto','⚡','Se completa solo','Dirección, local, fecha u hora de la visita'],['firma','✍','Firma','Con el dedo en la pantalla'],['foto','▣','Foto','La foto de la visita, adentro de la planilla'],['suma','Σ','Total','Suma sola los números o los puntos']];
+let _dsP=null;
+function dsDonde(p){
+  _dsP=p;_ds.punto={x:p.x,y:p.y,pag:_ds.pag};pintarMarcas();
+  dsMas('¿Qué va en este lugar?',DS_OPC.map(([k,ic,n,d])=>peFila(ic,n,d,`dsPoner('${k}')`)).join(''));
+}
+function dsPoner(k){dsMasCerrar();_ds.punto=null;_ds.tool=k;dsAgregar(_dsP);}
 
 async function pintarPagDs(){
   const pg=await _ds.pdf.getPage(_ds.pag+1),vp1=pg.getViewport({scale:1});
@@ -52,11 +83,12 @@ async function pintarPagDs(){
   cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
   await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
   document.getElementById('dsHoja').textContent='Hoja '+(_ds.pag+1)+' de '+_ds.pdf.numPages;
-  document.getElementById('dsZoomT').textContent=Math.round(_ds.zoom*100)+'%';
+  document.getElementById('dsNav').style.display=_ds.pdf.numPages>1?'':'none';
+  if(!_ds.frases[_ds.pag]){const n=_ds.pag,ds=_ds;try{ds.frases[n]=await frasesDePagina(pg);}catch(e){ds.frases[n]=[];}if(_ds!==ds) return;}
   pintarMarcas();
 }
 async function dsHoja(d){const n=Math.max(0,Math.min(_ds.pdf.numPages-1,_ds.pag+d));if(n===_ds.pag) return;_ds.pag=n;await pintarPagDs();}
-async function dsZoom(f){_ds.zoom=Math.max(1,Math.min(4,_ds.zoom*f));await pintarPagDs();}
+async function dsZoom(f){if(!_ds) return;_ds.zoom=Math.max(1,Math.min(4,_ds.zoom*f));await pintarPagDs();}
 
 function pintarMarcas(){
   const lay=document.getElementById('dsMarcas'),pos=(c)=>`left:${c.x/_ds.pw*100}%;top:${(1-(c.y+c.h)/_ds.ph)*100}%;width:${c.w/_ds.pw*100}%;height:${c.h/_ds.ph*100}%`;
@@ -73,16 +105,20 @@ function pintarMarcas(){
     }
     return h;
   }).join('');
-  document.getElementById('dsCuenta').textContent=_ds.campos.length+' campo'+(_ds.campos.length===1?'':'s');
-  const acc=document.getElementById('dsAcc');
+  if(_ds.punto&&_ds.punto.pag===_ds.pag) lay.insertAdjacentHTML('beforeend',`<i class="ds-punto" style="left:${_ds.punto.x/_ds.pw*100}%;top:${(1-_ds.punto.y/_ds.ph)*100}%"></i>`);
+  const n=_ds.campos.length,av=document.getElementById('dsAviso'),acc=document.getElementById('dsAcc');
+  av.innerHTML=n?`<b>${n} ${n===1?'lugar marcado':'lugares marcados'}.</b> Tocá uno para cambiarlo, o un espacio vacío para agregar.`
+    :(_ds.busco?'<b>No pude encontrar los lugares solo</b> (puede ser una hoja escaneada). Tocá donde va cada cosa.':'Tocá la hoja donde va cada cosa.');
+  document.getElementById('dsDeshacer').disabled=!_ds.antes.length;
+  document.getElementById('dsUsar').disabled=!n;document.getElementById('dsProbar').disabled=!n;
+  acc.style.display=_ds.sel?'':'none';document.getElementById('dsPie').style.display=_ds.sel?'none':'';
+  lay.classList.toggle('lejos',_ds.zoom<1.9); // de lejos los nombres no entran y las esquinas tapan todo
   if(_ds.sel){
-    const c=_ds.campos[_ds.sel.i];
-    acc.style.display='';
-    document.getElementById('dsAccTxt').textContent=_ds.sel.parte==='zona'?'Zona de suma: arrastrá las esquinas para cubrir los números y movela con un dedo':'«'+(c.etiqueta||'campo')+'»: arrastrá una esquina para darle la forma que quieras';
-    document.getElementById('dsAccEd').style.display=_ds.sel.parte==='zona'?'none':'';
-    const bt=document.getElementById('dsAccTodos'),n=(_ds.grupo||[]).length;
-    bt.style.display=n>1?'':'none';bt.textContent='👥 Editar todos ('+n+')';bt.classList.toggle('sma',!!_ds.todos);bt.classList.toggle('smh',!_ds.todos);
-  }else acc.style.display='none';
+    const c=_ds.campos[_ds.sel.i],zona=_ds.sel.parte==='zona',nt=(_ds.grupo||[]).length;
+    av.innerHTML=zona?'<b>Zona a sumar</b><small>Movela o estirala hasta cubrir los números</small>':`<b>${escapeHtml(c.etiqueta||'Sin nombre')}</b><small>${escapeHtml(DS_NOMBRE[c.tipo]||'')} · arrastrala para moverla</small>`;
+    document.getElementById('dsAccEd').style.display=zona?'none':'';
+    const bt=document.getElementById('dsAccTodos');bt.style.display=!zona&&nt>1?'':'none';bt.textContent='Mover '+nt+' juntas';bt.classList.toggle('sma',!!_ds.todos);bt.classList.toggle('smh',!_ds.todos);
+  }
 }
 // campos del mismo tipo alineados con el elegido (misma fila o misma columna): se pueden editar todos juntos
 function calcGrupo(){
@@ -97,13 +133,14 @@ const manijas=()=>['nw','ne','sw','se'].map(k=>`<i class="ds-h ${k}" data-h="${k
 function dsSel(i,parte){_ds.sel=i===null?null:{i,parte:parte||'campo'};calcGrupo();pintarMarcas();}
 function dsTodos(){_ds.todos=!_ds.todos;pintarMarcas();}
 function dsAccEditar(){if(_ds.sel) dsEditar(_ds.sel.i);}
+const DS_NOMBRE=Object.fromEntries(DS_OPC.map(o=>[o[0],o[2]]));
 function dsAccBorrar(){
   if(!_ds.sel) return;
   if(_ds.sel.parte==='zona'){delete _ds.campos[_ds.sel.i].zona;}
   else _ds.campos.splice(_ds.sel.i,1);
-  _ds.sel=null;_ds.grupo=[];pintarMarcas();
+  _ds.sel=null;_ds.grupo=[];pintarMarcas();dsCambio();
 }
-function dsAccListo(){_ds.sel=null;_ds.grupo=[];pintarMarcas();}
+function dsAccListo(){_ds.sel=null;_ds.grupo=[];_ds.todos=false;pintarMarcas();}
 function rectSel(){const c=_ds.campos[_ds.sel.i];return _ds.sel.parte==='zona'?c.zona:c;}
 
 // ── Gestos: tocar = seleccionar / agregar · arrastrar una marca = moverla · arrastrar la hoja = desplazarla
@@ -113,6 +150,13 @@ function rectSel(){const c=_ds.campos[_ds.sel.i];return _ds.sel.parte==='zona'?c
   const wrap=()=>document.getElementById('dsWrap'),sc=()=>document.getElementById('dsScroll');
   const pt=(x,y)=>{const r=wrap().getBoundingClientRect();return {x:(x-r.left)/r.width*_ds.pw,y:(1-(y-r.top)/r.height)*_ds.ph};};
   const activo=()=>_ds&&document.getElementById('dsDlg').classList.contains('show');
+  // las casillas se ven chicas en el celular: vale tocar cerca
+  function cercana(p){
+    const tol=14*_ds.pw/wrap().getBoundingClientRect().width;let mejor=null,dm=tol;
+    _ds.campos.forEach((c,i)=>{if(c.pag!==_ds.pag) return;
+      const d=Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-c.w),Math.max(c.y-p.y,0,p.y-c.y-c.h));if(d<dm){dm=d;mejor={i,parte:'campo'};}});
+    return mejor;
+  }
   function dentroSel(x,y){
     if(!_ds.sel) return false;
     const r=rectSel(),a=pt(x,y),mx=Math.max(30,_ds.pw*.04);
@@ -152,8 +196,6 @@ function rectSel(){const c=_ds.campos[_ds.sel.i];return _ds.sel.parte==='zona'?c
         _ds.zoom=z;wrap().style.width=Math.min(base*z,2400)+'px';
         const w1=wrap().getBoundingClientRect(),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
         sc().scrollLeft+=(w1.left+pinch.fx*w1.width)-cx;sc().scrollTop+=(w1.top+pinch.fy*w1.height)-cy;
-        document.getElementById('dsZoomT').textContent=Math.round(z*100)+'%';
-        lsSet('sube:dszoomvisto',true);document.getElementById('dsHint').style.display='none';
       }
       return;
     }
@@ -173,8 +215,7 @@ function rectSel(){const c=_ds.campos[_ds.sel.i];return _ds.sel.parte==='zona'?c
           m.w=r.w;m.h=r.h;m.x=Math.max(0,Math.min(_ds.pw-m.w,nx));m.y=Math.max(0,Math.min(_ds.ph-m.h,ny));});
       }
       pintarMarcas();
-    }else if(down.m){ // mover la marca
-      if(!_ds.sel||_ds.sel.i!==down.m.i||_ds.sel.parte!==down.m.parte){_ds.sel={i:down.m.i,parte:down.m.parte};calcGrupo();}
+    }else if(down.m&&_ds.sel&&_ds.sel.i===down.m.i&&_ds.sel.parte===down.m.parte){ // mover la marca: solo si ya estaba elegida, así no se corre nada al desplazar la hoja
       const r=rectSel(),p=pt(e.clientX,e.clientY),ox=r.x,oy=r.y;
       r.x=Math.max(0,Math.min(_ds.pw-r.w,p.x-down.dx));r.y=Math.max(0,Math.min(_ds.ph-r.h,p.y-down.dy));
       if(_ds.todos&&_ds.grupo&&_ds.sel.parte==='campo'&&_ds.grupo.includes(_ds.sel.i)){ // se mueven todos juntos
@@ -196,32 +237,94 @@ function rectSel(){const c=_ds.campos[_ds.sel.i];return _ds.sel.parte==='zona'?c
     }
     if(ptrs.size===0&&down){
       const d=down;down=null;
-      if(!activo()||d.cancel||d.mov||d.res) return;
-      if(_ds.tool){const p=pt(d.sx,d.sy);if(p.x>=0&&p.x<=_ds.pw&&p.y>=0&&p.y<=_ds.ph) dsAgregar(p);} // con una herramienta elegida, tocar siempre agrega (aunque haya una marca debajo)
-      else if(d.m) dsSel(d.m.i,d.m.parte);
-      else if(_ds.sel) dsSel(null);
-      else showToast('Elegí arriba qué querés marcar y después tocá la hoja');
+      if(!activo()) return;
+      if(d.cancel||d.mov||d.res){dsCambio();return;}
+      const p=pt(d.sx,d.sy),m=d.m||cercana(p);
+      if(m) dsSel(m.i,m.parte);
+      else if(_ds.sel) dsAccListo();
+      else if(p.x>=0&&p.x<=_ds.pw&&p.y>=0&&p.y<=_ds.ph) dsDonde(p);
     }
   }
   document.addEventListener('pointerup',fin);document.addEventListener('pointercancel',fin);
 })();
 
+// texto de la hoja que le da nombre a un lugar: el del mismo renglón, primero a la izquierda
+function dsTextoDe(x0,x1,yc,pag){
+  const fr=(_ds.frases[pag]||[]).filter(f=>Math.abs(f.y+f.h*.35-yc)<=9&&f.s.replace(/[_\.\s]/g,'').length>=2);
+  const izq=fr.filter(f=>f.x+f.w<=x0+4).sort((a,b)=>(b.x+b.w)-(a.x+a.w))[0];
+  if(izq) return {f:izq,lado:'izq'};
+  const der=fr.filter(f=>f.x>=x1-4&&f.x-x1<=40).sort((a,b)=>a.x-b.x)[0];
+  return der?{f:der,lado:'der'}:null;
+}
+const dsEtiqueta=s=>{const p=puntosDe(s);return {n:limpiarEt(p.s).slice(0,60),p:p.p};};
+function dsSeccion(c){
+  const o=_ds.campos.filter(k=>k!==c&&k.pag===c.pag&&k.seccion).sort((a,b)=>Math.abs(a.y-c.y)-Math.abs(b.y-c.y))[0];
+  if(o) c.seccion=o.seccion;
+}
 function dsAgregar(p){
-  const t=TOOLS_DS[_ds.tool];
-  const c={id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),tipo:_ds.tool,etiqueta:'',pag:_ds.pag,w:t.w,h:t.h,x:p.x-t.w/2,y:p.y-t.h/2};
+  const t=TOOLS_DS[_ds.tool],tipo=_ds.tool;_ds.tool=null;
+  const c={id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),tipo,etiqueta:'',pag:_ds.pag,w:t.w,h:t.h,x:p.x-t.w/2,y:p.y-t.h/2};
+  if(tipo==='firma') c.etiqueta='Firma';
+  else if(tipo==='foto') c.etiqueta='Foto de la visita';
+  else{
+    const r=dsTextoDe(p.x-(tipo==='tilde'?t.w/2:2),p.x+(tipo==='tilde'?t.w/2:2),p.y,_ds.pag);
+    if(r){ // toma el nombre del renglón y se acomoda a su altura
+      const e=dsEtiqueta(r.f.s);c.etiqueta=e.n;
+      if(tipo==='tilde'){c.y=r.f.y+r.f.h*.35-c.h/2;if(e.p) c.puntos=e.p;if(RE_CERRADO.test(e.n)) c.cierra=true;}
+      else if(r.lado==='izq'&&p.x-(r.f.x+r.f.w)<170){
+        const x=r.f.x+r.f.w+4,sig=Math.min(_ds.pw-30,...(_ds.frases[_ds.pag]||[]).filter(f=>Math.abs(f.y-r.f.y)<6&&f.x>=x).map(f=>f.x-4));
+        c.x=x;c.y=r.f.y-2.5;c.w=Math.max(30,Math.min(tipo==='texto'||tipo==='auto'?300:90,sig-x));
+      }
+    }
+    if(tipo==='auto'){const a=RX_AUTO.find(q=>q[0].test(c.etiqueta));c.fuente=a?a[1]:'fecha';c.etiqueta=FUENTES_AUTO[c.fuente];c.dudoso=!a;}
+  }
   c.x=Math.max(0,Math.min(_ds.pw-c.w,c.x));c.y=Math.max(0,Math.min(_ds.ph-c.h,c.y));
-  if(c.tipo==='auto') c.fuente='fecha';
-  if(c.tipo==='foto') c.etiqueta='Foto de la visita';
-  _ds.campos.push(c);_ds.sel={i:_ds.campos.length-1,parte:'campo'};calcGrupo();_ds.tool=null;pintarHerramientas(); // cada toque agrega un solo campo: la herramienta se apaga
-  pintarMarcas();dsEditar(_ds.campos.length-1,true);
+  const dudoso=c.dudoso;delete c.dudoso;dsSeccion(c);
+  _ds.campos.push(c);const i=_ds.campos.length-1;_ds.sel={i,parte:'campo'};calcGrupo();pintarMarcas();
+  if(!c.etiqueta||dudoso||tipo==='suma'){dsEditar(i,true);return;}
+  dsCambio();if(tipo==='tilde') dsOfrecerColumna(i);
+}
+// Con una casilla puesta, los demás renglones de la misma lista (mismo alineado, sin saltos grandes)
+function dsColumna(i){
+  const c=_ds.campos[i],yc=c.y+c.h/2,r=dsTextoDe(c.x,c.x+c.w,yc,c.pag);if(!r) return [];
+  const L=r.f,fr=(_ds.frases[c.pag]||[]),medio=f=>f.y+f.h*.35,dy=yc-medio(L);
+  const lista=fr.filter(f=>f!==L&&Math.abs(f.h-L.h)<1.5&&f.s.trim().length>2&&(Math.abs(f.x-L.x)<4||Math.abs(f.x+f.w/2-L.x-L.w/2)<8||Math.abs(f.x+f.w-L.x-L.w)<4)&&(r.lado==='izq'?f.x+f.w<=c.x+4:f.x>=c.x+c.w-4));
+  const res=[];
+  [1,-1].forEach(s=>{
+    let y=medio(L),paso=0;
+    for(const f of lista.filter(f=>(medio(f)-y)*s>3).sort((a,b)=>(medio(a)-medio(b))*s)){
+      const d=Math.abs(medio(f)-y);if(d>(paso?paso*1.6:45)) break;
+      if(fr.some(q=>q!==f&&Math.abs(medio(q)-medio(f))<6&&q.x<c.x+c.w+4&&q.x+q.w>c.x-4)) break; // en esa columna ya hay un texto: es el encabezado
+      paso=paso?Math.max(paso,d):d;y=medio(f);
+      const yy=y+dy-c.h/2;
+      if(!_ds.campos.some(k=>k.pag===c.pag&&k.tipo==='tilde'&&Math.abs(k.y-yy)<c.h*.7&&Math.abs(k.x-c.x)<c.w)) res.push({f,y:yy});
+    }
+  });
+  return res.sort((a,b)=>b.y-a.y);
+}
+function dsOfrecerColumna(i){
+  const n=dsColumna(i).length;if(!n) return;
+  dsMas('¿Pongo las demás casillas?',`<div class="pe-ayuda">Hay ${n} ${n===1?'renglón más':'renglones más'} en la misma lista. Puedo ponerle casilla a cada uno, con su nombre.</div><button class="btn ba" onclick="dsMasCerrar();dsCompletar(${i})">Sí, completar la lista</button><button class="btn bd" style="margin-top:8px" onclick="dsMasCerrar()">No, solo esta</button>`);
+}
+function dsCompletar(i){
+  const c=_ds.campos[i],col=dsColumna(i);
+  col.forEach(({f,y},j)=>{
+    const e=dsEtiqueta(f.s),k={id:'p'+Date.now().toString(36)+j.toString(36)+Math.floor(Math.random()*1296).toString(36),tipo:'tilde',etiqueta:e.n||'Casilla',pag:c.pag,x:c.x,y,w:c.w,h:c.h};
+    if(e.p) k.puntos=e.p;if(RE_CERRADO.test(k.etiqueta)) k.cierra=true;if(c.seccion) k.seccion=c.seccion;
+    _ds.campos.push(k);
+  });
+  _ds.sel=null;pintarMarcas();dsCambio();showToast('Listo ✓ Agregué '+col.length+(col.length===1?' casilla':' casillas'));
 }
 
 // ── Editar un campo
 let _dsEdI=null,_dsEdNuevo=false;
 function dsEditar(i,nuevo){
   _dsEdI=i;_dsEdNuevo=!!nuevo;
-  const c=_ds.campos[i],t=TOOLS_DS[c.tipo];
-  document.getElementById('dsEdTit').textContent=({tilde:'Tilde',texto:'Campo de texto',numero:'Campo de número',fecha:'Campo de fecha',firma:'Firma',foto:'Foto de la visita',suma:'Total / suma',auto:'Dato automático'})[c.tipo];
+  const c=_ds.campos[i];
+  document.getElementById('dsEdTit').textContent=nuevo?'Agregar: '+DS_NOMBRE[c.tipo].toLowerCase():'Cambiar';
+  document.getElementById('dsEdTipo').innerHTML=DS_OPC.map(o=>`<option value="${o[0]}"${o[0]===c.tipo?' selected':''}>${o[2]}</option>`).join('');
+  document.getElementById('dsEdTipoBox').style.display=nuevo||c.via==='form'?'none':'';
+  document.getElementById('dsEdMas').open=false;
   const nom=document.getElementById('dsEdNom');nom.value=c.etiqueta||'';
   nom.placeholder=c.tipo==='suma'?'Ej: Total de puntos':(c.tipo==='tilde'?'Ej: Comercio cerrado':'Nombre del campo');
   document.getElementById('dsEdNomBox').style.display=c.tipo==='auto'?'none':'';
@@ -245,6 +348,17 @@ function dsEditar(i,nuevo){
     document.getElementById('dsEdSuma').innerHTML=fuentes.length?fuentes.map(x=>`<label class="ds-chk"><input type="checkbox" value="${x.id}" ${(!c.suma||c.suma.includes(x.id))?'checked':''}> ${escapeHtml(x.etiqueta||'(sin nombre)')}${x.tipo==='tilde'?' · '+x.puntos+' pts':''}</label>`).join(''):'<div class="pled-nota">Todavía no marcaste campos de número ni tildes con puntos. Marcalos y volvé a editar este total.</div>';
   }else sb.style.display='none';
   document.getElementById('dsEdDlg').classList.add('show');
+}
+// Cambiar qué es (por si la app lo tomó por otra cosa)
+function dsEdTipoCambia(k){
+  const c=_ds.campos[_dsEdI];if(c.tipo===k) return;
+  const nom=document.getElementById('dsEdNom').value.trim();if(nom) c.etiqueta=nom;
+  c.tipo=k;['puntos','cierra','irregular','suma','zona','fuente','moneda'].forEach(x=>delete c[x]);
+  const t=TOOLS_DS[k],cy=c.y+c.h/2;
+  if(k==='tilde'||k==='firma'||k==='foto'||c.h>40||c.w<30){c.w=t.w;c.h=t.h;c.x=Math.min(c.x,_ds.pw-c.w);c.y=Math.max(0,Math.min(_ds.ph-c.h,cy-c.h/2));}
+  if(k==='auto'){const a=RX_AUTO.find(q=>q[0].test(c.etiqueta));c.fuente=a?a[1]:'fecha';}
+  if(k==='foto') c.etiqueta='Foto de la visita';
+  calcGrupo();pintarMarcas();dsEditar(_dsEdI);
 }
 function dsEdModoSuma(){
   const z=document.getElementById('dsEdModoZona').checked;
@@ -288,24 +402,44 @@ function dsEdGuardar(){
       if(marc.length===todos) delete c.suma; else c.suma=marc; // sin lista = todos
     }
   }
-  document.getElementById('dsEdDlg').classList.remove('show');pintarMarcas();
+  document.getElementById('dsEdDlg').classList.remove('show');calcGrupo();pintarMarcas();dsCambio();
+  if(_dsEdNuevo&&c.tipo==='tilde') dsOfrecerColumna(_dsEdI);
 }
 function dsEdTamano(f){const ids=(_ds.todos&&_ds.grupo&&_ds.grupo.includes(_dsEdI))?_ds.grupo:[_dsEdI];ids.forEach(i=>{const c=_ds.campos[i];if(!c) return;const cx=c.x+c.w/2,cy=c.y+c.h/2;c.w*=f;c.h*=f;c.x=Math.max(0,Math.min(_ds.pw-c.w,cx-c.w/2));c.y=Math.max(0,Math.min(_ds.ph-c.h,cy-c.h/2));});pintarMarcas();}
 function dsEdBorrar(){
-  _ds.sel=null;_ds.campos.splice(_dsEdI,1);document.getElementById('dsEdDlg').classList.remove('show');pintarMarcas();
+  _ds.sel=null;_ds.campos.splice(_dsEdI,1);document.getElementById('dsEdDlg').classList.remove('show');pintarMarcas();dsCambio();
 }
 function dsEdCancelar(){
-  if(_dsEdNuevo&&!_ds.campos[_dsEdI].etiqueta&&_ds.campos[_dsEdI].tipo!=='auto'){_ds.campos.splice(_dsEdI,1);_ds.sel=null;}
+  if(!_dsEdNuevo){_ds.campos=JSON.parse(_ds.foto);} // lo que se tocó en la ventana no queda
+  else{_ds.campos.splice(_dsEdI,1);_ds.sel=null;}
   document.getElementById('dsEdDlg').classList.remove('show');pintarMarcas();
 }
 
 function guardarDisenador(){
   const pl=planillas.find(x=>x.id===_ds.id);if(!pl) return;
   const campos=_ds.campos.filter(c=>c.tipo==='auto'||c.etiqueta);
-  if(campos.length) pl.campos=campos; else delete pl.campos;
+  if(!campos.length){showToast('Marcá al menos un lugar para poder usarla',true);return;}
+  pl.campos=campos;pl.nombre=document.getElementById('dsNombre').value.trim()||pl.nombre;
   delete pl.firma; // la firma ahora es un campo más (si hacía falta)
-  lsSet(SK.planillas,planillas);cerrarDisenador();aplicarPlantilla();renderPlanillas();
-  showToast(campos.length?'Campos guardados ✓ Ya podés usar la planilla':(tieneMiPlanilla()?'Planilla sin campos: se usa como la de mi empresa':'Marcá al menos un campo para poder usarla'));
+  lsSet(SK.planillas,planillas);plDefId=pl.id;lsSet(SK.plDef,pl.id);
+  cerrarDisenador();aplicarPlantilla();renderPlanillas();
+  showToast('Listo ✓ Ya estás usando «'+pl.nombre+'»');
+}
+// Probar: la planilla completada con una visita inventada, sin guardar nada
+async function dsProbar(){
+  const dlg=document.getElementById('plVistaDlg'),box=document.getElementById('plVistaBox'),pl=planillas.find(x=>x.id===_ds.id);
+  box.innerHTML='<div class="pv-carga">Completando una visita de ejemplo…</div>';dlg.classList.add('show');
+  try{
+    const campos=JSON.parse(JSON.stringify(_ds.campos)),extra={};
+    campos.forEach(c=>{extra[c.id]=c.tipo==='tilde'?'Sí':c.tipo==='numero'?'125':c.tipo==='fecha'?hoy():c.tipo==='firma'?dsFirmaEjemplo():c.tipo==='texto'?'Ejemplo':'';});
+    const b64=await rellenarPorCampos(pl.b64,{campos},{id:'123',nombre:'Kiosco de ejemplo',dir:'Calle Ejemplo 123',localidad:'Rosario',tipo:'Kiosco'},{planilla:{fecha:hoy(),hora:ahora(),extra}});
+    await pintarVistaPdf(b64,box);
+  }catch(err){console.error('probar:',err);box.innerHTML='<div class="pv-carga">No se pudo armar la prueba con este PDF.</div>';}
+}
+function dsFirmaEjemplo(){
+  const c=document.createElement('canvas');c.width=500;c.height=200;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,500,200);x.strokeStyle='#0b1b4d';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(60,140);x.bezierCurveTo(130,10,170,190,230,80);x.bezierCurveTo(270,20,300,170,440,90);x.stroke();
+  return c.toDataURL('image/png');
 }
 
 // ── Cálculo de sumas (en el formulario y en el PDF)
@@ -331,7 +465,7 @@ async function rellenarPorCampos(pdfB64,plPdf,punto,visita){
   const doc=await PDFDocument.load(bytes),f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
   let form=null;try{form=doc.getForm();}catch(e){}
   const pl=visita.planilla||{},val=pl.extra||{},campos=plPdf.campos||[],paginas=doc.getPages();
-  const L=s=>String(s==null?'':s).replace(/[^\x20-\x7EÀ-ÿ]/g,'');
+  const L=s=>String(s==null?'':s).replace(/[^\x20-\x7E\xA1-\xFF]/g,'');
   const auto={fecha:pl.fecha||hoy(),hora:pl.hora||ahora(),id:punto.id||'',direccion:(punto.dir||'')+(punto.localidad?' - '+punto.localidad:''),nombre:punto.nombre||'',rubro:pl.rubro||punto.tipo||''};
   const monto=(c,v)=>(c.tipo==='numero'&&c.moneda&&v!==undefined&&String(v).trim()!=='')?fmtMonto(parseFloat(String(v).replace(',','.'))||0):v; // 12,50 como en pantalla
   const texto=(pg,c,s)=>{

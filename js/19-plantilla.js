@@ -374,16 +374,19 @@ async function plEdVista(){
     const visita={done:true,planilla:{fecha:hoy(),hora:ahora(),chC:e.secA.items.map((_,i)=>i===2),chV:e.secB.items.map((_,i)=>i===0),obs:'Así se ve una observación escrita en la visita.',extra,extraDef:e.campos}};
     _plVista=e;
     let b64;try{b64=await generarPlanillaGeneralPDF(punto,visita);}finally{_plVista=null;}
-    await cargarPdfJs();
-    const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;
-    box.innerHTML='';
-    for(let n=1;n<=Math.min(pdf.numPages,3);n++){
-      const pg=await pdf.getPage(n),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');
-      c.width=vp.width;c.height=vp.height;c.className='pv-hoja';
-      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;box.appendChild(c);
-    }
+    await pintarVistaPdf(b64,box);
   }catch(err){console.error(err);box.innerHTML='<div class="pv-carga">No se pudo armar la vista previa. Probá de nuevo.</div>';}
+}
+async function pintarVistaPdf(b64,box){
+  await cargarPdfJs();
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;
+  box.innerHTML='';
+  for(let n=1;n<=Math.min(pdf.numPages,3);n++){
+    const pg=await pdf.getPage(n),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');
+    c.width=vp.width;c.height=vp.height;c.className='pv-hoja';
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;box.appendChild(c);
+  }
 }
 function plVistaCerrar(){document.getElementById('plVistaDlg').classList.remove('show');}
 

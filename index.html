@@ -305,33 +305,13 @@
 
   <!-- TAB 4: PLANILLAS GUARDADAS -->
   <div class="cnt pnl" id="t4">
-    <span class="stit">Mis planillas PDF guardadas</span>
-    <div class="info">
-      💡 <strong style="color:var(--text)">¿Para qué sirve?</strong><br>
-      La app trae una <strong style="color:var(--text)">planilla general</strong> sin marca de empresa que podés editar (ítems y títulos). Si tu empresa tiene la suya, guardala acá como PDF y tocá <strong style="color:var(--text)">Usar</strong>: se aplica a las visitas siguientes. Máximo 10 planillas guardadas.
-    </div>
-    <!-- Subir nueva -->
-    <div class="card" id="nuevaPlanCard">
-      <span class="stit">Agregar planilla <span id="plCount" style="color:#60a5fa"></span></span>
-      <div id="pdfDropZone">
-        <label class="uz" style="padding:14px;margin-bottom:9px">
-          <input type="file" accept=".pdf" onchange="loadNuevaPdf(this)"/>
-          <div style="margin-bottom:6px"><svg class="ico" style="width:32px;height:32px"><use href="#i-file"/></svg></div>
-          <div style="font-size:12px;color:var(--text-mute)">Tocá para elegir el <strong style="color:#60a5fa">PDF de la planilla</strong></div>
-        </label>
-      </div>
-      <div id="pdfOkZone" style="display:none;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);border-radius:9px;padding:9px 12px;margin-bottom:9px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span>✅</span>
-          <div style="flex:1;font-size:12px;color:#10b981;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="pdfNombreFile"></div>
-          <button style="background:none;border:none;color:var(--text-mute);cursor:pointer;font-size:16px" onclick="quitarNuevaPdf()"><svg class="ico" style="vertical-align:-2px"><use href="#i-close"/></svg></button>
-        </div>
-      </div>
-      <input type="text" id="nuevaPlNombre" placeholder="Nombre (ej: Planilla Rosario Norte)" style="margin-bottom:9px"/>
-      <button class="btn ba" onclick="guardarNuevaPlanilla()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-save"/></svg> Guardar planilla</button>
-    </div>
-    <!-- Lista -->
+    <span class="stit">¿Qué planilla usás?</span>
     <div id="plList"></div>
+    <div class="card" id="nuevaPlanCard" style="margin-top:16px">
+      <span class="stit">¿Tu empresa tiene la suya? <span id="plCount" style="color:#60a5fa"></span></span>
+      <p class="pe-ayuda" style="margin:0 0 12px">Elegí el PDF y LogiMap marca solo dónde va cada cosa. Vos mirás y corregís lo que haga falta.</p>
+      <label class="btn ba pl-subir"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg> Subir el PDF de mi empresa<input type="file" accept=".pdf,application/pdf" onchange="loadNuevaPdf(this)"/></label>
+    </div>
     <div class="empty" id="plEmpty" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-file"/></svg></span><p>Todavía no guardaste ninguna planilla.</p></div>
   </div>
 
@@ -659,39 +639,45 @@ setTimeout(go,2500);})();</script>
     <button class="btn ba" onclick="confirmarPosFirma()">Confirmar lugar</button>
   </div>
 </div>
-<div class="firma-full" id="dsDlg">
-  <div class="firma-top">
-    <div class="firma-tit">Marcá los campos de tu planilla</div>
-    <div class="firma-sub">Elegí qué marcar y tocá la hoja donde va. Tocá una marca para elegirla: arrastrala para moverla y estirá sus esquinas para darle la forma. Con dos dedos, zoom.</div>
+<div class="firma-full ds-pant" id="dsDlg">
+  <div class="pe-top">
+    <button class="pe-ic" onclick="dsSalir()" aria-label="Salir"><svg class="ico"><use href="#i-close"/></svg></button>
+    <input type="text" id="dsNombre" aria-label="Nombre de la planilla" maxlength="60">
+    <button class="pe-des" id="dsDeshacer" onclick="dsDeshacer()">↶ Deshacer</button>
   </div>
-  <div class="ds-tools" id="dsTools"></div>
-  <div class="pf-nav"><button class="sm smh" onclick="dsHoja(-1)">◀</button><span id="dsHoja">Hoja 1</span><button class="sm smh" onclick="dsHoja(1)">▶</button>
-    <span style="flex:1"></span><button class="sm smh" onclick="dsZoom(.8)">−</button><span id="dsZoomT">100%</span><button class="sm smh" onclick="dsZoom(1.25)">+ Zoom</button></div>
-  <div class="ds-hint" id="dsHint"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-hand"/></svg> Pellizcá con dos dedos para acercar</div>
-  <div class="pf-scroll" id="dsScroll"><div class="pf-wrap" id="dsWrap"><canvas id="dsCv"></canvas><div class="ds-capa" id="dsMarcas"></div></div></div>
-  <div class="ds-acc" id="dsAcc" style="display:none"><span id="dsAccTxt"></span>
-    <div><button class="sm smh" id="dsAccTodos" style="display:none" onclick="dsTodos()">Editar todos</button><button class="sm sma" id="dsAccEd" onclick="dsAccEditar()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-edit"/></svg> Editar</button><button class="sm smr" onclick="dsAccBorrar()">🗑️</button><button class="sm smh" onclick="dsAccListo()">Listo</button></div></div>
-  <div class="firma-bot" style="grid-template-columns:auto 1fr 1.4fr;align-items:center">
-    <span id="dsCuenta" style="font-size:12px;font-weight:700;color:#0d2a78">0 campos</span>
-    <button class="btn bd" onclick="cerrarDisenador()">Cancelar</button>
-    <button class="btn ba" onclick="guardarDisenador()">Guardar campos</button>
+  <div class="ds-aviso" id="dsAviso" aria-live="polite"></div>
+  <div class="ds-medio">
+    <div class="pf-scroll" id="dsScroll"><div class="pf-wrap" id="dsWrap"><canvas id="dsCv"></canvas><div class="ds-capa" id="dsMarcas"></div></div></div>
+    <div class="ds-zoom"><button onclick="dsZoom(1.4)" aria-label="Acercar">+</button><button onclick="dsZoom(.7)" aria-label="Alejar">−</button></div>
+    <div class="ds-nav" id="dsNav"><button onclick="dsHoja(-1)" aria-label="Hoja anterior">‹</button><span id="dsHoja">Hoja 1</span><button onclick="dsHoja(1)" aria-label="Hoja siguiente">›</button></div>
   </div>
+  <div class="pe-pie ds-acc2" id="dsAcc" style="display:none">
+    <button class="btn bd" id="dsAccEd" onclick="dsAccEditar()">Cambiar</button><button class="btn bd ds-rojo" onclick="dsAccBorrar()">Borrar</button><button class="btn bd" id="dsAccTodos" style="display:none" onclick="dsTodos()">Mover juntas</button><button class="btn ba" onclick="dsAccListo()">Listo</button>
+  </div>
+  <div class="pe-pie ds-pie" id="dsPie">
+    <button class="btn bd" id="dsProbar" onclick="dsProbar()">Probar</button>
+    <button class="btn ba" id="dsUsar" onclick="guardarDisenador()">Usar esta planilla</button>
+  </div>
+  <div class="mmas" id="dsMas" onclick="if(event.target===this)dsMasCerrar()"><div class="mmas-c" id="dsMasC"></div></div>
 </div>
 <div class="dlg alto" id="dsEdDlg">
   <div class="dlgw" style="max-width:360px;max-height:90vh;overflow-y:auto">
     <div style="font-weight:800;font-size:15px;margin-bottom:8px" id="dsEdTit">Campo</div>
+    <div id="dsEdTipoBox" style="margin-bottom:8px"><label class="pllb">¿Qué es?</label><select class="pli" id="dsEdTipo" onchange="dsEdTipoCambia(this.value)"></select></div>
     <div id="dsEdNomBox"><label class="pllb">Nombre (como lo ve quien completa)</label><input class="pli" id="dsEdNom" type="text"></div>
     <div id="dsEdAuto" style="display:none"><label class="pllb">Se completa solo con</label><select class="pli" id="dsEdFuente"></select></div>
-    <div id="dsEdPuntosBox" style="margin-top:8px"><label class="pllb">Puntos que suma si se tilda (opcional)</label><input class="pli" id="dsEdPuntos" type="number" inputmode="decimal" placeholder="Ej: 5"></div>
-    <label class="ds-chk" id="dsEdCierraBox" style="margin-top:8px"><input type="checkbox" id="dsEdCierra"> Si se tilda, el punto queda en rojo (cerrado / no se pudo visitar)</label>
-    <label class="ds-chk" id="dsEdIrregBox" style="margin-top:8px"><input type="checkbox" id="dsEdIrreg"> Si se tilda, cuenta como irregularidad en los reportes</label>
     <label class="ds-chk" id="dsEdObligBox" style="margin-top:8px"><input type="checkbox" id="dsEdOblig"> Obligatorio</label>
     <div id="dsEdSumaBox" style="margin-top:8px"><label class="pllb">¿Qué suma?</label>
       <label class="ds-chk"><input type="radio" name="dsModoSuma" id="dsEdModoLista" onchange="dsEdModoSuma()"> Los campos que yo elijo</label>
       <label class="ds-chk"><input type="radio" name="dsModoSuma" id="dsEdModoZona" onchange="dsEdModoSuma()"> Todos los números que marque dentro de una zona (una tira entera)</label>
       <div id="dsEdSuma"></div>
       <div id="dsEdZonaBox" style="display:none;margin-top:6px"><div class="pled-nota" id="dsEdZonaEst"></div><button class="sm sma" style="margin-top:6px" onclick="dsMarcarZona()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-target"/></svg> Marcar la zona en la hoja</button></div></div>
+    <details id="dsEdMas" class="ds-mas"><summary>Más opciones</summary>
+    <div id="dsEdPuntosBox" style="margin-top:8px"><label class="pllb">Puntos que suma si se tilda (opcional)</label><input class="pli" id="dsEdPuntos" type="number" inputmode="decimal" placeholder="Ej: 5"></div>
+    <label class="ds-chk" id="dsEdCierraBox" style="margin-top:8px"><input type="checkbox" id="dsEdCierra"> Si se tilda, el punto queda en rojo (cerrado / no se pudo visitar)</label>
+    <label class="ds-chk" id="dsEdIrregBox" style="margin-top:8px"><input type="checkbox" id="dsEdIrreg"> Si se tilda, cuenta como irregularidad en los reportes</label>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="sm smh" style="flex:1" onclick="dsEdTamano(.85)">− Más chico</button><button class="sm smh" style="flex:1" onclick="dsEdTamano(1.18)">+ Más grande</button></div>
+    </details>
     <div style="display:grid;gap:8px;margin-top:12px">
       <button class="btn ba" onclick="dsEdGuardar()">Listo</button>
       <button class="btn bd" onclick="dsEdBorrar()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-trash"/></svg> Borrar este campo</button>
@@ -724,18 +710,6 @@ setTimeout(go,2500);})();</script>
   </div>
 </div>
 <div class="ig-flecha" id="instGuiaFlecha" style="display:none"><span>Compartir</span>⬇️</div>
-<div class="dlg alto" id="revDlg">
-  <div class="dlgw" style="max-width:400px;max-height:92vh;display:flex;flex-direction:column">
-    <div style="font-weight:800;font-size:16px;margin-bottom:4px">Campos de tu planilla</div>
-    <div id="revRes" style="font-size:12px;color:var(--text-mute);line-height:1.45;margin-bottom:8px"></div>
-    <div id="revLista" style="overflow-y:auto;flex:1;min-height:120px;-webkit-overflow-scrolling:touch"></div>
-    <div style="display:grid;gap:8px;margin-top:10px">
-      <button class="btn ba" id="revOk" onclick="revUsar()">Usar estos campos</button>
-      <button class="btn bd" onclick="revAjustar()">Ajustar sobre la hoja</button>
-      <button class="btn bd" onclick="revCerrar()">Cancelar</button>
-    </div>
-  </div>
-</div>
 <div class="dlg" id="envioDlg">
   <div class="dlgw">
     <p id="envioMsg" style="font-size:13px;line-height:1.6;margin-bottom:16px;white-space:pre-line"></p>

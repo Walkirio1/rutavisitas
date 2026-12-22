@@ -13,23 +13,6 @@ async function cargarPdfJs(){
   if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc) window.pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdfjs/pdf.worker.min.js',location.href).href;
 }
 
-// Después de guardar una planilla nueva: ¿es igual a la oficial o se marcan sus campos?
-function preguntarComoUsar(id){
-  mostrarDlgEnvio('Planilla guardada ✓\n\nLa app busca sola las casillas, los datos y los totales de tu planilla, y vos solo revisás la lista.',[
-    {txt:'Detectar los campos automáticamente',cls:'ba',fn:()=>detectarYRevisar(id)},
-    ...(tieneMiPlanilla()?[{txt:'Es igual a la de mi empresa (solo firma, si lleva)',cls:'bd',fn:()=>preguntarFirmaPlanilla(id)}]:[]),
-    {txt:'Más tarde',cls:'bd'}
-  ]);
-}
-
-// Después de guardar una planilla nueva
-function preguntarFirmaPlanilla(id){
-  mostrarDlgEnvio('¿Esta planilla lleva firma?\n\nSi la llevás, al completar cada visita se firma con el dedo y la firma se imprime en el lugar que elijas.',[
-    {txt:'Sí, elegir dónde va la firma',cls:'ba',fn:()=>abrirPosFirma(id)},
-    {txt:'No, no lleva firma',cls:'bd'}
-  ]);
-}
-
 async function abrirPosFirma(id){
   const pl=planillas.find(x=>x.id===id);if(!pl) return;
   try{

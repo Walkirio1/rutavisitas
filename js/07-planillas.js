@@ -14,14 +14,13 @@ function renderPlanillas(){
   const maxPl=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:10)||10;
   document.getElementById('plCount').textContent=planillas.length?`(${planillas.length}/${maxPl})`:'';
   plEmpty.style.display='none';
-  const fila=(nombre,sub,activa,onclick,extra,abajo)=>`
+  const fila=(nombre,sub,activa,onclick,extra,abajo,verbo)=>`
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 13px;background:var(--bg-2);border:1px solid ${activa?'rgba(16,185,129,.5)':'var(--line-2)'};border-radius:11px;margin-bottom:6px">
-      <span style="flex-shrink:0"><svg class="ico" style="width:30px;height:30px"><use href="#i-file"/></svg></span>
-      <div style="flex:1;min-width:110px">
+      <div style="flex:1;min-width:100px">
         <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(nombre)}</div>
-        <div style="font-size:10px;color:var(--text-mute);margin-top:2px">${sub}</div>
+        <div style="font-size:12px;color:var(--text-mute);margin-top:2px">${sub}</div>
       </div>
-      ${activa?'<span style="font-size:11px;color:#10b981;font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" onclick="${onclick}">Usar</button>`}
+      ${activa?'<span style="font-size:11px;color:#10b981;font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" onclick="${onclick}">${verbo||'Usar'}</button>`}
       ${extra||''}
       ${abajo?`<div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">${abajo}</div>`:''}
     </div>`;
@@ -29,38 +28,16 @@ function renderPlanillas(){
   plList.innerHTML=
     fila(plantilla().titulo||'Planilla general','La podés cambiar a tu gusto',modo==='general','setPlModo(\'general\')','<button class="sm smh" onclick="editarPlantilla()">Editar</button>')+
     (tieneMiPlanilla()||modo==='sube'?fila('Planilla de mi empresa','Solo en tu cuenta',modo==='sube',"setPlModo('sube')",''):'')+
-    planillas.map(pl=>fila(pl.nombre,'Guardada el '+pl.fecha+(pl.campos?' · '+pl.campos.length+' campos':(pl.firma?' · con firma':'')),hayDef&&plDefId===pl.id,`setPlDef('${pl.id}')`,'',`<button class="sm sma" onclick="detectarYRevisar('${pl.id}')">Detectar</button><button class="sm smh" onclick="abrirDisenador('${pl.id}')">Campos</button><button class="sm smh" onclick="abrirPosFirma('${pl.id}')">Firma</button>${planillas.some(o=>o.id!==pl.id&&o.campos&&o.campos.length)?`<button class="sm smh" onclick="cpAbrir('${pl.id}')">Copiar</button>`:''}<button class="sm smr" onclick="borrarPlanilla('${pl.id}')">🗑️</button>`)).join('');
+    planillas.map(pl=>{
+      const falta=!pl.campos&&!pl.oficialEquipo&&!tieneMiPlanilla();
+      return fila(pl.nombre,falta?'Falta terminarla':'PDF · '+(pl.campos?pl.campos.length+' lugares':(pl.firma?'con firma':'guardada el '+escapeHtml(pl.fecha||''))),hayDef&&plDefId===pl.id,falta?`abrirDisenador('${pl.id}',true)`:`setPlDef('${pl.id}')`,`${falta?'':`<button class="sm smh" onclick="abrirDisenador('${pl.id}')">Editar</button>`}<button class="sm smh" onclick="plOpciones('${pl.id}')" aria-label="Más opciones">⋮</button>`,'',falta?'Terminar':'');
+    }).join('');
 }
 
-let nuevaPdfB64=null;
+// Se elige el PDF y listo: se guarda con el nombre del archivo y se abre con todo lo que la app encontró
 function loadNuevaPdf(input){
-  const file=input.files[0];if(!file)return;
-  if(!file.name.toLowerCase().endsWith('.pdf')){showToast('Solo archivos PDF',true);return;}
-  const reader=new FileReader();
-  reader.onload=function(e){
-    const bytes=new Uint8Array(e.target.result);let bin='';
-    bytes.forEach(b=>bin+=String.fromCharCode(b));
-    nuevaPdfB64=btoa(bin);
-    document.getElementById('pdfNombreFile').textContent=file.name;
-    document.getElementById('pdfDropZone').style.display='none';
-    document.getElementById('pdfOkZone').style.display='block';
-    const nm=document.getElementById('nuevaPlNombre');
-    if(!nm.value) nm.value=file.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
-  };
-  reader.readAsArrayBuffer(file);
-  input.value='';
-}
-
-function quitarNuevaPdf(){
-  nuevaPdfB64=null;
-  document.getElementById('pdfDropZone').style.display='';
-  document.getElementById('pdfOkZone').style.display='none';
-}
-
-function guardarNuevaPlanilla(){
-  if(!nuevaPdfB64){showToast('Elegí un PDF primero',true);return;}
-  const nombre=document.getElementById('nuevaPlNombre').value.trim();
-  if(!nombre){showToast('Escribí un nombre',true);return;}
+  const file=input.files[0];input.value='';if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.pdf')){showToast('Tiene que ser un archivo PDF',true);return;}
   if(typeof esPro==='function'&&!esPro()){
     const max=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:1)||1;
     if(planillas.length>=max){
@@ -70,14 +47,27 @@ function guardarNuevaPlanilla(){
     }
   }
   if(planillas.length>=10){showToast('Máximo 10 planillas',true);return;}
-  const np=[{id:'pl_'+Date.now(),nombre,b64:nuevaPdfB64,fecha:hoy()},...planillas].slice(0,10);
-  planillas=np;lsSet(SK.planillas,planillas);
-  nuevaPdfB64=null;
-  document.getElementById('nuevaPlNombre').value='';
-  document.getElementById('pdfDropZone').style.display='';
-  document.getElementById('pdfOkZone').style.display='none';
-  renderPlanillas();showToast(`Planilla "${nombre}" guardada ✓`);
-  setTimeout(()=>preguntarComoUsar(np[0].id),600);
+  const reader=new FileReader();
+  reader.onerror=()=>showToast('No se pudo leer el archivo',true);
+  reader.onload=function(e){
+    const bytes=new Uint8Array(e.target.result);let bin='';
+    for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    if(!bin.slice(0,1024).includes('%PDF')){showToast('Ese archivo no es un PDF válido',true);return;}
+    const nombre=file.name.replace(/\.pdf$/i,'').replace(/_/g,' ').trim()||'Mi planilla',id='pl_'+Date.now();
+    planillas=[{id,nombre,b64:btoa(bin),fecha:hoy()},...planillas];lsSet(SK.planillas,planillas);
+    renderPlanillas();abrirDisenador(id,true);
+  };
+  reader.readAsArrayBuffer(file);
+}
+function plOpciones(id){
+  const pl=planillas.find(x=>x.id===id);if(!pl) return;
+  mostrarDlgEnvio(pl.nombre,[
+    ...(pl.campos?[{txt:'Buscar los lugares de nuevo',cls:'bd',fn:()=>abrirDisenador(id,true)}]:[]),
+    ...(!pl.campos&&tieneMiPlanilla()?[{txt:'Elegir dónde va la firma',cls:'bd',fn:()=>abrirPosFirma(id)}]:[]),
+    ...(planillas.some(o=>o.id!==id&&o.campos&&o.campos.length)?[{txt:'Copiar los lugares de otra planilla',cls:'bd',fn:()=>cpAbrir(id)}]:[]),
+    {txt:'Borrar esta planilla',cls:'bd',fn:()=>borrarPlanilla(id)},
+    {txt:'Cancelar',cls:'bd'}
+  ]);
 }
 
 function borrarPlanilla(id){
