@@ -1,13 +1,30 @@
 // Planilla general de la app (sin marca de empresa, editable) y elección de la planilla en uso
-// Modos: 'general' (la de la app) · 'sube' (la oficial incluida) · 'pdf' (un PDF cargado por el usuario, mismo formato que la oficial)
+// Modos: 'general' (la de la app) · 'sube' (la de la empresa, solo en las cuentas que la tienen) · 'pdf' (un PDF cargado por el usuario, mismo formato que la oficial)
 const SK_PLTPL='sube:plantilla', SK_PLMODO='sube:plmodo';
 const PLANTILLA_BASE={
-  titulo:'Planilla de verificación',
+  titulo:'Planilla de visita',
   foto:'aparte', // 'aparte' (archivo propio) · 'planilla' (dentro del PDF) · 'no'
-  secA:{nombre:'Irregularidades del local',items:['Domicilio inexistente','Local cerrado','No atiende / sin responsable','Sin cartelería','Sin servicio','Cobro adicional','Otra irregularidad']},
-  secB:{nombre:'Otras observaciones',items:['Sin stock','Otro']},
-  campos:[] // campos adicionales: {id,tipo,etiqueta,obligatorio,opciones} (ver js/20-campos.js)
+  secA:{nombre:'¿Hubo algún problema?',items:['Local cerrado','Dirección inexistente','No me atendieron','Otro problema']},
+  secB:{nombre:'Para avisar',items:['Hay que volver']},
+  campos:[ // campos adicionales: {id,tipo,etiqueta,obligatorio,opciones} (ver js/20-campos.js)
+    {id:'b_atendio',tipo:'texto',etiqueta:'¿Quién atendió?',obligatorio:false},
+    {id:'b_firma',tipo:'firma',etiqueta:'Firma',obligatorio:false,pos:'final'}
+  ]
 };
+// Modelos para empezar: se pueden cambiar enteros después
+const MODELOS_PLANILLA=[
+  {n:'Visita simple',d:'Problemas, quién atendió y firma',t:PLANTILLA_BASE},
+  {n:'Control de comercio',d:'Cartelería, servicio, stock y cobros',t:{titulo:'Control de comercio',foto:'aparte',
+    secA:{nombre:'Irregularidades del local',items:['Domicilio inexistente','Local cerrado','No atiende / sin responsable','Sin cartelería','Sin servicio','Cobro adicional','Otra irregularidad']},
+    secB:{nombre:'Otras observaciones',items:['Sin stock','Otro']},campos:[]}},
+  {n:'Visita a domicilio',d:'Entregas, encuestas o relevamientos',t:{titulo:'Visita a domicilio',foto:'aparte',
+    secA:{nombre:'No se pudo hacer porque',items:['Domicilio inexistente','No había nadie','No quiso atender']},secB:{nombre:'',items:[]},
+    campos:[{tipo:'texto',etiqueta:'Nombre y apellido'},{tipo:'numero',etiqueta:'Teléfono'},{tipo:'si_no',etiqueta:'¿Hay que volver?'},{tipo:'firma',etiqueta:'Firma',pos:'final'}]}},
+  {n:'Mantenimiento',d:'Trabajo hecho, estado y repuestos',t:{titulo:'Orden de mantenimiento',foto:'planilla',
+    secA:{nombre:'Problemas encontrados',items:['Lugar cerrado','Equipo roto','Falta un repuesto']},secB:{nombre:'',items:[]},
+    campos:[{tipo:'texto',etiqueta:'Trabajo realizado'},{tipo:'opciones',etiqueta:'¿Cómo quedó?',opciones:['Funcionando','Con fallas','Sin arreglar']},{tipo:'texto',etiqueta:'Repuestos usados'},{tipo:'firma',etiqueta:'Firma del cliente',pos:'final'}]}},
+  {n:'En blanco',d:'Armala desde cero',t:{titulo:'Mi planilla',foto:'aparte',secA:{nombre:'',items:[]},secB:{nombre:'',items:[]},campos:[]}}
+];
 let _plVista=null; // mientras se arma la vista previa del editor, se usa la planilla sin guardar
 function plantilla(){
   if(_plVista) return _plVista;
@@ -16,7 +33,8 @@ function plantilla(){
 }
 function modoPlanilla(){
   if(plDefId&&planillas.some(x=>x.id===plDefId)) return 'pdf';
-  return lsGet(SK_PLMODO)||'general';
+  const m=lsGet(SK_PLMODO)||'general';
+  return m==='sube'&&tieneMiPlanilla()===false?'general':m;
 }
 // Ajusta las listas que usan el formulario, el Excel y el PDF según la planilla en uso
 function aplicarPlantilla(){
@@ -44,7 +62,7 @@ function nombrePlanillaActiva(){
   const m=modoPlanilla();
   if(m==='general') return 'general de la app';
   if(m==='pdf'){const p=planillas.find(x=>x.id===plDefId);return (p&&p.nombre)||'mi planilla';}
-  return 'oficial SUBE';
+  return 'de mi empresa';
 }
 function setPlModo(m){
   plDefId=null;lsDel(SK.plDef);lsSet(SK_PLMODO,m);
@@ -59,55 +77,134 @@ function irregsDe(pl){
 }
 
 // ── EDITOR
-let _plEd=null;
+// La planilla se edita sobre una hoja parecida al PDF: se toca un texto y se cambia ahí mismo
+let _plEd=null,_plEdAntes=[],_plEdIni='';
+const PE_TIPOS=[
+  ['casilla','☑','Casilla para tildar','Ej.: Local cerrado'],
+  ['texto','Aa','Texto','Para escribir algo. Ej.: Nombre de quien atendió'],
+  ['numero','123','Número','Ej.: Cantidad, importe, teléfono'],
+  ['si_no','Sí/No','Sí o No','Una pregunta con dos respuestas'],
+  ['opciones','A·B','Elegir de una lista','Ej.: Bueno, regular, malo'],
+  ['fecha','31','Fecha','Ej.: Próxima visita'],
+  ['firma','✍','Firma','Se firma con el dedo en la pantalla']
+];
+const PE_FOTO={aparte:'Va en un archivo aparte',planilla:'Va adentro del PDF',no:'Sin foto'};
+const peClon=x=>JSON.parse(JSON.stringify(x));
 function editarPlantilla(){
-  _plEd=JSON.parse(JSON.stringify(plantilla()));
-  pintarEditorPlantilla();
-  document.getElementById('plEdAviso').style.display=modoPlanilla()==='general'?'none':'';
+  _plEd=peClon(plantilla());_plEd.campos=_plEd.campos||[];_plEdAntes=[];_plEdIni=JSON.stringify(_plEd);
+  peMasCerrar();pintarEditorPlantilla();
   document.getElementById('plEditDlg').classList.add('show');
+  document.getElementById('peCuerpo').scrollTop=0;
+}
+// Todo cambio pasa por acá: guarda cómo estaba antes, para poder deshacerlo
+function peCambiar(fn,sinPintar){
+  const antes=JSON.stringify(_plEd);fn(_plEd);
+  if(JSON.stringify(_plEd)===antes) return;
+  _plEdAntes.push(antes);if(_plEdAntes.length>50) _plEdAntes.shift();
+  if(sinPintar) document.getElementById('peDeshacer').disabled=false;else pintarEditorPlantilla();
+}
+function plEdDeshacer(){if(!_plEdAntes.length) return;_plEd=JSON.parse(_plEdAntes.pop());pintarEditorPlantilla();}
+const peLista=l=>l==='campos'?_plEd.campos:_plEd[l].items;
+function peTexto(l,i,v){v=v.trim();peCambiar(e=>{if(l==='titulo') e.titulo=v;else if(i<0) e[l].nombre=v;else if(l==='campos') e.campos[i].etiqueta=v;else e[l].items[i]=v;},true);}
+function peTecla(ev,l,i){
+  if(ev.key!=='Enter') return;
+  ev.preventDefault();const el=ev.target;
+  if(i<0||l==='campos'||l==='titulo'||!el.value.trim()){el.blur();return;}
+  peTexto(l,i,el.value);peNuevaCasilla(l,i+1); // Enter en una casilla: sigue con la de abajo
+}
+function peFoco(l,i){
+  const el=document.querySelector(`#peHoja [data-l="${l}"][data-i="${i}"]`);
+  if(el){el.focus();el.select();el.scrollIntoView({block:'center'});}
+}
+function peNuevaCasilla(l,pos){
+  if(peLista(l).length>=14){showToast('Máximo 14 casillas por grupo',true);return;}
+  if(pos===undefined) pos=peLista(l).length;
+  peCambiar(e=>{if(!e[l].nombre) e[l].nombre=l==='secA'?'Para tildar':'Otros';e[l].items.splice(pos,0,'');});peFoco(l,pos);
+}
+function peAgregar(tipo){
+  peMasCerrar();
+  if(tipo==='casilla'){peNuevaCasilla(_plEd.secB.items.length?'secB':'secA');return;}
+  if(_plEd.campos.length>=12){showToast('Máximo 12 datos por planilla',true);return;}
+  const nom={texto:'Nuevo texto',numero:'Nuevo número',si_no:'Nueva pregunta',opciones:'Nueva lista',fecha:'Nueva fecha',firma:'Firma'}[tipo];
+  peCambiar(e=>e.campos.push({id:idCampoNuevo(),tipo,etiqueta:nom,obligatorio:false,...(tipo==='opciones'?{opciones:['Bueno','Regular','Malo']}:{}),...(tipo==='firma'?{pos:'final'}:{})}));
+  peFoco('campos',_plEd.campos.length-1);
 }
 function pintarEditorPlantilla(){
-  const e=_plEd;
-  document.getElementById('plEdTitulo').value=e.titulo;
-  pintarEditorCampos();
-  document.getElementById('plEdFoto').value=e.foto||'aparte';
-  [['A','secA'],['B','secB']].forEach(([k,s])=>{
-    document.getElementById('plEdNom'+k).value=e[s].nombre;
-    document.getElementById('plEdLista'+k).innerHTML=e[s].items.map((t,i)=>
-      `<div class="pled-row"><input type="text" value="${escapeHtml(t)}" onchange="_plEd.${s}.items[${i}]=this.value"><button onclick="plEdQuitar('${s}',${i})" aria-label="Quitar">✕</button></div>`).join('');
-  });
+  const e=_plEd,E=escapeHtml;
+  const inp=(l,i,v,cls,ph)=>`<input class="pe-in ${cls}" type="text" data-l="${l}" data-i="${i}" value="${E(v||'')}" placeholder="${ph}" aria-label="${ph}" enterkeyhint="${i>=0&&l!=='campos'?'next':'done'}" onchange="peTexto('${l}',${i},this.value)" onkeydown="peTecla(event,'${l}',${i})">`;
+  const mas=(l,i)=>`<button class="pe-mas" onclick="peOpciones('${l}',${i})" aria-label="Mover o borrar">⋮</button>`;
+  const grupo=l=>`<div class="pe-sec">${inp(l,-1,e[l].nombre,'pe-st','Nombre del grupo')}</div>`+
+    e[l].items.map((t,i)=>`<div class="pe-f"><i class="pe-ck"></i>${inp(l,i,t,'','Escribí la casilla')}${mas(l,i)}</div>`).join('')+
+    `<button class="pe-add" onclick="peNuevaCasilla('${l}')">+ Agregar casilla</button>`;
+  const muestra=c=>c.tipo==='si_no'?'<span class="pe-op">Sí</span><span class="pe-op">No</span>'
+    :c.tipo==='opciones'?(c.opciones||[]).map(o=>`<span class="pe-op">${E(o)}</span>`).join('')
+    :c.tipo==='firma'?'<span class="pe-firma">✍ Se firma con el dedo</span>'
+    :`<span class="pe-raya">${({numero:'123',fecha:'día / mes / año'})[c.tipo]||'Se escribe en la visita'}</span>`;
+  document.getElementById('peHoja').innerHTML=
+    inp('titulo',-1,e.titulo,'pe-tit','Título de la planilla')+
+    `<div class="pe-auto"><b>Se completan solos</b>Fecha · Hora · Dirección · Local · Rubro</div>`+
+    (e.secA.items.length||e.secA.nombre?grupo('secA'):'')+
+    (e.secB.items.length||e.secB.nombre?grupo('secB'):'')+
+    (e.campos.length?`<div class="pe-sec"><span class="pe-st">Datos para completar</span></div>`:'')+
+    e.campos.map((c,i)=>`<div class="pe-f pe-c"><div>${inp('campos',i,c.etiqueta,'','Escribí la pregunta')}<div class="pe-m">${muestra(c)}${c.obligatorio?'<em>Obligatorio</em>':''}</div></div>${mas('campos',i)}</div>`).join('')+
+    `<div class="pe-sec"><span class="pe-st">Siempre al final</span></div><div class="pe-f pe-fijo"><span>Observaciones</span></div>`+
+    `<button class="pe-f pe-fijo" onclick="peHojaFoto()"><span>Foto</span><em>${PE_FOTO[e.foto]||PE_FOTO.aparte} ›</em></button>`;
+  document.getElementById('peDeshacer').disabled=!_plEdAntes.length;
 }
-function plEdQuitar(s,i){_plEd[s].items.splice(i,1);pintarEditorPlantilla();}
-function plEdAgregar(s){
-  const inp=document.getElementById(s==='secA'?'plEdNuevoA':'plEdNuevoB'),v=inp.value.trim();
-  if(!v) return;
-  if(_plEd[s].items.length>=14){showToast('Máximo 14 ítems por sección',true);return;}
-  _plEd[s].items.push(v);inp.value='';pintarEditorPlantilla();
+// ── Hojas de abajo
+function peMas(tit,html){
+  document.getElementById('peMasC').innerHTML=`<div class="mmas-h"><strong>${escapeHtml(tit)}</strong><button onclick="peMasCerrar()" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button></div>${html}`;
+  document.getElementById('peMas').classList.add('show');
+}
+function peMasCerrar(){document.getElementById('peMas').classList.remove('show');}
+const peFila=(ic,n,d,fn,on)=>`<button class="pe-o${on?' on':''}" onclick="${fn}"><i>${ic}</i><span><b>${escapeHtml(n)}</b>${d?`<small>${escapeHtml(d)}</small>`:''}</span></button>`;
+function peHojaAgregar(){peMas('¿Qué querés agregar?',PE_TIPOS.map(([k,ic,n,d])=>peFila(ic,n,d,`peAgregar('${k}')`)).join(''));}
+function peHojaFoto(){peMas('Foto de la visita',Object.entries(PE_FOTO).map(([k,n])=>peFila(_plEd.foto===k?'✓':'',n,'',`peCambiar(e=>{e.foto='${k}'});peMasCerrar()`,_plEd.foto===k)).join(''));}
+function peHojaModelos(){peMas('Elegí un modelo',MODELOS_PLANILLA.map((m,i)=>peFila('▤',m.n,m.d,`peModelo(${i})`)).join('')+'<div class="pe-ayuda">Reemplaza lo que tenés en la hoja. Si te arrepentís, tocá Deshacer.</div>');}
+function peModelo(i){
+  peMasCerrar();const t=peClon(MODELOS_PLANILLA[i].t);t.campos.forEach(c=>{c.id=c.id||idCampoNuevo();c.obligatorio=!!c.obligatorio;});
+  peCambiar(()=>{_plEd=t;});document.getElementById('peCuerpo').scrollTop=0;
+}
+function peOpciones(l,i){
+  const a=peLista(l),c=l==='campos'?a[i]:null;
+  peMas((c?c.etiqueta:a[i])||'Sin nombre',
+    `<div class="pe-mov"><button class="btn bd" ${i?'':'disabled'} onclick="peMover('${l}',${i},-1)">↑ Subir</button><button class="btn bd" ${i<a.length-1?'':'disabled'} onclick="peMover('${l}',${i},1)">↓ Bajar</button></div>`+
+    (c?peFila(c.obligatorio?'Sí':'No','Obligatorio','No deja guardar la visita si falta',`peCambiar(e=>{const c=e.campos[${i}];c.obligatorio=!c.obligatorio});peOpciones('campos',${i})`,c.obligatorio):'')+
+    (c&&c.tipo==='opciones'?`<label class="pe-lb">Opciones, una por renglón<textarea class="pli" rows="4" onchange="peOpcLista(${i},this.value)">${escapeHtml((c.opciones||[]).join('\n'))}</textarea></label>`:'')+
+    (c&&c.tipo==='firma'?`<div class="pe-lb">¿Dónde va en el PDF?</div>`+[['final','Al final de los datos'],['pie_izq','Abajo a la izquierda'],['pie_centro','Abajo en el centro'],['pie_der','Abajo a la derecha']].map(([k,n])=>peFila((c.pos||'final')===k?'✓':'',n,'',`peCambiar(e=>{e.campos[${i}].pos='${k}'});peOpciones('campos',${i})`,(c.pos||'final')===k)).join(''):'')+
+    `<button class="btn pe-borrar" onclick="peBorrar('${l}',${i})">Borrar</button>`);
+}
+function peOpcLista(i,v){const o=[...new Set(v.split('\n').map(x=>x.trim()).filter(Boolean))];if(o.length) peCambiar(e=>{e.campos[i].opciones=o;});}
+function peMover(l,i,d){peCambiar(()=>{const a=peLista(l);[a[i],a[i+d]]=[a[i+d],a[i]];});peOpciones(l,i+d);}
+function peBorrar(l,i){
+  peMasCerrar();peCambiar(e=>{peLista(l).splice(i,1);if(l!=='campos'&&!e[l].items.length) e[l].nombre='';});
+  showToast('Borrado. Si fue sin querer, tocá Deshacer');
+}
+// Lo que está en la hoja, sin renglones vacíos (para guardar y para ver el PDF)
+function plEdLimpia(){
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#plEditDlg')) document.activeElement.blur(); // toma lo que se está escribiendo
+  const e=peClon(_plEd);
+  e.titulo=e.titulo||'Mi planilla';
+  ['secA','secB'].forEach(l=>{e[l].items=e[l].items.map(x=>String(x).trim()).filter(Boolean).slice(0,14);e[l].nombre=e[l].items.length?(e[l].nombre||'Para tildar'):'';});
+  e.campos=e.campos.filter(c=>c.etiqueta).slice(0,12);
+  return e;
 }
 function plEdGuardar(){
-  const e=_plEd;
-  e.titulo=document.getElementById('plEdTitulo').value.trim()||PLANTILLA_BASE.titulo;
-  e.foto=document.getElementById('plEdFoto').value;
-  e.secA.nombre=document.getElementById('plEdNomA').value.trim()||PLANTILLA_BASE.secA.nombre;
-  e.secB.nombre=document.getElementById('plEdNomB').value.trim()||PLANTILLA_BASE.secB.nombre;
-  e.secA.items=e.secA.items.map(x=>String(x).trim()).filter(Boolean).slice(0,14);
-  e.secB.items=e.secB.items.map(x=>String(x).trim()).filter(Boolean).slice(0,14);
-  e.campos=(e.campos||[]).map(c=>({...c,etiqueta:String(c.etiqueta||'').trim()})).filter(c=>c.etiqueta).slice(0,12);
-  if(!e.secA.items.length){showToast('La primera sección necesita al menos un ítem',true);return;}
+  const e=plEdLimpia();
+  if(!e.secA.items.length&&!e.secB.items.length&&!e.campos.length){showToast('Agregá al menos una casilla o un dato',true);return;}
   lsSet(SK_PLTPL,e);aplicarPlantilla();renderPlanillas();
   document.getElementById('plEditDlg').classList.remove('show');
-  showToast('Planilla general guardada ✓');
-  if(modoPlanilla()!=='general'){
-    mostrarDlgEnvio('Guardada. Pero ahora estás usando otra planilla, y los campos nuevos (incluida la firma) solo aparecen en la planilla general.\n\n¿La usamos desde ahora?',[
-      {txt:'Sí, usar la planilla general',cls:'ba',fn:()=>setPlModo('general')},
-      {txt:'No, seguir con la actual',cls:'bd'}
-    ]);
-  }
+  if(modoPlanilla()==='general'){showToast('Planilla guardada ✓ Ya la podés usar');return;}
+  mostrarDlgEnvio('Planilla guardada ✓\n\nAhora estás usando otra: «'+nombrePlanillaActiva()+'». ¿Con cuál seguimos?',[
+    {txt:'Usar la que acabo de editar',cls:'ba',fn:()=>setPlModo('general')},
+    {txt:'Seguir con la de ahora',cls:'bd'}
+  ]);
 }
-function plEdRestablecer(){
-  confirm2('¿Volver a la planilla general original de la app?',function(){_plEd=JSON.parse(JSON.stringify(PLANTILLA_BASE));pintarEditorPlantilla();});
+function plEdCerrar(){
+  if(document.activeElement) document.activeElement.blur();
+  const salir=()=>document.getElementById('plEditDlg').classList.remove('show');
+  if(JSON.stringify(_plEd)===_plEdIni) salir();else confirm2('¿Salir sin guardar los cambios?',salir);
 }
-function plEdCerrar(){document.getElementById('plEditDlg').classList.remove('show');}
 
 // Recorta el espacio en blanco de la firma y la dibuja a 2,25 veces el tamaño que tenía al principio (+50 % sobre el último ajuste) en la misma caja
 async function firmaRecortada(doc,dataUrl,cajaW,cajaH,ajustar){
@@ -146,7 +243,7 @@ async function generarPlanillaGeneralPDF(punto,visita){
   const f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
   const pl=visita.planilla||{},t=plantilla();
   // WinAnsi (Helvetica) no tiene todos los caracteres: se limpian los que no entran
-  const L=s=>String(s==null?'':s).replace(/[^\x20-\x7EÀ-ÿ]/g,'');
+  const L=s=>String(s==null?'':s).replace(/[^\x20-\x7E\xA1-\xFF]/g,'');
   const azul=rgb(.05,.16,.47),gris=rgb(.35,.4,.5),negro=rgb(0,0,0);
   let y=800;
   const hace=h=>{if(y-h<50){page=doc.addPage([595,842]);y=800;}}; // si no entra, sigue en otra hoja
@@ -169,7 +266,7 @@ async function generarPlanillaGeneralPDF(punto,visita){
     });
     y-=8;
   };
-  seccion(pl.titA||t.secA.nombre,pl.itemsC||t.secA.items,pl.chC);
+  if((pl.itemsC||t.secA.items).length) seccion(pl.titA||t.secA.nombre,pl.itemsC||t.secA.items,pl.chC);
   if((pl.itemsV||t.secB.items).length) seccion(pl.titB||t.secB.nombre,pl.itemsV||t.secB.items,pl.chV);
   // campos adicionales (texto, número, fecha, sí/no, opciones, firma)
   const defs=pl.extraDef||[];
@@ -270,15 +367,11 @@ async function plEdVista(){
   const dlg=document.getElementById('plVistaDlg'),box=document.getElementById('plVistaBox');
   box.innerHTML='<div class="pv-carga">Armando la vista previa…</div>';dlg.classList.add('show');
   try{
-    const e=JSON.parse(JSON.stringify(_plEd));
-    e.titulo=document.getElementById('plEdTitulo').value.trim()||PLANTILLA_BASE.titulo;
-    e.foto=document.getElementById('plEdFoto').value;
-    e.secA.nombre=document.getElementById('plEdNomA').value.trim()||PLANTILLA_BASE.secA.nombre;
-    e.secB.nombre=document.getElementById('plEdNomB').value.trim()||PLANTILLA_BASE.secB.nombre;
+    const e=plEdLimpia();
     const extra={};
     (e.campos||[]).forEach(c=>{extra[c.id]=c.tipo==='numero'?'1250':c.tipo==='fecha'?hoy():c.tipo==='si_no'?'Sí':c.tipo==='opciones'?((c.opciones||[])[0]||''):c.tipo==='firma'?'':'Ejemplo';});
     const punto={id:'ej',nombre:'Kiosco de ejemplo',dir:'Calle Ejemplo 123',localidad:'Rosario',tipo:'Kiosco'};
-    const visita={done:true,planilla:{fecha:hoy(),hora:ahora(),chC:e.secA.items.map((_,i)=>i===2),chV:e.secB.items.map((_,i)=>i===0),obs:'Así se ve una observación escrita en la visita.',extra}};
+    const visita={done:true,planilla:{fecha:hoy(),hora:ahora(),chC:e.secA.items.map((_,i)=>i===2),chV:e.secB.items.map((_,i)=>i===0),obs:'Así se ve una observación escrita en la visita.',extra,extraDef:e.campos}};
     _plVista=e;
     let b64;try{b64=await generarPlanillaGeneralPDF(punto,visita);}finally{_plVista=null;}
     await cargarPdfJs();
@@ -384,6 +477,7 @@ async function sincronizarPlanGoogle(accessToken){
   if(j.token) lsSet(SK_SES_APP,j.token);
   if(j.cuenta) guardarCuentaPlan(j.cuenta);
   proSync();
+  if(j.token) actualizarMiPlanilla().catch(e=>console.warn('mi planilla:',e));
   if(j.prueba) setTimeout(()=>showToast('Tenés '+((j.cuenta&&j.cuenta.dias_restantes)||30)+' días de Pro gratis para probar todo'),1500);
   return j;
 }

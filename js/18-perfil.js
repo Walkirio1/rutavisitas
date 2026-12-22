@@ -83,7 +83,7 @@ function perfilEliminarCuenta(){
     try{
       const d=typeof dupla==='function'&&dupla();
       if(d){await eqApi('POST','/api/dupla/salir',{},{api:d.api,token:d.token}).catch(()=>{});lsDel(SK_DUPLA);lsDel(SK_DPVISTO);}
-      await eliminarCuentaServidor();
+      await eliminarCuentaServidor();await olvidarMiPlanilla();
       disconnectDrive();[SK_MODO,SK_SES_APP,SK_PLAN_INFO,SK_PERFIL].forEach(lsDel);
       alert('Tu cuenta de LogiMap quedó eliminada.');
       location.reload();
@@ -93,7 +93,7 @@ function perfilEliminarCuenta(){
 function perfilSalir(){
   closePerfil();
   confirm2('¿Cerrar sesión? Tus datos de hoy siguen en este celular. Para volver a usar Drive tenés que entrar con Google otra vez.',function(){
-    disconnectDrive();lsDel(SK_MODO);lsDel('logimap:ses');lsDel('logimap:plan');
+    void olvidarMiPlanilla();disconnectDrive();lsDel(SK_MODO);lsDel('logimap:ses');lsDel('logimap:plan');
     document.documentElement.classList.remove('logged');
     lsDel(SK_PERFIL);renderPerfilBtn();
     actualizarGate();

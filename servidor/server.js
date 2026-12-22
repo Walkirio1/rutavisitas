@@ -27,6 +27,7 @@ db.exec('CREATE TABLE IF NOT EXISTS usos(id TEXT PRIMARY KEY,primero INTEGER,ult
 // Prueba de Pro: cada correo nuevo la recibe una sola vez. Queda solo una huella del correo, así borrar la cuenta no la renueva.
 db.exec('CREATE TABLE IF NOT EXISTS pruebas(huella TEXT PRIMARY KEY,ts INTEGER)');
 const DIAS_PRUEBA=process.env.DIAS_PRUEBA===undefined?30:Math.max(0,Number(process.env.DIAS_PRUEBA)||0);
+const archivoPlanilla=id=>path.join(path.dirname(DB),'planillas',Number(id)+'.pdf');
 const huellaCorreo=email=>crypto.createHash('sha256').update('logimap-prueba:'+email).digest('hex');
 const hoy=()=>new Date(Date.now()-3*3600*1000).toISOString().slice(0,10); // fecha de Argentina (UTC-3)
 const tok=()=>crypto.randomBytes(24).toString('hex');
@@ -147,8 +148,10 @@ const rutas={
   'POST /api/auth/vincular':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];const eq=ult('SELECT * FROM equipos WHERE admin_token=?',txt(b.adminToken,80).trim());if(!eq)return [404,{error:'Equipo no encontrado'}];run('UPDATE cuentas SET equipo_id=?,plan=? WHERE id=?',eq.id,eq.plan||'equipos',c.id);return [200,{ok:true,equipo:{id:eq.id,nombre:eq.nombre,codigo:eq.codigo,adminToken:eq.admin_token}}];},
   'POST /api/auth/logout':async(req)=>{const t=bearer(req);if(t)run('DELETE FROM sesiones WHERE token=?',t);return [200,{ok:true}];},
   // Eliminar la cuenta a pedido de su dueño. Si maneja un equipo se resuelve por soporte: hay datos de otras personas.
+  // Planilla propia de una cuenta: el PDF se carga a mano en datos/planillas/<id de cuenta>.pdf y solo lo recibe su dueño.
+  'GET /api/mi-planilla':async(req)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];let pdf=null;try{pdf=fs.readFileSync(archivoPlanilla(c.id)).toString('base64');}catch(e){if(e.code!=='ENOENT')throw e;}return [200,{email:c.email,pdf}];},
   'POST /api/auth/eliminar':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];if(b.confirmar!==true)return [400,{error:'Falta confirmar'}];if(c.equipo_id)return [409,{error:'Tu cuenta maneja un equipo. Escribinos a logimap.soporte@gmail.com y la eliminamos.'}];
-    db.exec('BEGIN');try{run('DELETE FROM sesiones WHERE cuenta_id=?',c.id);run('DELETE FROM recuperaciones WHERE cuenta_id=?',c.id);run('DELETE FROM cuentas WHERE id=?',c.id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+    db.exec('BEGIN');try{run('DELETE FROM sesiones WHERE cuenta_id=?',c.id);run('DELETE FROM recuperaciones WHERE cuenta_id=?',c.id);run('DELETE FROM cuentas WHERE id=?',c.id);db.exec('COMMIT');fs.rmSync(archivoPlanilla(c.id),{force:true});}catch(e){db.exec('ROLLBACK');throw e;}
     return [200,{ok:true}];},
   'POST /api/auth/cambiar-clave':async(req,b)=>{const c=cuentaDe(req);if(!c)return [401,{error:'Sesión inválida'}];const actual=String(b.actual||''),nueva=String(b.nueva||'');if(nueva.length<8)return [400,{error:'La contraseña debe tener al menos 8 caracteres'}];if(!checkPass(actual,c.pass_hash))return [401,{error:'Contraseña actual incorrecta'}];run('UPDATE cuentas SET pass_hash=? WHERE id=?',hashPass(nueva),c.id);return [200,{ok:true}];},
   'GET /api/plan':async(req)=>{const c=cuentaDe(req),a=admin(req),m=miembro(req);if(!c&&!a&&!m)return [401,{error:'Sin permiso'}];const plan=planPedido(req),planHasta=c?c.plan_hasta:null;return [200,{plan,plan_hasta:planHasta||null,dias_restantes:diasRestantes(planHasta),vencido:Boolean(c&&c.plan!=='gratis'&&c.plan_hasta&&c.plan_hasta<Date.now()),limites:limitesPlan(plan)}];},

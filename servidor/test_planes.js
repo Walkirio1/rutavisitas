@@ -25,12 +25,19 @@ const s2=new DatabaseSync(db);s2.prepare("INSERT INTO equipos(id,nombre,codigo,a
 assert.equal((await call('/api/optimizar',{},'tokviejo')).status,403);assert.equal((await call('/api/unirse',{codigo:'VIEJO1',nombre:'Z'})).status,403);
 const resp=fs.readdirSync(path.join(temp,'respaldos')).filter(x=>x.endsWith('.db'));assert.equal(resp.length,1);
 const s3=new DatabaseSync(path.join(temp,'respaldos',resp[0]),{readOnly:true});assert.equal(s3.prepare('PRAGMA integrity_check').get().integrity_check,'ok');s3.close();
+// planilla propia: cada cuenta recibe solo la suya, y sin sesión no se ve
+const mia=async t=>{const r=await fetch(base+'/api/mi-planilla',{headers:t?{authorization:'Bearer '+t}:{}});return {status:r.status,data:await r.json()};};
+const s5=new DatabaseSync(db),idDe=e=>s5.prepare('SELECT id FROM cuentas WHERE email=?').get(e).id;
+fs.mkdirSync(path.join(temp,'planillas'));fs.writeFileSync(path.join(temp,'planillas',idDe(email)+'.pdf'),'pdf-pro');
+current={email,name:'Pro',email_verified:true};const tp=(await call('/api/auth/google',{accessToken:'good'})).data.token;
+assert.equal(Buffer.from((await mia(tp)).data.pdf,'base64').toString(),'pdf-pro');assert.equal((await mia()).status,401);
 // eliminar cuenta: pide sesión y confirmación, borra solo la propia y deja la sesión inválida
 assert.equal((await call('/api/auth/eliminar',{confirmar:true})).status,401);
 current={email:'borrar@example.com',name:'Borrar',email_verified:true};const bo=(await call('/api/auth/google',{accessToken:'good'})).data.token;
+assert.equal((await mia(bo)).data.pdf,null);const fb=path.join(temp,'planillas',idDe('borrar@example.com')+'.pdf');s5.close();fs.writeFileSync(fb,'x');
 assert.equal((await call('/api/auth/eliminar',{},bo)).status,400);assert.equal((await call('/api/auth/eliminar',{confirmar:true},bo)).status,200);
 assert.equal((await call('/api/auth/eliminar',{confirmar:true},bo)).status,401);
-const s4=new DatabaseSync(db);assert.equal(s4.prepare("SELECT count(*) n FROM cuentas WHERE email='borrar@example.com'").get().n,0);assert.equal(s4.prepare('SELECT count(*) n FROM cuentas WHERE email=?').get(email).n,1);s4.close();
+assert(!fs.existsSync(fb));const s4=new DatabaseSync(db);assert.equal(s4.prepare("SELECT count(*) n FROM cuentas WHERE email='borrar@example.com'").get().n,0);assert.equal(s4.prepare('SELECT count(*) n FROM cuentas WHERE email=?').get(email).n,1);s4.close();
 // borrar la cuenta y volver a entrar no regala otra prueba
 const vuelve=await call('/api/auth/google',{accessToken:'good'});assert.equal(vuelve.data.cuenta.email,'borrar@example.com');assert.equal(vuelve.data.cuenta.plan,'gratis');assert.equal(vuelve.data.prueba,false);
 const al=await fetch(base+'/.well-known/assetlinks.json');assert.equal(al.status,200);assert(Array.isArray(await al.json()));

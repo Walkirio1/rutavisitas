@@ -305,7 +305,7 @@ function guardarDisenador(){
   if(campos.length) pl.campos=campos; else delete pl.campos;
   delete pl.firma; // la firma ahora es un campo más (si hacía falta)
   lsSet(SK.planillas,planillas);cerrarDisenador();aplicarPlantilla();renderPlanillas();
-  showToast(campos.length?'Campos guardados ✓ Ya podés usar la planilla':'Planilla sin campos: se usa como la oficial');
+  showToast(campos.length?'Campos guardados ✓ Ya podés usar la planilla':(tieneMiPlanilla()?'Planilla sin campos: se usa como la de mi empresa':'Marcá al menos un campo para poder usarla'));
 }
 
 // ── Cálculo de sumas (en el formulario y en el PDF)

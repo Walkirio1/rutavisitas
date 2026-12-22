@@ -1,6 +1,8 @@
 // Planillas guardadas y ventana de la planilla de visita
 // ── PLANILLAS GUARDADAS
 function setPlDef(id){
+  const elegida=id&&planillas.find(x=>x.id===id);
+  if(elegida&&!elegida.campos&&!elegida.oficialEquipo&&tieneMiPlanilla()===false){detectarYRevisar(id);return;} // sin campos no se sabe qué completar: primero se buscan
   plDefId=id||null;
   if(plDefId)lsSet(SK.plDef,plDefId);else lsDel(SK.plDef);
   aplicarPlantilla();renderPlanillas();showToast('Planilla predeterminada actualizada ✓');
@@ -25,8 +27,8 @@ function renderPlanillas(){
     </div>`;
   const hayDef=plDefId&&planillas.some(x=>x.id===plDefId),modo=modoPlanilla();
   plList.innerHTML=
-    fila('Planilla general','De la app · sin marca de empresa · editable',modo==='general','setPlModo(\'general\')','<button class="sm smh" onclick="editarPlantilla()">Editar</button>')+
-    fila('Planilla estándar LogiMap','Incluida en la app',modo==='sube',"setPlModo('sube')",'')+
+    fila(plantilla().titulo||'Planilla general','La podés cambiar a tu gusto',modo==='general','setPlModo(\'general\')','<button class="sm smh" onclick="editarPlantilla()">Editar</button>')+
+    (tieneMiPlanilla()||modo==='sube'?fila('Planilla de mi empresa','Solo en tu cuenta',modo==='sube',"setPlModo('sube')",''):'')+
     planillas.map(pl=>fila(pl.nombre,'Guardada el '+pl.fecha+(pl.campos?' · '+pl.campos.length+' campos':(pl.firma?' · con firma':'')),hayDef&&plDefId===pl.id,`setPlDef('${pl.id}')`,'',`<button class="sm sma" onclick="detectarYRevisar('${pl.id}')">Detectar</button><button class="sm smh" onclick="abrirDisenador('${pl.id}')">Campos</button><button class="sm smh" onclick="abrirPosFirma('${pl.id}')">Firma</button>${planillas.some(o=>o.id!==pl.id&&o.campos&&o.campos.length)?`<button class="sm smh" onclick="cpAbrir('${pl.id}')">Copiar</button>`:''}<button class="sm smr" onclick="borrarPlanilla('${pl.id}')">🗑️</button>`)).join('');
 }
 
@@ -102,12 +104,13 @@ function openPl(id){
   const gen=modoPlanilla()==='general',esPdf=modoPlanilla()==='pdf',plPdf=esPdf?planillas.find(x=>x.id===plDefId):null;
   document.getElementById('plHizq').textContent=gen?plantilla().titulo:(esPdf&&plPdf?plPdf.nombre.replace(/\.pdf$/i,'').slice(0,22):'LogiMap');
   document.getElementById('plHizq').style.fontSize=(gen||esPdf)?'18px':'';
-  document.getElementById('plHder').innerHTML=(gen||esPdf)?'Visita':'Planilla estándar';
+  document.getElementById('plHder').innerHTML=(gen||esPdf)?'Visita':'Mi empresa';
   document.getElementById('plLbId').textContent=(gen||esPdf)?'ID':'ID PS';
   document.getElementById('plBoxId').style.display=gen?'none':''; // la planilla general no muestra el ID
   document.getElementById('plFotoSec').style.display=fotoModo()==='no'?'none':'';
   const conC=!!pdfConCampos(); // planilla PDF con campos propios: no se muestran las irregularidades de la oficial
   document.getElementById('plTitA').textContent=TIT_A;
+  document.getElementById('plTitA').style.display=CN.length?'':'none';
   document.getElementById('plTitB').textContent=TIT_B;
   document.getElementById('plTitB').style.display=VN.length?'':'none';
   document.getElementById('plCarga').innerHTML=CN.map((n,i)=>
@@ -178,13 +181,13 @@ function quitarFoto(){
   document.getElementById('fotoQuit').style.display='none';
 }
 
-// PDF activo: la planilla elegida como predeterminada en Configuración, o la oficial incluida
+// PDF activo: la planilla elegida como predeterminada en Configuración, o la de la empresa (si la cuenta la tiene)
 async function pdfParaVisita(){
   if(modoPlanilla()==='general') return {b64:'GENERAL',nombre:'Planilla_General.pdf'};
   const plDef = plDefId && planillas.find(x=>x.id===plDefId);
   if(plDef) return {b64:plDef.b64,nombre:(plDef.nombre||'planilla')+'.pdf'};
-  try{ return {b64:await planillaPredeterminadaB64(),nombre:'Planilla_Verificaciones.pdf'}; }
-  catch(e){console.error('planilla predeterminada:',e);return {b64:null,nombre:'Planilla_Verificaciones.pdf'};}
+  try{ return {b64:await miPlanillaB64(),nombre:'Planilla_Verificaciones.pdf'}; }
+  catch(e){console.error('planilla de la empresa:',e);return {b64:null,nombre:'Planilla_Verificaciones.pdf'};}
 }
 
 // Deja el punto como si nunca se hubiera visitado (vuelve a "pendiente", sin color en el mapa)

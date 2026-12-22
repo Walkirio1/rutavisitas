@@ -51,7 +51,6 @@ privacidad.html / terminos.html   páginas legales
 sw.js                   Service worker (funciona sin señal, guarda el mapa)
 manifest.webmanifest    Datos de la app instalable
 icons/                  Íconos, fondos e imágenes de la barra
-planilla-predeterminada.pdf   Planilla oficial
 ```
 
 ## Reglas para editar

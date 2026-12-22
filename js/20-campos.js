@@ -1,7 +1,4 @@
 // Campos adicionales de la planilla general: texto, número, fecha, sí/no, opciones y firma en pantalla
-const TIPOS_CAMPO={texto:'Texto',numero:'Número',fecha:'Fecha',si_no:'Sí / No',opciones:'Opciones (elegir una)',firma:'Firma en pantalla'};
-// dónde se dibuja la firma en el PDF
-const POS_FIRMA={final:'Posición: pegada al final de la planilla',pie_izq:'Posición: abajo a la izquierda',pie_centro:'Posición: abajo, centrada',pie_der:'Posición: abajo a la derecha'};
 let plExtra={}; // valores de la visita que se está completando: {idCampo: valor}
 
 function camposActivos(){
@@ -157,24 +154,3 @@ function firmaGuardar(){
   firmaCerrar();plCambio();
 }
 function firmaCerrar(){document.getElementById('firmaDlg').classList.remove('show');}
-
-// ── Editor de campos (dentro del editor de la planilla general)
-function pintarEditorCampos(){
-  const l=document.getElementById('plEdCampos');if(!l) return;
-  l.innerHTML=(_plEd.campos||[]).map((c,i)=>`
-    <div class="plcamp-ed">
-      <div class="pled-row"><input type="text" value="${escapeHtml(c.etiqueta)}" placeholder="Nombre del campo" onchange="_plEd.campos[${i}].etiqueta=this.value"><button onclick="plEdQuitarCampo(${i})" aria-label="Quitar">✕</button></div>
-      <div class="plcamp-sub"><span>${escapeHtml(TIPOS_CAMPO[c.tipo]||c.tipo)}</span><label><input type="checkbox" ${c.obligatorio?'checked':''} onchange="_plEd.campos[${i}].obligatorio=this.checked"> Obligatorio</label></div>
-      ${c.tipo==='firma'?`<select class="pli" onchange="_plEd.campos[${i}].pos=this.value">${Object.entries(POS_FIRMA).map(([k,n])=>`<option value="${k}"${(c.pos||'final')===k?' selected':''}>${n}</option>`).join('')}</select>`:''}
-      ${c.tipo==='opciones'?`<input class="pli" type="text" value="${escapeHtml((c.opciones||[]).join(', '))}" placeholder="Opciones separadas por coma" onchange="_plEd.campos[${i}].opciones=this.value.split(',').map(s=>s.trim()).filter(Boolean)">`:''}
-    </div>`).join('');
-}
-function plEdAgregarCampo(){
-  const tipo=document.getElementById('plEdCampoTipo').value,inp=document.getElementById('plEdCampoNom'),nom=inp.value.trim();
-  if(!nom){showToast('Escribí el nombre del campo',true);return;}
-  _plEd.campos=_plEd.campos||[];
-  if(_plEd.campos.length>=12){showToast('Máximo 12 campos adicionales',true);return;}
-  _plEd.campos.push({id:idCampoNuevo(),tipo,etiqueta:nom,obligatorio:false,opciones:tipo==='opciones'?['Opción 1','Opción 2']:undefined});
-  inp.value='';pintarEditorCampos();
-}
-function plEdQuitarCampo(i){_plEd.campos.splice(i,1);pintarEditorCampos();}

@@ -93,17 +93,40 @@ async function driveUploadFile(nombre, mime, content, parentId){
   return await resp.json();
 }
 
-// Planilla oficial por defecto: se usa si en la visita no se eligió otra
-let _plDefB64=null;
-async function planillaPredeterminadaB64(){
-  if(_plDefB64) return _plDefB64;
-  const r=await fetch('planilla-predeterminada.pdf');
-  if(!r.ok) throw new Error('No se pudo cargar la planilla predeterminada');
-  const bytes=new Uint8Array(await r.arrayBuffer());
-  let bin='';
-  for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-  return _plDefB64=btoa(bin);
+// Planilla de la empresa: un PDF cargado en el servidor para algunas cuentas. Solo lo recibe su dueño y queda en el celular para usarlo sin señal.
+const DK_MIPLANILLA='sube:miplanilla', SK_MIPLANILLA='logimap:miplanilla'; // PDF en IndexedDB · {email,hay} en localStorage
+let _miPlanilla=null,_miPlanillaPide=null;
+const mismoMail=(a,b)=>!!a&&!!b&&String(a).toLowerCase()===String(b).toLowerCase();
+// true: la cuenta la tiene · false: no la tiene · null: todavía no se pudo preguntar
+function tieneMiPlanilla(){
+  const m=lsGet(SK_MIPLANILLA);
+  if(m&&mismoMail(m.email,emailPlan())) return !!m.hay;
+  return lsGet(SK_MODO)==='google'?null:false;
 }
+function actualizarMiPlanilla(){
+  return _miPlanillaPide||(_miPlanillaPide=pedirMiPlanilla().finally(()=>{_miPlanillaPide=null;}));
+}
+async function pedirMiPlanilla(){
+  const pedir=async()=>{const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),15000);
+    try{const r=await fetch(baseServidorPlan()+'/api/mi-planilla',{headers:{Authorization:'Bearer '+lsGet(SK_SES_APP)},signal:ab.signal});return {status:r.status,j:r.ok?await r.json():null};}finally{clearTimeout(tm);}};
+  if(!lsGet(SK_SES_APP)) throw new Error('No hay sesión del servidor');
+  const r=await pedir();
+  if(!r.j) throw new Error('mi-planilla '+r.status);
+  const antes=tieneMiPlanilla(),hay=!!r.j.pdf;
+  if(hay){_miPlanilla={email:r.j.email,b64:r.j.pdf};await datoPut(DK_MIPLANILLA,_miPlanilla);}
+  else{_miPlanilla=null;await datoDel(DK_MIPLANILLA);}
+  lsSet(SK_MIPLANILLA,{email:r.j.email,hay});
+  if(antes!==hay){aplicarPlantilla();renderPlanillas();}
+}
+async function miPlanillaB64(){
+  const leer=async()=>{const c=_miPlanilla||await datoGet(DK_MIPLANILLA);if(c&&c.b64&&mismoMail(c.email,emailPlan())){_miPlanilla=c;return c.b64;}return null;};
+  const b=await leer();if(b) return b;
+  if(!lsGet(SK_SES_APP)&&drv.accessToken) await sincronizarPlanGoogle(drv.accessToken);
+  await actualizarMiPlanilla();
+  const b2=await leer();if(!b2) throw new Error('Esta cuenta no tiene planilla de empresa');
+  return b2;
+}
+function olvidarMiPlanilla(){_miPlanilla=null;lsDel(SK_MIPLANILLA);return datoDel(DK_MIPLANILLA);}
 
 // Sanea nombres para Drive
 function safeName(s){

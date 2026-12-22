@@ -17,7 +17,7 @@ async function cargarPdfJs(){
 function preguntarComoUsar(id){
   mostrarDlgEnvio('Planilla guardada ✓\n\nLa app busca sola las casillas, los datos y los totales de tu planilla, y vos solo revisás la lista.',[
     {txt:'Detectar los campos automáticamente',cls:'ba',fn:()=>detectarYRevisar(id)},
-    {txt:'Es igual a la oficial SUBE (solo firma, si lleva)',cls:'bd',fn:()=>preguntarFirmaPlanilla(id)},
+    ...(tieneMiPlanilla()?[{txt:'Es igual a la de mi empresa (solo firma, si lleva)',cls:'bd',fn:()=>preguntarFirmaPlanilla(id)}]:[]),
     {txt:'Más tarde',cls:'bd'}
   ]);
 }

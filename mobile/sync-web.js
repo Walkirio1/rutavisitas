@@ -7,7 +7,6 @@ const www = path.join(__dirname, 'www');
 const FILES = [
   'index.html',
   'manifest.webmanifest',
-  'planilla-predeterminada.pdf',
   'privacidad.html',
   'terminos.html',
 ];
