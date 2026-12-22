@@ -55,30 +55,35 @@ function renderV(){
 
   // Empty state del filtro
   if(!filtradas.length){
-    vlist.innerHTML = `<div class="empty" style="padding:24px 14px"><span class="ei">${filtroV==='hechas'?'✅':'⏳'}</span><p>No hay visitas ${filtroV==='hechas'?'completadas':'pendientes'} todavía.</p></div>`;
+    vlist.innerHTML = `<div class="empty" style="padding:24px 14px"><span class="ei">${IC(filtroV==='hechas'?'check-circle':'hourglass')}</span><p>No hay visitas ${filtroV==='hechas'?'completadas':'pendientes'} todavía.</p></div>`;
     return;
   }
 
+  // En "En ruta" van primero las que faltan; las terminadas quedan abajo. El número sigue siendo el del recorrido.
+  const terminada=x=>!!(visits[x.p.id]&&visits[x.p.id].done);
+  const faltan=filtradas.filter(x=>!terminada(x)),listas=filtradas.filter(terminada);
+  const corte=faltan.length&&listas.length?listas[0]:null;
+  filtradas=[...faltan,...listas];
   vlist.innerHTML=filtradas.map(({p,i})=>{
     const v=visits[p.id]||{};const pl=v.planilla;
     const irregs=irregsDe(pl);
-    return `<div class="vi${v.done?' dn':''}${(!p.lat&&!v.done)?' geo-err':''}">
+    return `${corte&&corte.p.id===p.id?'<div class="v-corte">Terminadas · '+listas.length+'</div>':''}<div class="vi${v.done?' dn':''}${(!p.lat&&!v.done)?' geo-err':''}">
       <div class="vh">
         <div class="vnum ${v.done?'vd':'vp'}">${i}</div>
         <div class="vb">
           <div class="va">${escapeHtml(p.nombre)}${!p.lat?' <span class="geo-tag err" style="vertical-align:middle"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin mapa</span>':''}</div>
           <div class="vid2">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
           ${p.obs?`<div class="obs-corta" style="font-size:10px;color:var(--text-mute)">${escapeHtml(p.obs)}</div>`:''}
-          ${pl&&!v.noVisitado?`<div style="font-size:11px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
+          ${pl&&!v.noVisitado?`<div style="font-size:11px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length||'Sin'} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
           ${pl&&pl.obs?`<div class="obs-corta" style="font-size:10px;color:var(--text-mute);margin-top:2px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
         </div>
         ${v.done
           ?`<button class="vst ${estadoVisita(p.id)==='ok'?'vsd':(estadoVisita(p.id)==='no'?'vsn':'vsr')} vbtn" data-id="${escapeHtml(p.id)}" onclick="openPl(this.dataset.id)" aria-label="Abrir la planilla para modificarla">${estadoVisita(p.id)==='ok'?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Hecha ›':(estadoVisita(p.id)==='cerrado'?'✕ Cerrado ›':'✕ No visitada ›')}</button>`
           :`<span class="vst vsp">Pendiente</span>`}
       </div>
-      ${!v.done?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      ${!v.done?`<div class="v-bts">
         <button class="sm smb" data-id="${escapeHtml(p.id)}" onclick="openPl(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg> Planilla</button>
-        <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="markDone(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Marcar hecha</button>
+        <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="markDone(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Hecha</button>
         <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="marcarNoVisitado(this.dataset.id)">${IC("ban")} No se visitó</button>
       </div>`:`<div style="font-size:11px;color:${v.noVisitado?'var(--text-mute)':'#10b981'};margin-top:6px">${v.noVisitado?'No se visitó':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Completada · '+(pl?escapeHtml(pl.fecha)+' '+escapeHtml(pl.hora):'')}${v.envio&&v.envio.estado==='pendiente'?' · <span style="color:#f59e0b">☁️ Sin enviar'+(v.envio.local?' (copia en el celular)':'')+'</span>':''}</div>`}
     </div>`;

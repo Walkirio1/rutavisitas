@@ -215,24 +215,24 @@ function renderProxBar(){
   const faltan=typeof faltanVisitar==='function'?faltanVisitar():[];
   if(!proxOn()||!faltan.length){bar.style.display='none';return;}
   bar.style.display='flex';
-  let bg='var(--bg-2)',bd='var(--line-2)',col='var(--text)',tx='';
+  let bg='var(--bg-2)',bd='var(--line-2)',col='var(--text)',tx='',ac='';
   if(_proxEstado==='denegado'){
     bg='rgba(245,158,11,.14)';bd='rgba(245,158,11,.5)';col='#b45309';
-    tx='📡 Radar sin permiso GPS · Tocá acá para activar';
+    tx='Activá el GPS para saber qué punto tenés cerca';
   }else if(_proxEstado==='esperando'){
     bg='rgba(59,130,246,.12)';bd='rgba(59,130,246,.45)';col='#1d4ed8';
-    tx='📡 Radar listo · Tocá acá para activar el GPS';
+    tx='Tocá acá para activar el GPS';
   }else if(_proxEstado==='activo'&&_proxCercano){
     const {p,d}=_proxCercano;
     const acc=typeof dpEsNavegante==='function'&&dpEsNavegante()?'tocá para avisar':'tocá para abrir';
-    tx='📡 Próximo: '+(p.nombre||p.dir)+' · a '+fmtDist(d)+' · '+acc;
+    tx='Cerca: '+(p.nombre||p.dir)+' · '+fmtDist(d);ac=acc.replace('tocá para ','');
     if(d<=PROX_M){bg='rgba(16,185,129,.15)';bd='rgba(16,185,129,.55)';col='#047857';}
     else if(d<=350){bg='rgba(59,130,246,.12)';bd='rgba(59,130,246,.45)';col='#1d4ed8';}
   }else{
-    tx='📡 Radar buscando GPS… (tocá para activar)';
+    tx='Buscando tu ubicación…';
   }
   bar.style.background=bg;bar.style.borderColor=bd;bar.style.color=col;
-  bar.textContent=tx;
+  bar.innerHTML=IC('nav','flex:none')+'<span class="pb-t">'+escapeHtml(tx)+'</span>'+(ac?'<span class="pb-a">'+escapeHtml(ac[0].toUpperCase()+ac.slice(1))+' ›</span>':'');
 }
 
 function proxDetener(){

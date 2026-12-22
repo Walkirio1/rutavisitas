@@ -104,6 +104,7 @@ function initMapa(){
   setTimeout(()=>mapa.invalidateSize(),200);
 }
 // Si el mapa quedó en blanco (sin tamaño o sin cuadros dibujados), lo redibuja: evita tener que cerrar y abrir la app
+function mapaMas(si){document.getElementById('mapaMas').classList.toggle('show',si);}
 function repararMapa(intento){
   if(!mapa) return;
   const el=document.getElementById('mapa');
@@ -136,9 +137,15 @@ function renderMapa(noFit){
   const nSin=conGeo.length-nVisit-nCerr-nRuta;
   const pt=(c)=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:4px;vertical-align:-1px"></span>`;
   const ley=document.getElementById('mapaLeyenda');
-  if(ley) ley.innerHTML=`<span>${pt('#94a3b8')}Sin elegir ${nSin}</span><span>${pt('#3b82f6')}Voy ${nRuta}</span><span>${pt('#10b981')}Visitado ${nVisit}</span><span>${pt('#ef4444')}Cerrado / no visitado ${nCerr}</span>
-    <button class="sm ${modoInicio||inicioId?'sma':'smh'}" style="margin-left:auto" onclick="toggleModoInicio()">${IC("flag")} ${modoInicio?'Tocá el punto…':(inicioId&&puntos.find(x=>x.id===inicioId)?'Arranco: '+escapeHtml((puntos.find(x=>x.id===inicioId).nombre||'').slice(0,18)):'Dónde arranco')}</button>
-    <button class="sm ${modoMarcar?'sma':'smh'}" onclick="toggleModoMapa()">${modoMarcar?IC('check')+' Tocar = marcar':IC('info')+' Tocar = ver info'}</button>`;
+  const dato=(c,n,tx)=>n?`<span>${pt(c)}<b>${n}</b> ${tx}</span>`:'';
+  if(ley) ley.innerHTML=dato('#3b82f6',nRuta,'por visitar')+dato('#10b981',nVisit,nVisit===1?'hecha':'hechas')+dato('#ef4444',nCerr,nCerr===1?'cerrada':'cerradas')+dato('#94a3b8',nSin,'fuera de ruta');
+  const pIni=inicioId&&puntos.find(x=>x.id===inicioId);
+  const opc=document.getElementById('mapaMasOpc');
+  if(opc) opc.innerHTML=`<button class="btn bd" type="button" onclick="mapaMas(false);toggleModoInicio()">${IC('flag')} ${pIni?'Arranco en: '+escapeHtml((pIni.nombre||'').slice(0,22)):'Elegir dónde arranco'}</button>
+    <button class="btn bd" type="button" onclick="mapaMas(false);toggleModoMapa()">${IC('check')} ${modoMarcar?'Dejar de marcar puntos':'Marcar puntos tocando el mapa'}</button>`;
+  // si hay un modo activo se ve siempre sobre el mapa, con la forma de salir
+  const modo=document.getElementById('mapaModo');
+  if(modo) modo.innerHTML=modoInicio?`<button type="button" onclick="toggleModoInicio()">Tocá el punto donde arrancás ${IC('close')}</button>`:(modoMarcar?`<button type="button" onclick="toggleModoMapa()">Tocá los puntos que vas a visitar ${IC('close')}</button>`:'');
 
   // lista de puntos sin geocodificar (el cartel se puede tocar para ver cuáles son)
   const pendList=document.getElementById('geoPendList');
@@ -148,11 +155,11 @@ function renderMapa(noFit){
       return `<div style="padding:8px 0;border-top:1px solid rgba(212,165,116,.2)">
         <div style="font-weight:700;color:var(--text)">${escapeHtml(p.nombre||'(sin nombre)')} <span style="color:var(--text-mute);font-weight:500">· ID ${escapeHtml(p.id)}</span></div>
         <div style="color:var(--text-soft);margin:2px 0">${escapeHtml(p.dir)}${p.localidad?' · '+escapeHtml(p.localidad):''}</div>
-        <div style="color:var(--text-mute);margin-bottom:6px">Motivo: ${escapeHtml(p.geoErr||'pendiente de geocodificar')}${p.geoProbadas&&p.geoProbadas.length?'<br>Probé: '+escapeHtml(p.geoProbadas.join(' · ')):''}</div>
+        <div style="color:var(--text-mute);margin-bottom:6px">Motivo: ${escapeHtml(p.geoErr||'todavía no se buscó')}${p.geoProbadas&&p.geoProbadas.length?'<br>Probé: '+escapeHtml(p.geoProbadas.join(' · ')):''}</div>
         <div style="display:flex;gap:6px;margin-bottom:6px">
           <input type="text" value="${escapeHtml(manualQ[i]!==undefined?manualQ[i]:(p.dir||''))}" placeholder="Corregí la dirección o escribí el nombre del lugar"
                  oninput="manualQ[${i}]=this.value" onkeydown="if(event.key==='Enter')buscarManual(${i})" style="flex:1;min-width:0"/>
-          <button class="sm sma" onclick="buscarManual(${i})">🔎 Buscar</button>
+          <button class="sm sma" onclick="buscarManual(${i})">${IC('search')} Buscar</button>
         </div>
         ${htmlResultadosManual(i)}
         <button class="sm smh" onclick="ubicarManual(${i})">${IC("target")} Ubicar tocando el mapa</button>
@@ -160,7 +167,7 @@ function renderMapa(noFit){
     }).join('');
     pendList.innerHTML=`<div class="geo-pend">
       <div onclick="toggleSinGeo()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <span>⚠️ <strong>${sinGeo.length}</strong> punto${sinGeo.length>1?'s':''} sin ubicación</span>
+        <span>${IC('alert')} <strong>${sinGeo.length}</strong> punto${sinGeo.length>1?'s':''} sin ubicación</span>
         <span style="text-decoration:underline">${sinGeoAbierto?'Ocultar ▲':'Ver cuáles ▼'}</span>
       </div>
       ${ubicando!==null?`<div style="margin-top:8px;padding:7px;background:rgba(16,185,129,.12);border-radius:8px;color:#10b981;font-weight:600">👆 Tocá el mapa donde está el punto. <a href="#" onclick="cancelarUbicar();return false" style="color:#10b981">Cancelar</a></div>`:''}

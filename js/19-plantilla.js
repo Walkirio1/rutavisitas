@@ -357,7 +357,7 @@ function proSync(){
   const sub=document.getElementById('planSub');
   if(sub){
     sub.textContent=vencio
-      ?'Tu plan venció. Estás en Gratis.'
+      ?'Terminó tu Pro. Seguís en Gratis y lo guardado no se borra.'
       :(p==='gratis'
         ?'Hasta 10 puntos por día, 1 PDF con marca y ruta en línea recta.'
         :'Calles reales, más planillas sin marca y modo Dupla.');
@@ -384,6 +384,7 @@ async function sincronizarPlanGoogle(accessToken){
   if(j.token) lsSet(SK_SES_APP,j.token);
   if(j.cuenta) guardarCuentaPlan(j.cuenta);
   proSync();
+  if(j.prueba) setTimeout(()=>showToast('Tenés '+((j.cuenta&&j.cuenta.dias_restantes)||30)+' días de Pro gratis para probar todo'),1500);
   return j;
 }
 async function refrescarPlanServidor(mostrarToast){

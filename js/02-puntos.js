@@ -73,6 +73,7 @@ function renderP(){
   let list = q.trim() ? puntos.filter(p=>coincideBusqueda(p,q)) : puntos;
   if(filtroGeoP) list = list.filter(p=>p.geoErr || (!p.lat && !p.geoErr)); // sin ubicación
   document.getElementById('cntBadge').textContent=list.length;
+  document.getElementById('t0').classList.toggle('con-puntos',puntos.length>0);
   document.getElementById('btnLimpiar').style.display=puntos.length?'':'none';
   document.getElementById('sbWrap').style.display=puntos.length?'':'none';
   document.getElementById('pVacio').style.display=puntos.length?'none':'block';
@@ -136,11 +137,18 @@ function renderP(){
         ${geoBadge}
         ${geoErr?`<div style="font-size:10px;color:#f59e0b;margin-top:3px">${escapeHtml(p.geoErr)}</div>`:''}
       </div>
-      <button class="sm ${s?'smg':'smh'}" data-id="${escapeHtml(p.id)}" onclick="toggleSel(this.dataset.id)">${s?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'+ Agregar'}</button>
+      <button class="sm ${s?'smg':'smh'}" data-id="${escapeHtml(p.id)}" onclick="toggleSel(this.dataset.id)">${s?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'+ A la ruta'}</button>
     </div>`;
   }).join('');
 }
 
+// Con puntos cargados, las formas de agregar quedan plegadas detrás de un botón
+function agregarAbrir(si){
+  const t=document.getElementById('t0'),b=document.getElementById('btnAgregar');
+  const ab=t.classList.toggle('agregando',si);
+  b.setAttribute('aria-expanded',String(ab));
+  b.innerHTML=ab?IC('close')+' Cerrar':IC('plus')+' Agregar';
+}
 function toggleFiltroGeoP(){
   filtroGeoP = !filtroGeoP;
   renderP();

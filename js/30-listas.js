@@ -118,7 +118,7 @@ function renderListas(){
     :'';
   wrap.innerHTML=`<div class="lst-box">
     <div class="lst-hd">
-      <span class="lst-tit">📁 Mis listas guardadas</span>
+      <span class="lst-tit">${IC('folder')} Mis listas guardadas</span>
       <div class="lst-ac">
         ${hayPuntos?'<button type="button" class="sm sma" onclick="abrirGuardarLista()">+ Guardar lista</button>':''}
         ${hayListas?'<button type="button" class="sm smh" onclick="abrirGestionListas()">Gestionar</button>':''}

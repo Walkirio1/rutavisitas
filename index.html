@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="css/10-mapa.css">
 <link rel="stylesheet" href="css/11-campos.css">
 <link rel="stylesheet" href="css/12-sobrio.css">
+<link rel="stylesheet" href="css/13-claridad.css">
 </head>
 <body>
 <div class="gate show" id="gate"><i class="gb" style="--s:70px;left:12%;top:58%;--d:7s;--dl:-0s;--c:96,165,250"></i><i class="gb" style="--s:46px;left:78%;top:20%;--d:8s;--dl:-1s;--c:52,211,153"></i><i class="gb" style="--s:110px;left:70%;top:64%;--d:10s;--dl:-2s;--c:96,165,250"></i><i class="gb" style="--s:34px;left:22%;top:30%;--d:6.5s;--dl:-0.5s;--c:52,211,153"></i><i class="gb" style="--s:58px;left:86%;top:46%;--d:9s;--dl:-3s;--c:96,165,250"></i><i class="gb" style="--s:26px;left:48%;top:12%;--d:7.5s;--dl:-1.5s;--c:96,165,250"></i><i class="gb" style="--s:84px;left:4%;top:80%;--d:11s;--dl:-2.5s;--c:52,211,153"></i><i class="gb" style="--s:38px;left:60%;top:86%;--d:8.5s;--dl:-0.8s;--c:96,165,250"></i>
@@ -208,6 +209,11 @@
 
   <!-- TAB 0: PUNTOS -->
   <div class="cnt pnl on" id="t0">
+    <div class="pt-cab" id="ptCab">
+      <div class="pt-tit">Tus puntos <span class="bdg" id="cntBadge">0</span></div>
+      <button class="sm sma" type="button" id="btnAgregar" aria-expanded="false" aria-controls="agregarBox" onclick="agregarAbrir()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar</button>
+    </div>
+    <div id="agregarBox">
     <span class="stit">Importar Excel o lista</span>
     <label class="uz">
       <input type="file" accept=".xlsx,.xls,.csv" onchange="importXL(this)"/>
@@ -221,20 +227,15 @@
     </label>
     <button class="sm smh" style="width:100%;margin-top:8px;padding:12px" onclick="ocrEscribir()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-edit"/></svg> Escribir o pegar una lista</button>
     <div id="listasWrap"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <span class="stit" style="margin:0">Lista de puntos</span>
-      <div style="display:flex;gap:6px;align-items:center">
-        <span class="bdg" id="cntBadge">0</span>
-        <button class="sm smr" id="btnLimpiar" style="display:none" onclick="borrarDia()"><svg class="ico" style="vertical-align:-2px"><use href="#i-trash"/></svg> Limpiar</button>
-      </div>
-    </div>
-    <div id="bulkActions" style="display:none;gap:6px;margin-bottom:9px;flex-wrap:wrap">
-      <button class="sm sma" id="btnAddAll" onclick="agregarTodosARuta()">Cargar todas a la ruta</button>
-      <button class="sm smr" id="btnRemoveAll" onclick="quitarTodosDeRuta()" style="display:none">Quitar todas de la ruta</button>
     </div>
     <div class="sb" id="sbWrap" style="display:none">
       <span class="si"><svg class="ico" style="vertical-align:-2px"><use href="#i-search"/></svg></span>
       <input type="text" id="qin" placeholder="Buscar nombre, dirección, ID..." oninput="renderP()"/>
+    </div>
+    <div id="bulkActions" style="display:none">
+      <button class="sm sma" id="btnAddAll" onclick="agregarTodosARuta()">Cargar todas a la ruta</button>
+      <button class="sm" id="btnRemoveAll" onclick="quitarTodosDeRuta()" style="display:none">Quitar todas de la ruta</button>
+      <button class="sm smr" id="btnLimpiar" style="display:none" onclick="borrarDia()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Limpiar</button>
     </div>
     <div class="geo-warn" id="geoWarnP" style="display:none" onclick="toggleFiltroGeoP()"></div>
     <div id="plist"></div>
@@ -250,35 +251,42 @@
       <div class="sc" data-flt="pend"   onclick="setFiltroV('pend')"><div class="sn" id="s2">0</div><div class="sl">Sin visitar</div></div>
     </div>
     <div id="vPendientes"></div>
-    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
-      <button class="sm sma" onclick="siguientePunto()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-nav"/></svg> Siguiente punto</button>
-      <button class="sm smh" onclick="rutaCompleta()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-map"/></svg> Ruta completa</button>
-      <button class="sm smb" onclick="exportarExcel()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-file"/></svg> Excel actualizado</button>
-      <button class="sm smh" onclick="finalizarJornada()">🏁 Finalizar jornada</button>
+    <button class="btn ba v-sig" type="button" onclick="siguientePunto()"><svg class="ico" aria-hidden="true"><use href="#i-nav"/></svg> Siguiente punto</button>
+    <div class="v-acc">
+      <button type="button" onclick="rutaCompleta()"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg> Ruta completa</button>
+      <button type="button" onclick="exportarExcel()"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> Excel</button>
+      <button type="button" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar</button>
     </div>
     <div class="flt-info" id="fltInfoV" style="display:none"></div>
     <div id="vlist"></div>
-    <button class="btn bd" style="margin-top:14px" onclick="finalizarJornada()">🏁 Finalizar jornada</button>
+    <button class="btn bd" style="margin-top:14px" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar jornada</button>
     <div class="empty" id="vEmpty"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg></span><p>Seleccioná puntos en la pestaña Puntos.</p></div>
   </div>
 
   <!-- TAB 2: MAPA -->
-  <div class="cnt pnl" id="t2" style="position:relative;padding:10px 13px 80px">
-    <div style="display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap">
-      <button class="sm sma" onclick="geocodificarTodos()"><svg class="ico" style="vertical-align:-2px"><use href="#i-refresh"/></svg> Geocodificar pendientes</button>
-      <button class="sm smh" onclick="centrarEnMiUbicacion()"><svg class="ico" style="vertical-align:-2px"><use href="#i-pin"/></svg> Mi ubicación</button>
-      <button class="sm smh" onclick="centrarEnPuntos()"><svg class="ico" style="vertical-align:-2px"><use href="#i-target"/></svg> Ver todos</button>
-      <button class="sm sma" onclick="siguientePunto()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-nav"/></svg> Siguiente punto</button>
-    </div>
-
-    <div id="mapaListasBar"></div>
-    <div id="mapaLeyenda" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--text-soft)"></div>
-
-    <div id="geoPendList"></div>
-
-    <div style="position:relative">
-      <div class="geo-progress" id="geoProgress"><svg class="ico" style="vertical-align:-2px"><use href="#i-hourglass"/></svg> Geocodificando <span id="geoProgressN">0/0</span></div>
+  <div class="cnt pnl" id="t2">
+    <div class="mwrap">
       <div id="mapa"></div>
+      <div class="geo-progress" id="geoProgress"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"/></svg> Buscando ubicaciones <span id="geoProgressN">0/0</span></div>
+      <div id="geoPendList"></div>
+      <div class="mfab">
+        <button type="button" onclick="mapaMas()" aria-label="Más opciones del mapa" title="Más opciones"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button type="button" onclick="centrarEnPuntos()" aria-label="Ver todos los puntos" title="Ver todos"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></button>
+        <button type="button" onclick="centrarEnMiUbicacion()" aria-label="Ir a mi ubicación" title="Mi ubicación"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></button>
+      </div>
+      <div class="mpie">
+        <div id="mapaModo"></div>
+        <div id="mapaLeyenda"></div>
+        <button class="btn ba" type="button" onclick="siguientePunto()"><svg class="ico" aria-hidden="true"><use href="#i-nav"/></svg> Siguiente punto</button>
+      </div>
+      <div class="mmas" id="mapaMas" onclick="if(event.target===this)mapaMas(false)">
+        <div class="mmas-c" role="dialog" aria-label="Opciones del mapa">
+          <div class="mmas-h"><strong>Opciones del mapa</strong><button type="button" onclick="mapaMas(false)" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+          <div id="mapaListasBar"></div>
+          <div id="mapaMasOpc"></div>
+          <button class="btn bd" type="button" onclick="mapaMas(false);geocodificarTodos()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Buscar ubicaciones que faltan</button>
+        </div>
+      </div>
     </div>
 
     <div class="empty" id="mapaVacio" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span><p>Importá un Excel en la pestaña Puntos<br/>para ver los puntos en el mapa.</p></div>
@@ -387,7 +395,7 @@
     <button class="btn ba" onclick="compartirInforme()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-upload"/></svg> Compartir informe con PDFs y fotos</button>
     <button class="btn bw" style="margin-top:6px" onclick="sendWA()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-chat"/></svg> Enviar solo el resumen por WhatsApp</button>
     <button class="btn bd" style="margin-top:6px" onclick="sendEmail()"><svg class="ico" style="vertical-align:-2px"><use href="#i-mail"/></svg> Enviar por email</button>
-    <button class="btn bd" style="margin-top:10px" onclick="finalizarJornada()">🏁 Finalizar jornada</button>
+    <button class="btn bd" style="margin-top:10px" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar jornada</button>
   </div>
 
 </div><!-- /app -->

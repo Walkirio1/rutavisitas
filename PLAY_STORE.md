@@ -58,4 +58,4 @@ Para la revisión, Google necesita una cuenta de prueba con la que pueda entrar.
 
 ## Cobro
 Google exige su propio sistema de cobro para vender Pro dentro de la app, así que la versión de Play no ofrece pagar.
-Durante la prueba cerrada, Pro se regala a los probadores.
+Cada cuenta nueva recibe 30 días de Pro gratis, una sola vez y sin tarjeta (`DIAS_PRUEBA` en el servidor lo cambia; 0 lo apaga).
