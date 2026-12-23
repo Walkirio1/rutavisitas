@@ -1,7 +1,7 @@
 // Auto-guardado de la jornada
 // --- AUTOSAVE JORNADA-ACTUAL.JSON ---
 function triggerAutosave(){
-  if(!drv.autosave || !drv.connected) return;
+  if(!drv.autosave || !drv.connected || esEjemplo()) return;
   // Debounce: si hay muchos cambios seguidos, espera 2s
   drv.autosavePending = true;
   if(drv.autosaveTimer) clearTimeout(drv.autosaveTimer);

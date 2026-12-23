@@ -28,9 +28,9 @@ function renderRes(){
     const irr=(v.planilla&&v.planilla.chC?v.planilla.chC.filter(Boolean).length:0)+(v.planilla&&v.planilla.chV?v.planilla.chV.filter(Boolean).length:0);
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2)">
       <span>${v.done?'✅':'⏳'}</span>
-      <div style="flex:1;font-size:11px">
+      <div style="flex:1;font-size:12px">
         <div>${escapeHtml(p.nombre)}</div>
-        <div style="font-size:10px;color:var(--text-mute)">${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
+        <div style="font-size:12px;color:var(--text-mute)">${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
       </div>
       ${v.done?`<span class="bdg ${irr?'rd':'gr'}">${irr?irr+' irreg.':'OK'}</span>`:''}
     </div>`;

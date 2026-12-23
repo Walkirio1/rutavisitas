@@ -36,10 +36,10 @@ function openPerfil(){
   document.getElementById('perfilNom').value=p.nombre||'';
   document.getElementById('perfilMail').textContent=p.email||drv.user||'';
   const est=document.getElementById('perfilEst');
-  est.innerHTML=conn?'<span class="gmark">'+G_SVG+'</span>Conectado a Google Drive':'Sin conexión con Drive';
+  est.innerHTML=conn?'<span class="gmark">'+G_SVG+'</span>Conectado a Drive':'Sin conectar a Drive';
   est.classList.toggle('off',!conn);
   const reco=document.getElementById('perfilReco');
-  reco.innerHTML=G_SVG+'<span>Reconectar con Google</span>';
+  reco.innerHTML=G_SVG+'<span>Conectar con Google</span>';
   reco.style.display=conn?'none':'';
   document.getElementById('perfilEmpresa').value=p.emailEmpresa||'';
   renderPerfilEquipo();document.getElementById('optUbi').checked=ubiOn();document.getElementById('optSello').checked=selloOn();const op=document.getElementById('optProx');if(op)op.checked=proxOn();const on=document.getElementById('optNotif');if(on)on.checked=typeof notifOn==='function'&&notifOn();contadorSync();proSync();
@@ -47,10 +47,12 @@ function openPerfil(){
   const hechasHoy=Object.values(visits).filter(v=>v&&v.done).length;
   const totHist=historial.reduce((a,h)=>a+verificadasDe(h),0);
   document.getElementById('perfilStats').innerHTML=
-    `<div><b>${hechasHoy}</b><span>hechas hoy</span></div><div><b>${historial.length}</b><span>jornadas</span></div><div><b>${totHist+hechasHoy}</b><span>visitas en total</span></div>`;
+    `<div><b>${hechasHoy}</b><span>hechas hoy</span></div><div><b>${historial.length}</b><span>jornadas</span></div><div><b>${totHist+hechasHoy}</b><span>en total</span></div>`;
   document.getElementById('perfilInf').innerHTML=
-    'Planilla: <b>'+nombrePlanillaActiva()+'</b>'+(conn?'<br>Carpeta en Drive: <b>'+(drv.folderName||'')+'</b>':'<br>Tus visitas quedan en este celular')+(pendientesEnvio().length?'<br>⚠️ '+pendientesEnvio().length+' visita(s) sin enviar':'');
-  document.getElementById('perfilDlg').classList.add('show');
+    pendientesEnvio().length?IC('alert')+' '+(pendientesEnvio().length===1?'Hay 1 visita':'Hay '+pendientesEnvio().length+' visitas')+' sin enviar a Drive':'';
+  const pla=nombrePlanillaActiva();document.getElementById('perfilPla').textContent=pla.charAt(0).toUpperCase()+pla.slice(1);
+  document.getElementById('perfilCar').textContent=conn?(drv.folderName||'Conectado'):'Sin conectar: las visitas quedan en este celular';
+  document.getElementById('perfilDlg').classList.add('show');document.querySelector('#perfilDlg .dlgw').scrollTop=0;
 }
 function perfilGuardarEmpresa(v){
   v=(v||'').trim();

@@ -16,9 +16,9 @@ Guía rápida y simplificada para sumar testers sin filtrar la versión completa
 
 | Función | Gratis ($0) | Pro |
 | :--- | :--- | :--- |
-| **Puntos por día** | Hasta **10 puntos** | Ilimitados (500/día) |
+| **Puntos por día** | Hasta **10 puntos** | Hasta **150 puntos** |
 | **Optimización de ruta** | Línea recta | Por **calles reales** (OSRM) |
-| **Planillas PDF** | General + **1 PDF propio** (con marca de agua LogiMap) | Hasta **10 PDFs** sin marca de agua |
+| **Planillas PDF** | General + **1 PDF propio** (con marca de agua LogiMap) | Hasta **5 PDFs** sin marca de agua |
 | **Modo Dupla (2 personas)** | No incluido | Incluido |
 
 > Las restricciones importantes (**calles reales** y **Modo Dupla**) también están bloqueadas en el servidor (`403 PLAN_PRO_REQUERIDO`), no solo en la pantalla del celular.

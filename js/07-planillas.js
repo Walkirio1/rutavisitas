@@ -20,7 +20,7 @@ function renderPlanillas(){
         <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(nombre)}</div>
         <div style="font-size:12px;color:var(--text-mute);margin-top:2px">${sub}</div>
       </div>
-      ${activa?'<span style="font-size:11px;color:#10b981;font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" onclick="${onclick}">${verbo||'Usar'}</button>`}
+      ${activa?'<span style="font-size:13px;color:var(--ok-tx);font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" onclick="${onclick}">${verbo||'Usar'}</button>`}
       ${extra||''}
       ${abajo?`<div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">${abajo}</div>`:''}
     </div>`;
@@ -38,15 +38,11 @@ function renderPlanillas(){
 function loadNuevaPdf(input){
   const file=input.files[0];input.value='';if(!file)return;
   if(!file.name.toLowerCase().endsWith('.pdf')){showToast('Tiene que ser un archivo PDF',true);return;}
-  if(typeof esPro==='function'&&!esPro()){
-    const max=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:1)||1;
-    if(planillas.length>=max){
-      showToast('El plan Gratis incluye '+max+' planilla PDF',true);
-      if(typeof abrirModalPlan==='function') abrirModalPlan('planillas');
-      return;
-    }
+  const max=limitesActuales().maxPlanillas; // las que ya estaban no se borran: solo no se suman más
+  if(planillas.length>=max){
+    showToast(nombrePlan()+' incluye '+max+' planilla'+(max===1?'':'s')+' PDF',true);
+    abrirModalPlan('planillas');return;
   }
-  if(planillas.length>=10){showToast('Máximo 10 planillas',true);return;}
   const reader=new FileReader();
   reader.onerror=()=>showToast('No se pudo leer el archivo',true);
   reader.onload=function(e){

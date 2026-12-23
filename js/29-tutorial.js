@@ -22,7 +22,7 @@ function tutCss(){
 #tutDlg .tp i.a{background:rgb(var(--acc,59,130,246));width:22px;border-radius:5px}
 #tutDlg .tb{display:flex;gap:8px}
 #tutDlg .tb button{flex:1;padding:13px 10px;border-radius:14px;border:0;font-weight:700;font-size:15px;cursor:pointer}
-#tutDlg .tn{background:rgb(var(--acc,59,130,246));color:#fff}
+#tutDlg .tn{background:#2563eb;color:#fff}
 #tutDlg .ts{background:transparent;color:var(--text-mute,#7f8fae)}`;
   document.head.appendChild(s);
 }

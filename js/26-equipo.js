@@ -60,7 +60,7 @@ function renderPerfilEquipo(){
   if(e) h+=`<div class="popc-f" style="cursor:default">${ic('users')}<span>Equipo: ${escapeHtml(e.equipo)}<small>Tu jefe ve tus visitas y te puede asignar rutas</small></span></div>
     <label class="popc-f">${ic('pin')}<span>Compartir mi posición con el equipo<small>Tu jefe te ve en el mapa mientras tenés la app abierta</small></span><input type="checkbox" id="eqPos" onchange="eqPosCambio(this.checked)"${eqPosOn()?' checked':''}><i class="popc-sw"></i></label>
     <button class="sm sma" onclick="eqTraerRuta()">${bt('download','Traer mi ruta de hoy')}</button>`;
-  else if(!EQUIPOS_ACTIVO) h+=`<div class="popc-f" style="cursor:default;opacity:.7">${ic('users')}<span>Equipos y panel del jefe<small>Próximamente</small></span></div>`;
+  else if(!EQUIPOS_ACTIVO) h+=`<div class="popc-f" style="cursor:default;">${ic('users')}<span>Panel de equipo <i class="pf-prox">Próximamente</i><small>Con el plan Empresarial</small></span></div>`;
   else h+=`<button class="sm smh" onclick="eqMostrarInvitacion()">${bt('users','Unirme al equipo')}</button>
     <div id="eqInvBox" style="display:none"><input type="text" id="eqInv" placeholder="Pegá la invitación" autocomplete="off" style="width:100%"><button class="sm sma" style="margin-top:6px;width:100%" onclick="eqUnirseDesdeCampo()">Unirme</button></div>`;
   // DUPLA (se puede tener junto con el equipo)

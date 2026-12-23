@@ -140,7 +140,7 @@ dpIniciar();
 
 // plan real: con sesión Google y red, se pide al servidor sin tapar la pantalla
 setTimeout(()=>{
-  if(lsGet(SK_MODO)==='google'&&navigator.onLine!==false&&typeof refrescarPlanServidor==='function') refrescarPlanServidor(false).then(()=>actualizarMiPlanilla()).catch(e=>console.warn('mi planilla:',e));
+  if(lsGet(SK_MODO)==='google'&&navigator.onLine!==false&&typeof refrescarPlanServidor==='function') refrescarPlanServidor(false).then(()=>{avisoPlan();return actualizarMiPlanilla();}).catch(e=>console.warn('mi planilla:',e));
 },2500);
 
 // de 11-busqueda-direcciones.js (corrige una vez los pines mal ubicados por versiones anteriores)

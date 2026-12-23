@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS trazas(id INTEGER PRIMARY KEY,miembro_id INTEGER NOT 
 CREATE INDEX IF NOT EXISTS trazas_i ON trazas(miembro_id,fecha);
 CREATE TABLE IF NOT EXISTS visitas(id INTEGER PRIMARY KEY,equipo_id INTEGER NOT NULL,miembro_id INTEGER NOT NULL,punto_id TEXT NOT NULL,nombre TEXT,localidad TEXT,estado TEXT,ts INTEGER,fecha TEXT,lat REAL,lng REAL,dist INTEGER,dur INTEGER,irr INTEGER,UNIQUE(miembro_id,punto_id,fecha));
 `);
-for(const m of ["ALTER TABLE miembros ADD COLUMN dupla TEXT","ALTER TABLE visitas ADD COLUMN dupla_con TEXT","ALTER TABLE equipos ADD COLUMN tipo TEXT DEFAULT 'equipo'","ALTER TABLE miembros ADD COLUMN foto TEXT","ALTER TABLE miembros ADD COLUMN rol TEXT","ALTER TABLE visitas ADD COLUMN obs TEXT","ALTER TABLE visitas ADD COLUMN irregs TEXT","ALTER TABLE equipos ADD COLUMN plantilla_json TEXT","ALTER TABLE equipos ADD COLUMN plan TEXT DEFAULT 'equipos'","ALTER TABLE equipos ADD COLUMN max_miembros INTEGER DEFAULT 20"]){try{db.exec(m);}catch(e){}}
+for(const m of ["ALTER TABLE miembros ADD COLUMN dupla TEXT","ALTER TABLE visitas ADD COLUMN dupla_con TEXT","ALTER TABLE equipos ADD COLUMN tipo TEXT DEFAULT 'equipo'","ALTER TABLE miembros ADD COLUMN foto TEXT","ALTER TABLE miembros ADD COLUMN rol TEXT","ALTER TABLE visitas ADD COLUMN obs TEXT","ALTER TABLE visitas ADD COLUMN irregs TEXT","ALTER TABLE equipos ADD COLUMN plantilla_json TEXT","ALTER TABLE equipos ADD COLUMN plan TEXT DEFAULT 'equipos'","ALTER TABLE equipos ADD COLUMN max_miembros INTEGER DEFAULT 20","ALTER TABLE equipos ADD COLUMN cuenta_id INTEGER"]){try{db.exec(m);}catch(e){}}
 db.exec('CREATE TABLE IF NOT EXISTS jornadas(equipo_id INTEGER PRIMARY KEY,json TEXT NOT NULL,version INTEGER NOT NULL,ts INTEGER)');
 db.exec('CREATE TABLE IF NOT EXISTS usos(id TEXT PRIMARY KEY,primero INTEGER,ultimo INTEGER,dia TEXT,dias INTEGER DEFAULT 1,version TEXT,app INTEGER DEFAULT 0,pdf INTEGER DEFAULT 0,equipo INTEGER DEFAULT 0,dupla INTEGER DEFAULT 0,google INTEGER DEFAULT 0)');
 // Prueba de Pro: cada correo nuevo la recibe una sola vez. Queda solo una huella del correo, así borrar la cuenta no la renueva.
@@ -45,7 +45,7 @@ const admin=req=>{const t=bearer(req);return t?ult('SELECT * FROM equipos WHERE 
 const miembro=req=>{const t=bearer(req);const m=t?ult('SELECT * FROM miembros WHERE token=?',t):null;if(m)run('UPDATE miembros SET visto=? WHERE id=?',Date.now(),m.id);return m;};
 const hashPass=p=>{const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(String(p),salt,64).toString('hex');};
 const checkPass=(p,stored)=>{try{const [salt,hex,...rest]=String(stored||'').split(':');if(!salt||!hex||rest.length)return false;const a=Buffer.from(hex,'hex'),b=crypto.scryptSync(String(p),salt,64);return a.length===b.length&&crypto.timingSafeEqual(a,b);}catch(e){return false;}};
-const limitesPlan=plan=>plan==='gratis'?{maxPuntosDia:10,maxPlanillas:1,maxMiembros:1,calles:false,dupla:false,panel:false}:plan==='pro'?{maxPuntosDia:500,maxPlanillas:10,maxMiembros:2,calles:true,dupla:true,panel:false}:{maxPuntosDia:500,maxPlanillas:10,maxMiembros:5,calles:true,dupla:true,panel:true};
+const limitesPlan=plan=>plan==='gratis'?{maxPuntosDia:10,maxPlanillas:1,maxMiembros:1,calles:false,dupla:false,panel:false}:plan==='pro'?{maxPuntosDia:150,maxPlanillas:5,maxMiembros:2,calles:true,dupla:true,panel:false}:{maxPuntosDia:500,maxPlanillas:10,maxMiembros:5,calles:true,dupla:true,panel:true};
 const cuentaDe=req=>{const s=ult('SELECT * FROM sesiones WHERE token=? AND expira>?',bearer(req),Date.now());return s?ult('SELECT * FROM cuentas WHERE id=?',s.cuenta_id):null;};
 const planEfectivo=cuenta=>cuenta.plan!=='gratis'&&cuenta.plan_hasta&&cuenta.plan_hasta<Date.now()?'gratis':(cuenta.plan||'gratis');
 const diasRestantes=planHasta=>planHasta&&planHasta>Date.now()?Math.ceil((planHasta-Date.now())/86400000):0;
@@ -53,12 +53,16 @@ const diasRestantes=planHasta=>planHasta&&planHasta>Date.now()?Math.ceil((planHa
 // Antes de habilitarlos hay que verificar el correo en el registro y ponerles vencimiento a los planes de los equipos.
 const EQUIPOS=process.env.EQUIPOS==='1';
 const SOLO_EQUIPOS=new Set(['/api/equipo/crear','/api/equipo/plantilla','/api/auth/registro','/api/auth/login','/api/auth/vincular','/api/auth/cambiar-clave','/api/mi-ruta','/api/visita','/api/posicion','/api/panel','/api/asignar','/api/miembro-perfil','/api/miembro-dupla']);
-// plan de quien pide: el de su cuenta; una dupla usa el de quien la creó (ya se controló al crearla)
+// plan de quien pide: el de su cuenta; una dupla usa el de quien la creó, mientras le dure
 const planPedido=req=>{
   const c=cuentaDe(req);if(c) return planEfectivo(c);
   const a=admin(req),m=miembro(req),eq=a||(m?ult('SELECT * FROM equipos WHERE id=?',m.equipo_id):null);
   if(!eq||(!EQUIPOS&&eq.tipo!=='dupla')) return 'gratis';
-  return eq.tipo==='dupla'?'pro':(eq.plan||'equipos');
+  if(eq.tipo==='dupla'){
+    if(eq.cuenta_id==null) return 'pro'; // duplas de antes de la 125: no se sabe quién la creó, siguen como estaban
+    const d=ult('SELECT * FROM cuentas WHERE id=?',eq.cuenta_id);return d&&limitesPlan(planEfectivo(d)).dupla?'pro':'gratis';
+  }
+  return eq.plan||'equipos';
 };
 // El token de Google tiene que haber sido emitido para LogiMap, no para otra aplicación
 const GOOGLE_CLIENTES=(process.env.GOOGLE_CLIENT_IDS||'197847834069-dagdtb4k8mq45vakhipof65j0gf286ro.apps.googleusercontent.com').split(',').map(x=>x.trim()).filter(Boolean);
@@ -221,7 +225,7 @@ const rutas={
   'POST /api/dupla/crear':async(req,b)=>{
     const c=cuentaDe(req);if(!limitesPlan(c?planEfectivo(c):'gratis').dupla)return [403,{error:'PLAN_PRO_REQUERIDO',mensaje:'El Modo Dupla requiere Plan Pro.'}];
     const nombre=txt(b.nombre,60).trim()||'Sin nombre';let codigo=cod();while(ult('SELECT 1 FROM equipos WHERE codigo=?',codigo)) codigo=cod();
-    const r=run('INSERT INTO equipos(nombre,codigo,admin_token,creado,tipo) VALUES(?,?,?,?,?)','Dupla de '+nombre,codigo,tok(),Date.now(),'dupla');
+    const r=run('INSERT INTO equipos(nombre,codigo,admin_token,creado,tipo,cuenta_id) VALUES(?,?,?,?,?,?)','Dupla de '+nombre,codigo,tok(),Date.now(),'dupla',c.id);
     const rol=b.rol==='verificador'?'verificador':'navegante',token=tok();
     const m=run('INSERT INTO miembros(equipo_id,nombre,token,creado,visto,foto,rol) VALUES(?,?,?,?,?,?,?)',Number(r.lastInsertRowid),nombre,token,Date.now(),Date.now(),foto(b.foto),rol);
     return [200,{token,miembroId:Number(m.lastInsertRowid),codigo,rol,equipo:'Dupla de '+nombre,tipo:'dupla'}];
@@ -350,6 +354,7 @@ const rutas={
 
 http.createServer(async(req,res)=>{
   try{
+    res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('Strict-Transport-Security','max-age=15552000');
     if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end();}
     const url=new URL(req.url,'http://x');
     if(url.pathname==='/.well-known/assetlinks.json'){ // le confirma a Android que la app de Play y este sitio son del mismo dueño

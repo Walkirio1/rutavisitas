@@ -20,6 +20,10 @@ const dup=await call('/api/dupla/crear',{nombre:'A'},token);assert.equal(dup.sta
 const comp=await call('/api/unirse',{codigo:dup.data.codigo,nombre:'B'});assert.equal(comp.status,200);assert.equal(comp.data.tipo,'dupla');
 assert.equal((await call('/api/dupla/estado',{puntos:[{id:'1',dir:'x'}]},dup.data.token)).status,200);
 assert.equal((await call('/api/dupla/crear',{},comp.data.token)).status,403); // el acompañante no hereda la función paga
+// la dupla tiene calles mientras dure el Pro de quien la creó; las de antes (sin cuenta) siguen igual
+{const s=new DatabaseSync(db),st=async()=>(await call('/api/optimizar',{},comp.data.token)).status,cu=s.prepare("SELECT c.id,c.plan_hasta FROM cuentas c JOIN equipos e ON e.cuenta_id=c.id WHERE e.codigo=?").get(dup.data.codigo);
+assert.ok(cu);assert.notEqual(await st(),403);s.prepare('UPDATE cuentas SET plan_hasta=? WHERE id=?').run(Date.now()-1000,cu.id);assert.equal(await st(),403);
+s.prepare('UPDATE equipos SET cuenta_id=NULL WHERE codigo=?').run(dup.data.codigo);assert.notEqual(await st(),403);s.prepare('UPDATE cuentas SET plan_hasta=? WHERE id=?').run(cu.plan_hasta,cu.id);s.close();}
 // equipo creado antes del cierre: su token ya no da funciones pagas
 const s2=new DatabaseSync(db);s2.prepare("INSERT INTO equipos(id,nombre,codigo,admin_token,creado) VALUES(999,'Viejo','VIEJO1','tokviejo',1)").run();s2.close();
 assert.equal((await call('/api/optimizar',{},'tokviejo')).status,403);assert.equal((await call('/api/unirse',{codigo:'VIEJO1',nombre:'Z'})).status,403);

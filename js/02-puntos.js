@@ -77,6 +77,7 @@ function renderP(){
   document.getElementById('btnLimpiar').style.display=puntos.length?'':'none';
   document.getElementById('sbWrap').style.display=puntos.length?'':'none';
   document.getElementById('pVacio').style.display=puntos.length?'none':'block';
+  pintarEjemplo();
 
   // Banner de puntos sin ubicación
   const sinGeo = puntos.filter(p=>p.geoErr || (!p.lat && !p.geoErr));
@@ -135,7 +136,7 @@ function renderP(){
         ${p.obs?`<div class="pobs">${IC("info")} ${escapeHtml(p.obs)}</div>`:''}
         <span class="ptag ${(p.tipo||'').includes('Venta')?'tv':'tr'}">${escapeHtml(p.tipo)}</span>
         ${geoBadge}
-        ${geoErr?`<div style="font-size:10px;color:#f59e0b;margin-top:3px">${escapeHtml(p.geoErr)}</div>`:''}
+        ${geoErr?`<div style="font-size:12px;color:#f59e0b;margin-top:3px">${escapeHtml(p.geoErr)}</div>`:''}
       </div>
       <button class="sm ${s?'smg':'smh'}" data-id="${escapeHtml(p.id)}" onclick="toggleSel(this.dataset.id)">${s?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'+ A la ruta'}</button>
     </div>`;
@@ -154,26 +155,28 @@ function toggleFiltroGeoP(){
   renderP();
 }
 
+// tope de la ruta del día según el plan; la lista cargada solo se recorta en Gratis
+const topePuntosRuta=()=>limitesActuales().maxPuntosDia;
 function topePuntosGratis(){
   if(typeof esPro==='function'&&esPro()) return Infinity;
   const max=typeof limitesActuales==='function'?limitesActuales().maxPuntosDia:10;
   return Number(max)>0?Number(max):10;
 }
-// true si entra uno más en la ruta; si no, avisa del límite del plan Gratis
+// true si entra uno más en la ruta; si no, avisa del límite del plan
 function hayLugarEnRuta(){
-  const max=topePuntosGratis();
+  const max=topePuntosRuta();
   if(sel.size<max) return true;
   if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
-  showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
+  showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);
   return false;
 }
 function agregarTodosARuta(){
   let noSel = puntos.filter(p=>!sel.has(p.id));
   if(!noSel.length){showToast('Ya están todos en la ruta');return;}
-  const max=topePuntosGratis();
+  const max=topePuntosRuta();
   if(sel.size>=max){
     if(typeof abrirModalPlan==='function') abrirModalPlan('puntos');
-    showToast('El plan Gratis permite hasta '+max+' puntos por día',true);
+    showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);
     return;
   }
   if(sel.size+noSel.length>max){
@@ -390,6 +393,7 @@ function importXL(input){
         showToast('El archivo no tiene datos o direcciones para importar',true);
         return;
       }
+      quitarEjemplo(true); // lo de verdad reemplaza al ejemplo
       const conGeoDe=(prev,n)=>{
         const ex=prev.find(p=>p.id===n.id)||prev.find(p=>p.dir&&n.dir&&p.dir.toLowerCase()===n.dir.toLowerCase()&&(p.localidad||'').toLowerCase()===(n.localidad||'').toLowerCase());
         return ex&&ex.lat&&ex.lng?{...n,lat:ex.lat,lng:ex.lng,geoUsada:ex.geoUsada||null}:n;

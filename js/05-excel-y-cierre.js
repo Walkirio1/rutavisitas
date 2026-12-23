@@ -183,6 +183,7 @@ function crearEntradaHistorial(){
 }
 
 function finalizarJornada(ignorarPendientes){
+  if(esEjemplo()){confirm2('Esto es un ejemplo, así que no se guarda en el historial. ¿Lo borramos para que cargues tus puntos?',()=>quitarEjemplo());return;}
   if(!puntos.length&&!Object.keys(visits).length){
     showToast('No hay ninguna jornada activa para finalizar',true);return;
   }

@@ -19,7 +19,10 @@ function renderV(){
   const vEmpty=document.getElementById('vEmpty');
   const vlist=document.getElementById('vlist');
   const fltInfo=document.getElementById('fltInfoV');
+  document.getElementById('t1').classList.toggle('sin-ruta',!enRuta.length);
   if(!enRuta.length){
+    document.getElementById('vEmptyTx').textContent=puntos.length?'Todavía no elegiste a quién visitar. Marcá los puntos de tu ruta.':'Acá vas a ver las visitas del día. Primero cargá tus puntos.';
+    document.getElementById('vEmptyBt').textContent=puntos.length?'Elegir puntos':'Cargar mis puntos';
     vEmpty.style.display='block';vlist.innerHTML='';
     if(fltInfo)fltInfo.style.display='none';
     return;
@@ -73,9 +76,9 @@ function renderV(){
         <div class="vb">
           <div class="va">${escapeHtml(p.nombre)}${!p.lat?' <span class="geo-tag err" style="vertical-align:middle"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin mapa</span>':''}</div>
           <div class="vid2">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
-          ${p.obs?`<div class="obs-corta" style="font-size:10px;color:var(--text-mute)">${escapeHtml(p.obs)}</div>`:''}
-          ${pl&&!v.noVisitado?`<div style="font-size:11px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length||'Sin'} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
-          ${pl&&pl.obs?`<div class="obs-corta" style="font-size:10px;color:var(--text-mute);margin-top:2px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
+          ${p.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute)">${escapeHtml(p.obs)}</div>`:''}
+          ${pl&&!v.noVisitado?`<div style="font-size:12px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length||'Sin'} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
+          ${pl&&pl.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute);margin-top:2px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
         </div>
         ${v.done
           ?`<button class="vst ${estadoVisita(p.id)==='ok'?'vsd':(estadoVisita(p.id)==='no'?'vsn':'vsr')} vbtn" data-id="${escapeHtml(p.id)}" onclick="openPl(this.dataset.id)" aria-label="Abrir la planilla para modificarla">${estadoVisita(p.id)==='ok'?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Hecha ›':(estadoVisita(p.id)==='cerrado'?'✕ Cerrado ›':'✕ No visitada ›')}</button>`
@@ -85,7 +88,7 @@ function renderV(){
         <button class="sm smb" data-id="${escapeHtml(p.id)}" onclick="openPl(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg> Planilla</button>
         <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="markDone(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Hecha</button>
         <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="marcarNoVisitado(this.dataset.id)">${IC("ban")} No se visitó</button>
-      </div>`:`<div style="font-size:11px;color:${v.noVisitado?'var(--text-mute)':'#10b981'};margin-top:6px">${v.noVisitado?'No se visitó':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Completada · '+(pl?escapeHtml(pl.fecha)+' '+escapeHtml(pl.hora):'')}${v.envio&&v.envio.estado==='pendiente'?' · <span style="color:#f59e0b">☁️ Sin enviar'+(v.envio.local?' (copia en el celular)':'')+'</span>':''}</div>`}
+      </div>`:`<div style="font-size:12px;color:${v.noVisitado?'var(--text-mute)':'#10b981'};margin-top:6px">${v.noVisitado?'No se visitó':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Completada · '+(pl?escapeHtml(pl.fecha)+' '+escapeHtml(pl.hora):'')}${v.envio&&v.envio.estado==='pendiente'?' · <span style="color:#f59e0b">☁️ Sin enviar'+(v.envio.local?' (copia en el celular)':'')+'</span>':''}</div>`}
     </div>`;
   }).join('');
 }
@@ -134,8 +137,8 @@ function renderH(){
   const totH=historial.reduce((a,h)=>a+verificadasDe(h),0),totP=historial.reduce((a,h)=>a+(h.total||0),0);
   const irr=historial.reduce((a,h)=>a+Object.values(h.visits||{}).filter(v=>v&&v.planilla&&((v.planilla.chC||[]).some(Boolean)||(v.planilla.chV||[]).some(Boolean))).length,0);
   const resumen=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
-    ${[[historial.length,'jornadas'],[totH,'visitas hechas'],[(totH/historial.length).toFixed(1),'por jornada'],[totP?Math.round(totH/totP*100)+'%':'–','cumplimiento']].map(([n,t])=>`<div class="sc" style="padding:9px 4px;cursor:default"><div style="font-size:17px;font-weight:800">${n}</div><div style="font-size:9.5px;color:var(--text-mute);margin-top:2px">${t}</div></div>`).join('')}
-  </div>${irr?`<div style="font-size:11px;color:var(--text-mute);margin:-4px 0 12px;text-align:center">⚠️ ${irr} visita${irr>1?'s':''} con irregularidades marcadas</div>`:''}`;
+    ${[[historial.length,'jornadas'],[totH,'visitas hechas'],[(totH/historial.length).toFixed(1),'por jornada'],[totP?Math.round(totH/totP*100)+'%':'–','cumplimiento']].map(([n,t])=>`<div class="sc" style="padding:9px 4px;cursor:default"><div style="font-size:17px;font-weight:800">${n}</div><div style="font-size:12px;color:var(--text-mute);margin-top:2px">${t}</div></div>`).join('')}
+  </div>${irr?`<div style="font-size:12px;color:var(--text-mute);margin:-4px 0 12px;text-align:center">⚠️ ${irr} visita${irr>1?'s':''} con irregularidades marcadas</div>`:''}`;
   hlist.innerHTML=resumen+historial.map((h,i)=>{
     const open=histOpenIdx===i;
     const rows=(h.puntos||[]).map(p=>{
@@ -147,10 +150,10 @@ function renderH(){
         <div style="display:flex;gap:6px">
           <span>${icEst}</span>
           <div style="flex:1">
-            <div style="font-size:11px;font-weight:700">${escapeHtml(p.nombre)}</div>
-            <div style="font-size:10px;color:var(--text-mute)">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
-            ${irregs.length?`<div style="font-size:10px;color:#f59e0b;margin-top:2px">⚠️ ${escapeHtml(irregs.join(', '))}</div>`:''}
-            ${pl&&pl.obs?`<div class="obs-corta" style="font-size:10px;color:var(--text-mute);margin-top:1px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
+            <div style="font-size:12px;font-weight:700">${escapeHtml(p.nombre)}</div>
+            <div style="font-size:12px;color:var(--text-mute)">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
+            ${irregs.length?`<div style="font-size:12px;color:#f59e0b;margin-top:2px">⚠️ ${escapeHtml(irregs.join(', '))}</div>`:''}
+            ${pl&&pl.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute);margin-top:1px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
           </div>
         </div>
       </div>`;
@@ -159,7 +162,7 @@ function renderH(){
       <div class="hrow" onclick="toggleHist(${i})">
         <div style="flex:1">
           <div style="font-size:13px;font-weight:700">📅 ${escapeHtml(h.fecha)} · ${escapeHtml(h.hora)}</div>
-          <div style="font-size:10px;color:var(--text-mute);margin-top:2px">${verificadasDe(h)}/${escapeHtml(String(h.total??''))} verificados</div>
+          <div style="font-size:12px;color:var(--text-mute);margin-top:2px">${verificadasDe(h)}/${escapeHtml(String(h.total??''))} verificados</div>
         </div>
         <span class="bdg gr">${verificadasDe(h)} hechos</span>
         <span style="font-size:12px;color:var(--text-mute)">${open?'▲':'▼'}</span>
@@ -167,8 +170,8 @@ function renderH(){
       ${open?`<div style="margin-bottom:8px;padding-left:8px;border-left:2px solid rgba(59,130,246,.3)">
         ${rows}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-          <button class="sm sma" style="font-size:11px" onclick="reabrirJornada(${i})">📂 Volver a abrir esta jornada</button>
-          <button class="sm smr" style="font-size:10px" onclick="borrarJornada(${i})"><svg class="ico" style="vertical-align:-2px"><use href="#i-trash"/></svg> Borrar</button>
+          <button class="sm sma" style="font-size:12px" onclick="reabrirJornada(${i})">📂 Volver a abrir esta jornada</button>
+          <button class="sm smr" style="font-size:12px" onclick="borrarJornada(${i})"><svg class="ico" style="vertical-align:-2px"><use href="#i-trash"/></svg> Borrar</button>
         </div>
       </div>`:''}
     </div>`;

@@ -394,7 +394,8 @@ function plVistaCerrar(){document.getElementById('plVistaDlg').classList.remove(
 const SK_SES_APP='logimap:ses';
 const SK_PLAN_INFO='logimap:plan';
 const LIMITES_GRATIS={maxPuntosDia:10,maxPlanillas:1,calles:false,dupla:false};
-const LIMITES_PAGO={maxPuntosDia:500,maxPlanillas:10,calles:true,dupla:true};
+const LIMITES_PRO={maxPuntosDia:150,maxPlanillas:5,calles:true,dupla:true};
+const LIMITES_EMPRESA={maxPuntosDia:500,maxPlanillas:10,calles:true,dupla:true};
 function cuentaPlan(){
   const c=lsGet(SK_PLAN_INFO);
   return c&&typeof c==='object'?c:{};
@@ -409,18 +410,19 @@ function planActual(){
   if(plan!=='gratis'&&planHastaMs(c)&&Date.now()>planHastaMs(c)) plan='gratis';
   return plan==='pro'||plan==='equipos'?plan:'gratis';
 }
+const nombrePlan=()=>({pro:'El plan Pro',equipos:'El plan Empresarial'})[planActual()]||'El plan Gratis';
 function limitesActuales(){
   if(!esPro()) return LIMITES_GRATIS;
-  const lim=cuentaPlan().limites;
+  const lim=cuentaPlan().limites,base=planActual()==='equipos'?LIMITES_EMPRESA:LIMITES_PRO;
   if(lim&&typeof lim==='object'){
     return {
-      maxPuntosDia:Number(lim.maxPuntosDia)>0?Number(lim.maxPuntosDia):LIMITES_PAGO.maxPuntosDia,
-      maxPlanillas:Number(lim.maxPlanillas)>0?Number(lim.maxPlanillas):LIMITES_PAGO.maxPlanillas,
+      maxPuntosDia:Number(lim.maxPuntosDia)>0?Number(lim.maxPuntosDia):base.maxPuntosDia,
+      maxPlanillas:Number(lim.maxPlanillas)>0?Number(lim.maxPlanillas):base.maxPlanillas,
       calles:lim.calles!==false,
       dupla:lim.dupla!==false
     };
   }
-  return LIMITES_PAGO;
+  return base;
 }
 function diasRestantesPlan(){
   const hasta=planHastaMs(cuentaPlan());
@@ -444,29 +446,20 @@ function proSync(){
   const p=planActual();
   const d=diasRestantesPlan();
   const c=cuentaPlan();
-  const vencio=!!(c.plan&&c.plan!=='gratis'&&planHastaMs(c)&&Date.now()>planHastaMs(c));
-  let texto='Plan Gratis';
-  if(p==='pro') texto=d==null?'Plan Pro':'Plan Pro · quedan '+d+' día'+(d===1?'':'s');
-  else if(p==='equipos') texto='Plan Equipos';
-  const badge=document.getElementById('planBadge');
-  if(badge){badge.textContent=texto;badge.className='plan-badge '+(p==='gratis'?'gratis':p);}
-  const sub=document.getElementById('planSub');
-  if(sub){
-    sub.textContent=vencio
-      ?'Terminó tu Pro. Seguís en Gratis y lo guardado no se borra.'
-      :(p==='gratis'
-        ?'Hasta 10 puntos por día, 1 PDF con marca y ruta en línea recta.'
-        :'Calles reales, más planillas sin marca y modo Dupla.');
-  }
-  const mail=document.getElementById('planMail');
-  if(mail) mail.textContent=emailPlan()||'Cuenta de Google';
-  const est=document.getElementById('planEstadoDlg');
-  if(est){
-    if(vencio) est.textContent='Venció. El plan actual es Gratis.';
-    else if(p==='gratis') est.textContent='Plan Gratis';
-    else if(p==='equipos') est.textContent=d==null?'Plan Equipos':'Plan Equipos · quedan '+d+' día'+(d===1?'':'s');
-    else est.textContent=texto;
-  }
+  const vencio=p==='gratis'&&planHastaMs(c)>0&&Date.now()>planHastaMs(c); // el servidor ya contesta "gratis" cuando venció
+  const faltan=d===0?'termina hoy':d===1?'queda 1 día':'quedan '+d+' días';
+  const nombre=p==='pro'?'Plan Pro':p==='equipos'?'Plan Empresarial':'Plan Gratis';
+  const poner=(id,t)=>{const e=document.getElementById(id);if(e) e.textContent=t;};
+  const tarjeta=document.getElementById('planCard');if(tarjeta) tarjeta.className='pf-plan '+p;
+  poner('planBadge',nombre);
+  poner('planVer',p==='gratis'?'Ver qué suma Pro ›':'Ver planes ›');
+  poner('planSub',vencio?'Terminó tu Pro. Lo que guardaste no se borra.'
+    :p==='gratis'?'Hasta 10 puntos por día y ruta en línea recta.':(d!=null?faltan.charAt(0).toUpperCase()+faltan.slice(1)+'. ':'')+limitesActuales().maxPuntosDia+' puntos por día, calles reales y modo Dupla.');
+  poner('planMail',emailPlan()?'Tu cuenta: '+emailPlan():'');
+  poner('planEstadoDlg',vencio?'Tu Pro terminó. Estás en Gratis.':p==='gratis'?'Tenés el plan Gratis':d==null?(p==='pro'?'Tenés el plan Pro':'Tenés el plan Empresarial'):(d===0?'Tu Pro termina hoy':d===1?'Te queda 1 día de Pro':'Te quedan '+d+' días de Pro'));
+  // la barra solo tiene sentido en la recta final: 30 días es lo que dura la prueba
+  for(const id of ['planBarra','planBarraDlg']){const b=document.getElementById(id);if(!b) continue;
+    b.style.display=p!=='gratis'&&d!=null&&d<=30?'':'none';b.firstElementChild.style.width=Math.max(4,Math.min(100,(d||0)/30*100))+'%';}
 }
 async function sincronizarPlanGoogle(accessToken){
   if(!accessToken) return null;
@@ -505,7 +498,7 @@ async function refrescarPlanServidor(mostrarToast){
     const prev=cuentaPlan();
     lsSet(SK_PLAN_INFO,{...prev,plan:j.plan||'gratis',plan_hasta:j.plan_hasta||null,limites:j.limites||prev.limites||null,email:j.email||prev.email||emailPlan()||''});
     proSync();
-    if(mostrarToast) showToast(esPro()?'Plan actualizado: '+(planActual()==='equipos'?'Equipos':'Pro'):'Plan actualizado: Gratis');
+    if(mostrarToast) showToast(esPro()?'Plan actualizado: '+(planActual()==='equipos'?'Empresarial':'Pro'):'Plan actualizado: Gratis');
   }catch(e){
     if(mostrarToast) showToast((e&&e.message)||'No se pudo actualizar el plan',true);
     else console.warn('plan:',e);
@@ -517,8 +510,8 @@ function abrirModalPlan(motivo){
   const maxP=(limitesActuales().maxPuntosDia)||10;
   const maxPl=(limitesActuales().maxPlanillas)||1;
   const textos={
-    puntos:'El plan Gratis permite hasta '+maxP+' puntos por día. Pro llega a 500 por día.',
-    planillas:'El plan Gratis incluye '+maxPl+' planilla PDF propia, con marca de agua. Pro permite hasta 10 sin marca.',
+    puntos:nombrePlan()+' permite hasta '+maxP+' puntos por día en la ruta.'+(esPro()?'':' Pro llega a '+LIMITES_PRO.maxPuntosDia+'.'),
+    planillas:esPro()?nombrePlan()+' permite hasta '+maxPl+' planillas PDF propias. Para sumar otra, borrá una que no uses.':'El plan Gratis incluye '+maxPl+' planilla PDF propia, con marca de agua. Pro permite '+LIMITES_PRO.maxPlanillas+' sin marca.',
     calles:'El plan Gratis ordena la ruta en línea recta. Pro la ordena por calles reales.',
     dupla:'El modo Dupla (2 personas en vivo) está incluido en Pro.'
   };
@@ -528,9 +521,9 @@ function abrirModalPlan(motivo){
   }
   // Google Play no permite ofrecer dentro de la app un pago por fuera de la tienda
   const pedir=document.getElementById('planPedir');
-  if(pedir) pedir.style.display=esAppPlay()?'none':'';
+  if(pedir) pedir.style.display=esAppPlay()||(planActual()!=='gratis'&&(diasRestantesPlan()==null||diasRestantesPlan()>30))?'none':''; // a quien ya lo tiene (no de prueba) no se le ofrece
   const dlg=document.getElementById('planDlg');
-  if(dlg) dlg.classList.add('show');
+  if(dlg){dlg.classList.add('show');dlg.firstElementChild.scrollTop=0;}
 }
 function cerrarModalPlan(){
   const dlg=document.getElementById('planDlg');
@@ -563,5 +556,6 @@ async function solicitarActivacionPro(){
       ta.remove();
     }catch(e){}
   }
-  showToast(copiado?'Mensaje copiado. Enviáselo a quien activa los planes.':'No se pudo copiar. Tu email es '+email,!copiado);
+  showToast(copiado?'Mensaje copiado. Si no se abre el correo, mandalo a '+CORREO_SOPORTE:'Escribinos a '+CORREO_SOPORTE);
+  location.href='mailto:'+CORREO_SOPORTE+'?subject='+encodeURIComponent('Quiero LogiMap Pro')+'&body='+encodeURIComponent(msg);
 }

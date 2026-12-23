@@ -98,7 +98,8 @@ function ocrEscribir(){
   const dlg=document.getElementById('ocrDlg'),txt=document.getElementById('ocrTxt');
   txt.value='';document.getElementById('ocrOk').disabled=false;
   document.getElementById('ocrBar').style.display='none';
-  ocrEstado('Escribí o pegá una dirección por línea (calle y altura).',null);
+  document.getElementById('ocrTit').textContent='Escribí o pegá tu lista';
+  ocrEstado('Una dirección por línea, con calle y altura.',null);
   dlg.classList.add('show');setTimeout(()=>txt.focus(),300);
 }
 // localidad sugerida: la más repetida en la lista actual o la última que se usó
@@ -113,6 +114,7 @@ async function ocrArchivo(input){
   if(!file) return;
   ocrSugerirLoc();
   const dlg=document.getElementById('ocrDlg'),txt=document.getElementById('ocrTxt'),ok=document.getElementById('ocrOk');
+  document.getElementById('ocrTit').textContent='Lista leída de la foto';
   txt.value='';ok.disabled=true;dlg.classList.add('show');
   document.getElementById('ocrBar').style.display='block';
   try{
@@ -159,9 +161,10 @@ function ocrArmarRuta(){
   if(!lineas.length){showToast('No hay direcciones para cargar',true);return;}
   const loc=document.getElementById('ocrLoc').value.trim();
   if(!loc){showToast('Escribí la localidad de estas direcciones',true);document.getElementById('ocrLoc').focus();return;}
+  quitarEjemplo(true);
   // mismo límite que al importar un Excel: se cargan las que entran y se avisa
-  const max=topePuntosGratis(),lugar=Math.max(0,max-Math.max(puntos.length,sel.size)),corto=lineas.length>lugar;
-  if(!lugar){hayLugarEnRuta()&&showToast('El plan Gratis permite hasta '+max+' puntos por día',true);return;}
+  const max=topePuntosRuta(),lugar=Math.max(0,max-(esPro()?sel.size:Math.max(puntos.length,sel.size))),corto=lineas.length>lugar;
+  if(!lugar){hayLugarEnRuta()&&showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);return;}
   if(corto) lineas=lineas.slice(0,lugar);
   lsSet('sube:ultloc',loc);
   const base=Date.now().toString(36).toUpperCase(),usados=new Set(puntos.map(p=>p.id));
@@ -177,7 +180,7 @@ function ocrArmarRuta(){
   nuevos.forEach(n=>sel.add(n.id));
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);
   ocrCerrar();renderP();updStats();
-  showToast(nuevos.length+' direcciones cargadas y en la ruta ✓'+(corto?' · el plan Gratis llega hasta '+max:''));
+  showToast(nuevos.length+' direcciones cargadas y en la ruta ✓'+(corto?' · tu plan llega hasta '+max:''));
   if(corto&&typeof abrirModalPlan==='function') setTimeout(()=>abrirModalPlan('puntos'),350);
   setTimeout(()=>geocodificarTodos(true),400);
   triggerAutosave();

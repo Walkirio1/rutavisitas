@@ -16,6 +16,21 @@
 <title>LogiMap</title>
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
+<script>
+// con mala señal puede faltar un archivo de la app: se reintenta una vez sola y, si no, se avisa (a medias no sirve)
+window.addEventListener('error',function(e){
+  var t=e.target;if(!t||!(t.tagName==='SCRIPT'||t.tagName==='LINK')) return;
+  var u=t.src||t.href||'';if(u.indexOf(location.origin)!==0||!/\/(js|css|lib)\//.test(u)||t.hasAttribute('data-opcional')||window._falto||window._appLista) return;
+  window._falto=1;var ya=0;try{ya=sessionStorage.getItem('sube:falto');sessionStorage.setItem('sube:falto',ya?'':'1');}catch(x){ya=1;}
+  if(!ya){setTimeout(function(){location.reload();},1200);return;}
+  var f=function(){var d=document.createElement('div');d.setAttribute('role','alert');
+    d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font:500 17px/1.5 system-ui,sans-serif';
+    d.innerHTML='<div>La app no terminó de cargar.<br>Buscá mejor señal y probá de nuevo.<br>Lo que tenías guardado no se borra.</div><button style="min-height:48px;padding:0 26px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 17px system-ui,sans-serif" onclick="location.reload()">Reintentar</button>';
+    document.body.appendChild(d);};
+  if(document.body) f();else document.addEventListener('DOMContentLoaded',f);
+},true);
+window.addEventListener('load',function(){if(!window._falto){window._appLista=1;try{sessionStorage.removeItem('sube:falto');}catch(x){}}});
+</script>
 <link rel="stylesheet" href="lib/leaflet/leaflet.css"/>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -106,7 +121,7 @@
   <div class="hdr">
     <div class="logo"><img class="hlogo" src="icons/hero.webp" alt=""></div>
     <div style="display:flex;gap:10px;align-items:center">
-      <span id="fechaHdr" style="font-size:11px;color:var(--text-mute)"></span>
+      <span id="fechaHdr" style="font-size:12px;color:var(--text-mute)"></span>
       <button class="dup-btn" id="dupBtn" style="display:none" onclick="dpAbrir()" aria-label="Mi dupla"></button>
       <button class="perfil-btn off" id="perfilBtn" onclick="openPerfil()" aria-label="Mi perfil"><span class="pav"></span><span class="pdot" style="display:none"></span></button>
     </div>
@@ -120,13 +135,14 @@
     <button class="tab"    onclick="showTab(2)"><span class="ti"><img class="tabimg" src="icons/nav-mapa.webp" alt=""></span>Mapa</button>
     <button class="tab tab-cfg" onclick="openCfg()"><span class="ti"><img class="tabimg" src="icons/nav-ajustes.webp" alt=""></span>Ajustes</button>
   </div>
+  <div id="ejBarra" style="display:none"><span>Estás viendo un <b>ejemplo</b></span><button type="button" onclick="quitarEjemplo()">Borrar y empezar</button></div>
   <div id="proxBar" onclick="proxBarClick()" style="display:none;align-items:center;gap:8px;margin:6px 13px 0;padding:7px 12px;border-radius:11px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg-2);border:1px solid var(--line-2);color:var(--text)"></div>
 
   <!-- PANEL DESLIZABLE DE CONFIGURACIÓN -->
   <div class="cfg-overlay" id="cfgOverlay" onclick="closeCfg()"></div>
-  <aside class="cfg-panel" id="cfgPanel" role="dialog" aria-label="Configuración">
+  <aside class="cfg-panel" id="cfgPanel" role="dialog" aria-label="Ajustes">
     <div class="cfg-head">
-      <div class="cfg-title"><svg class="ico" style="vertical-align:-2px"><use href="#i-settings"/></svg> Configuración</div>
+      <div class="cfg-title"><svg class="ico" style="vertical-align:-2px"><use href="#i-settings"/></svg> Ajustes</div>
       <button class="cfg-close" onclick="closeCfg()" aria-label="Cerrar"><svg class="ico" style="vertical-align:-2px"><use href="#i-close"/></svg></button>
     </div>
     <div class="cfg-body">
@@ -196,6 +212,11 @@
         <div class="cfg-tx"><div class="cfg-nm">Cómo se usa</div><div class="cfg-ds">Guía rápida de 5 pasos</div></div>
         <span class="cfg-ar">›</span>
       </button>
+      <button class="cfg-item" onclick="pedirAyuda()">
+        <span class="cfg-ic"><svg class="ico"><use href="#i-chat"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Ayuda</div><div class="cfg-ds">Escribinos si algo no anda o tenés una duda</div></div>
+        <span class="cfg-ar">›</span>
+      </button>
       <button class="cfg-item" onclick="verDiagnostico()">
         <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg></span>
         <div class="cfg-tx"><div class="cfg-nm">Diagnóstico</div><div class="cfg-ds">Información para soporte si algo falla</div></div>
@@ -206,15 +227,15 @@
         <div class="cfg-tx"><div class="cfg-nm">Instalar en el celular</div><div class="cfg-ds">Ícono en pantalla de inicio, sin barra del navegador</div></div>
         <span class="cfg-ar">›</span>
       </button>
-      <div style="text-align:center;font-size:11px;margin-top:14px"><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Términos</a></div>
-      <div id="appVersion" style="text-align:center;font-size:10px;color:var(--text-mute);margin-top:16px"></div>
+      <div style="text-align:center;font-size:12px;margin-top:14px"><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Términos</a></div>
+      <div id="appVersion" style="text-align:center;font-size:12px;color:var(--text-mute);margin-top:16px"></div>
       <div style="text-align:center;margin-top:6px"><button class="sm smh" onclick="actualizarAhora()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-refresh"/></svg> Buscar actualización</button></div>
     </div>
   </aside>
 
   <!-- Barra de "Volver a Configuración" (solo visible en paneles 3-6) -->
   <div class="back-cfg-bar" id="backCfgBar">
-    <button class="back-cfg-btn" onclick="openCfg()"><svg class="ico" style="vertical-align:-2px"><use href="#i-arrow-left"/></svg> Volver a Configuración</button>
+    <button class="back-cfg-btn" onclick="openCfg()"><svg class="ico" style="vertical-align:-2px"><use href="#i-arrow-left"/></svg> Volver a Ajustes</button>
   </div>
 
   <!-- TAB 0: PUNTOS -->
@@ -240,7 +261,7 @@
     </div>
     <div class="sb" id="sbWrap" style="display:none">
       <span class="si"><svg class="ico" style="vertical-align:-2px"><use href="#i-search"/></svg></span>
-      <input type="text" id="qin" placeholder="Buscar nombre, dirección, ID..." oninput="renderP()"/>
+      <input type="text" id="qin" aria-label="Buscar puntos" placeholder="Buscar nombre, dirección, ID..." oninput="renderP()"/>
     </div>
     <div id="bulkActions" style="display:none">
       <button class="sm sma" id="btnAddAll" onclick="agregarTodosARuta()">Cargar todas a la ruta</button>
@@ -250,7 +271,9 @@
     <div class="geo-warn" id="geoWarnP" style="display:none" onclick="toggleFiltroGeoP()"></div>
     <div id="plist"></div>
     <div class="empty" id="pEmpty" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg></span><p>Sin resultados.</p></div>
-    <div class="empty" id="pVacio"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg></span><p>Importá un Excel para cargar los puntos del día.<br/>Los datos se guardan automáticamente.</p></div>
+    <div class="empty" id="pVacio"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg></span><p>¿Primera vez? Mirá cómo funciona con cinco comercios inventados.</p>
+      <button class="btn bd vac-b" type="button" onclick="verEjemplo()"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Probar con un ejemplo</button>
+      <button class="vac-l" type="button" onclick="bajarExcelModelo()"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Bajar un Excel modelo para completar</button></div>
   </div>
 
   <!-- TAB 1: VISITAS -->
@@ -270,7 +293,7 @@
     <div class="flt-info" id="fltInfoV" style="display:none"></div>
     <div id="vlist"></div>
     <button class="btn bd" style="margin-top:14px" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar jornada</button>
-    <div class="empty" id="vEmpty"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg></span><p>Seleccioná puntos en la pestaña Puntos.</p></div>
+    <div class="empty" id="vEmpty"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg></span><p id="vEmptyTx"></p><button class="btn ba vac-b" type="button" onclick="showTab(0)"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span id="vEmptyBt"></span></button></div>
   </div>
 
   <!-- TAB 2: MAPA -->
@@ -301,7 +324,9 @@
       </div>
     </div>
 
-    <div class="empty" id="mapaVacio" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span><p>Importá un Excel en la pestaña Puntos<br/>para ver los puntos en el mapa.</p></div>
+    <div class="empty" id="mapaVacio" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span><p>Cuando cargues tus puntos,<br/>los vas a ver acá en el mapa.</p>
+      <button class="btn ba vac-b" type="button" onclick="showTab(0)"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Cargar mis puntos</button>
+      <button class="btn bd vac-b" type="button" onclick="verEjemplo()"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Probar con un ejemplo</button></div>
   </div>
 
   <!-- TAB 3: HISTORIAL -->
@@ -335,7 +360,7 @@
         <input type="text" id="gClientId" placeholder="123456-abc...apps.googleusercontent.com" autocomplete="off"/>
         <button class="sm sma" onclick="saveClientId()">💾</button>
       </div>
-      <div style="font-size:10px;color:var(--text-mute);line-height:1.5">
+      <div style="font-size:12px;color:var(--text-mute);line-height:1.5">
         <svg class="ico" style="vertical-align:-2px"><use href="#i-lock"/></svg> Se guarda solo en tu dispositivo. <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:#60a5fa">Crear Client ID →</a>
       </div>
     </div>
@@ -349,23 +374,23 @@
 
     <div class="card" style="margin-bottom:10px">
       <span class="stit"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder"/></svg> Carpeta destino en Drive</span>
-      <input type="text" id="folderName" placeholder="Visitas LogiMap" style="margin-bottom:7px"/>
-      <div style="font-size:10px;color:var(--text-mute);line-height:1.5;margin-bottom:8px">
-        Adentro se crea una carpeta por día, por ejemplo <code style="color:#60a5fa">2026-12-22</code>, con el PDF y la foto de cada visita. Se guarda en el Drive de quien completa la planilla.
+      <input type="text" id="folderName" aria-label="Carpeta en Drive" placeholder="Visitas LogiMap" style="margin-bottom:7px"/>
+      <div style="font-size:12px;color:var(--text-mute);line-height:1.5;margin-bottom:8px">
+        Adentro se crea una carpeta por día, por ejemplo <code>2026-12-22</code>, con el PDF y la foto de cada visita. Se guarda en el Drive de quien completa la planilla.
       </div>
       <button class="sm sma" onclick="saveFolderName()"><svg class="ico" style="vertical-align:-2px"><use href="#i-save"/></svg> Guardar nombre</button>
     </div>
 
     <div class="card">
       <span class="stit">Auto-guardar jornada</span>
-      <div style="font-size:11px;color:var(--text-mute);line-height:1.6;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--text-mute);line-height:1.6;margin-bottom:8px">
         Cuando está activo, cada cambio (importar puntos, marcar visitas, etc.) se guarda en un respaldo <strong style="color:var(--text)">oculto</strong> de tu Drive (no aparece entre tus archivos). Si abrís la app en otro dispositivo o al día siguiente, podés <strong style="color:var(--text)">retomar la jornada</strong>.
       </div>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
         <input type="checkbox" id="autosaveChk" onchange="toggleAutosave(this)" style="width:auto;margin:0"/>
         <span style="font-size:12px">Activar auto-guardado</span>
       </label>
-      <div id="lastSyncInfo" style="font-size:10px;color:var(--text-mute);margin-top:8px"></div>
+      <div id="lastSyncInfo" style="font-size:12px;color:var(--text-mute);margin-top:8px"></div>
       <button class="sm sma" style="margin-top:8px" onclick="guardarJornadaAhora()"><svg class="ico" style="vertical-align:-2px"><use href="#i-save"/></svg> Guardar jornada ahora</button>
       <button class="sm smh" style="margin-top:6px" onclick="cargarJornadaDesdeManual()"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder-open"/></svg> Cargar jornada desde Drive</button>
     </div>
@@ -377,7 +402,7 @@
     <div class="card">
       <div style="min-height:36px;padding:4px;background:var(--bg-3);border-radius:8px;border:1px solid var(--line-2);margin-bottom:7px;display:flex;flex-wrap:wrap;align-items:center" id="chips"></div>
       <div style="display:flex;gap:7px">
-        <input type="email" id="ein" placeholder="email@ejemplo.com" onkeydown="if(event.key==='Enter')addEmail()"/>
+        <input type="email" id="ein" aria-label="Correo del destinatario" placeholder="email@ejemplo.com" onkeydown="if(event.key==='Enter')addEmail()"/>
         <button class="sm sma" onclick="addEmail()">+</button>
       </div>
     </div>
@@ -403,11 +428,11 @@
       <div class="plsec">Datos de la visita</div>
       <div class="plubi" id="plUbi"></div>
       <div class="plg">
-        <div><div class="pllb">Fecha</div><input class="pli plau" id="plF" readonly/></div>
-        <div><div class="pllb">Hora</div><input class="pli plau" id="plH" readonly/></div>
-        <div id="plBoxId"><div class="pllb" id="plLbId">ID PS</div><input class="pli plau" id="plI" readonly/></div>
-        <div><div class="pllb">Rubro</div><input class="pli" id="plR" placeholder="Kiosco"/></div>
-        <div class="plgf"><div class="pllb">Dirección</div><input class="pli plau" id="plD" readonly/></div>
+        <div><div class="pllb">Fecha</div><input class="pli plau" id="plF" aria-label="Fecha" readonly/></div>
+        <div><div class="pllb">Hora</div><input class="pli plau" id="plH" aria-label="Hora" readonly/></div>
+        <div id="plBoxId"><div class="pllb" id="plLbId">ID PS</div><input class="pli plau" id="plI" aria-label="ID" readonly/></div>
+        <div><div class="pllb">Rubro</div><input class="pli" id="plR" aria-label="Rubro" placeholder="Kiosco"/></div>
+        <div class="plgf"><div class="pllb">Dirección</div><input class="pli plau" id="plD" aria-label="Dirección" readonly/></div>
       </div>
 
       <!-- CARGA -->
@@ -423,7 +448,7 @@
 
       <!-- OBS -->
       <div class="plsec">Observaciones</div>
-      <textarea class="pli" id="plO" placeholder="Observaciones..." style="resize:vertical;min-height:60px"></textarea>
+      <textarea class="pli" id="plO" aria-label="Observaciones" placeholder="Observaciones..." style="resize:vertical;min-height:60px"></textarea>
 
       <div id="plFotoSec">
       <!-- FOTO -->
@@ -434,7 +459,7 @@
         <div style="font-size:12px;color:#64748b">Tocar para <strong style="color:#1d6fa4">sacar foto</strong></div>
       </label>
       <img id="fotoPrev" class="foto-prev"/>
-      <div id="fotoOk" style="display:none;font-size:11px;color:#059669;font-weight:600;margin-top:5px;text-align:center"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Foto cargada</div>
+      <div id="fotoOk" style="display:none;font-size:12px;color:#059669;font-weight:600;margin-top:5px;text-align:center"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Foto cargada</div>
       <button id="fotoQuit" style="display:none;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:7px;padding:7px;width:100%;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;margin-top:6px" onclick="quitarFoto()">Quitar foto</button>
       </div>
     </div>
@@ -494,6 +519,7 @@
 <script src="js/31-vehiculo.js"></script>
 <script src="js/32-vehiculo-3d.js"></script>
 <script src="js/33-camino.js"></script>
+<script src="js/34-primeros-pasos.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}
@@ -502,13 +528,13 @@ if(document.readyState==='complete')listo();else window.addEventListener('load',
 setTimeout(go,2500);})();</script>
 <div class="dlg" id="ocrDlg">
   <div class="dlgw" style="max-width:380px">
-    <div style="font-weight:800;font-size:15px;margin-bottom:6px">Lista leída de la foto</div>
+    <div style="font-weight:800;font-size:15px;margin-bottom:6px" id="ocrTit">Lista leída de la foto</div>
     <div id="ocrEst" style="font-size:12px;color:var(--text-mute);margin-bottom:10px;line-height:1.5"></div>
     <div id="ocrBar" style="height:6px;border-radius:6px;background:rgba(120,150,200,.25);overflow:hidden;margin-bottom:10px"><div id="ocrBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .3s"></div></div>
-    <textarea id="ocrTxt" rows="9" spellcheck="false" style="width:100%;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.55);color:inherit;font:13px/1.5 'Inter Tight',sans-serif;padding:10px;resize:vertical" placeholder="Una dirección por línea"></textarea>
-    <div style="font-size:11px;color:var(--text-mute);margin:6px 0 12px;line-height:1.45">Una dirección por línea. Corregí lo que haya leído mal antes de armar la ruta. Opcional: <b>ID ; nombre ; dirección</b>.<br>La foto funciona con listas <b>impresas o tipeadas</b>. Si está escrita a mano, escribila o pegala acá.</div>
+    <textarea id="ocrTxt" aria-label="Lista de direcciones" rows="9" spellcheck="false" style="width:100%;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.55);color:inherit;font:13px/1.5 'Inter Tight',sans-serif;padding:10px;resize:vertical" placeholder="Una dirección por línea"></textarea>
+    <div style="font-size:12px;color:var(--text-mute);margin:6px 0 12px;line-height:1.45">Una dirección por línea. Corregí lo que haya leído mal antes de armar la ruta. Opcional: <b>ID ; nombre ; dirección</b>.<br>La foto funciona con listas <b>impresas o tipeadas</b>. Si está escrita a mano, escribila o pegala acá.</div>
     <label for="ocrLoc" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">Localidad</label>
-    <input type="text" id="ocrLoc" placeholder="Ej: Rosario" autocomplete="off" style="width:100%;margin-bottom:12px">
+    <input type="text" id="ocrLoc" aria-label="Localidad" placeholder="Ej: Rosario" autocomplete="off" style="width:100%;margin-bottom:12px">
     <div style="display:grid;gap:8px">
       <button class="btn ba" id="ocrOk" onclick="ocrArmarRuta()">Armar la ruta</button>
       <button class="btn bd" onclick="ocrCerrar()">Cancelar</button>
@@ -516,88 +542,76 @@ setTimeout(go,2500);})();</script>
   </div>
 </div>
 <div class="dlg" id="perfilDlg" onclick="if(event.target===this)closePerfil()">
-  <div class="dlgw perfil">
-    <label class="pav big pedit" for="perfilFoto" id="perfilAv"></label>
-    <input type="file" id="perfilFoto" accept="image/*" style="display:none" onchange="perfilCambiarFoto(this)">
-    <div class="pedit-t">Tocá la foto para cambiarla</div>
-    <input type="text" class="pnom-in" id="perfilNom" placeholder="Tu nombre" autocomplete="name" onchange="perfilGuardarNombre(this.value)">
-    <div class="pmail" id="perfilMail"></div>
-    <div class="pest" id="perfilEst"></div>
-    <div class="pemp">
-      <input type="email" id="perfilEmpresa" placeholder="Correo de la empresa (opcional)" autocomplete="off" inputmode="email" onchange="perfilGuardarEmpresa(this.value)">
-      <div class="pemp-t">Al cerrar el día, esa dirección recibe de tu Drive el aviso con la carpeta de la jornada (planillas, fotos y Excel).</div>
+  <div class="dlgw perfil" role="dialog" aria-label="Tu perfil">
+    <div class="pf-cab"><b>Tu perfil</b><button type="button" class="pf-x" aria-label="Cerrar" onclick="closePerfil()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="pf-yo">
+      <label class="pf-foto pedit" for="perfilFoto"><span class="pav big" id="perfilAv"></span><i title="Cambiar la foto"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></i></label>
+      <input type="file" id="perfilFoto" aria-label="Cambiar la foto" accept="image/*" style="display:none" onchange="perfilCambiarFoto(this)">
+      <div class="pf-datos">
+        <input type="text" class="pnom-in" id="perfilNom" aria-label="Tu nombre" placeholder="Tu nombre" autocomplete="name" onchange="perfilGuardarNombre(this.value)">
+        <div class="pmail" id="perfilMail"></div>
+        <div class="pest" id="perfilEst"></div>
+      </div>
+    </div>
+    <button class="btn gbtn2" id="perfilReco" onclick="closePerfil();connectDrive()"></button>
+    <div class="pinf" id="perfilInf"></div>
+    <div class="pstats" id="perfilStats"></div>
+    <button type="button" class="pf-plan" id="planCard" onclick="abrirModalPlan()">
+      <span class="pf-plan-a"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><b id="planBadge">Plan Gratis</b><i id="planVer">Ver planes ›</i></span>
+      <span class="pf-plan-s" id="planSub"></span>
+      <span class="plan-barra" id="planBarra" style="display:none"><i></i></span>
+    </button>
+    <div class="popc">
+      <div class="popc-t">Mi trabajo</div>
+      <button type="button" class="popc-f pf-ir" onclick="perfilIr(4)"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-file"/></svg><span>Planilla<small id="perfilPla"></small></span><b aria-hidden="true">›</b></button>
+      <button type="button" class="popc-f pf-ir" onclick="perfilIr(5)"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Drive y carpeta<small id="perfilCar"></small></span><b aria-hidden="true">›</b></button>
+    </div>
+    <div class="popc" id="perfilEq"></div>
+    <div class="popc">
+      <div class="popc-t">Durante la visita</div>
+      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-pin"/></svg><span>Registrar ubicación y hora<small>Queda guardado que estuviste en el local</small></span><input type="checkbox" id="optUbi" onchange="optUbiCambio(this.checked)"><i class="popc-sw"></i></label>
+      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-camera"/></svg><span>Sello en las fotos<small>Fecha, hora y lugar en cada foto</small></span><input type="checkbox" id="optSello" onchange="optSelloCambio(this.checked)"><i class="popc-sw"></i></label>
+      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-nav"/></svg><span>Aviso al llegar<small>Abre la planilla a unos 160 m del punto</small></span><input type="checkbox" id="optProx" onchange="optProxCambio(this.checked)"><i class="popc-sw"></i></label>
+      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Notificaciones<small>Al acercarte, por una parada nueva o al subir a Drive</small></span><input type="checkbox" id="optNotif" onchange="optNotifCambio(this.checked)"><i class="popc-sw"></i></label>
+    </div>
+    <div class="popc pemp">
+      <div class="popc-t">Avisar a la empresa</div>
+      <input type="email" id="perfilEmpresa" aria-label="Correo de la empresa" placeholder="Correo de la empresa (opcional)" autocomplete="off" inputmode="email" onchange="perfilGuardarEmpresa(this.value)">
+      <div class="pemp-t">Al cerrar el día recibe la carpeta con las planillas, las fotos y el Excel.</div>
       <button class="sm smh" id="perfilEnviarEmp" style="display:none" onclick="compartirDiaConEmpresa(true)"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> Enviar copia de hoy ahora</button>
     </div>
     <div class="popc">
-      <div class="popc-t">Prueba de visita (opcional)</div>
-      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-pin"/></svg><span>Registrar ubicación y hora<small>Muestra si estás en el local y lo guarda con la visita</small></span><input type="checkbox" id="optUbi" onchange="optUbiCambio(this.checked)"><i class="popc-sw"></i></label>
-      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-camera"/></svg><span>Sello en las fotos<small>Fecha, hora y lugar escritos en cada foto</small></span><input type="checkbox" id="optSello" onchange="optSelloCambio(this.checked)"><i class="popc-sw"></i></label>
-      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-nav"/></svg><span>Aviso automático al llegar (160 m)<small>Abre el cartel de la planilla al acercarte (o avisa a tu compañero si manejás)</small></span><input type="checkbox" id="optProx" onchange="optProxCambio(this.checked)"><i class="popc-sw"></i></label>
-      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Notificaciones en el celular<small>Te avisa al acercarte a un punto, cuando llega una parada o al subir a Drive</small></span><input type="checkbox" id="optNotif" onchange="optNotifCambio(this.checked)"><i class="popc-sw"></i></label>
-    </div>
-    <div class="popc" id="planCard">
-      <div class="popc-t">Plan</div>
-      <div class="plan-badge gratis" id="planBadge">Plan Gratis</div>
-      <div class="plan-sub" id="planSub">Hasta 10 puntos por día, 1 PDF con marca y ruta en línea recta.</div>
-      <div class="plan-acts">
-        <button class="btn ba" type="button" onclick="abrirModalPlan()">Ver Gratis vs Pro / Activar Pro</button>
-        <button class="btn bd" type="button" onclick="refrescarPlanServidor(true)">Actualizar estado</button>
-      </div>
-    </div>
-    <div class="popc">
-      <div class="popc-t">Privacidad</div>
-      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-chart"/></svg><span>Contar mi uso de forma anónima<small>Solo suma "una instalación más". No manda visitas, fotos, direcciones ni datos tuyos</small></span><input type="checkbox" id="optContar" onchange="optContarCambio(this.checked)"><i class="popc-sw"></i></label>
-    </div>
-    <div class="popc" id="perfilEq"></div>
-    <div class="pstats" id="perfilStats"></div>
-    <div class="pinf" id="perfilInf"></div>
-    <div style="display:grid;gap:8px">
-      <button class="btn gbtn2" id="perfilReco" onclick="closePerfil();connectDrive()"></button>
-      <button class="btn bd" onclick="perfilIr(4)"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> Planilla de mi empresa</button>
-      <button class="btn bd" onclick="perfilIr(5)"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg> Drive y carpeta</button>
-      <button class="btn bd" onclick="perfilSalir()"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> Cerrar sesión</button>
-      <button class="btn bd" onclick="perfilEliminarCuenta()" style="color:var(--red,#dc2626)">Eliminar mi cuenta</button>
-      <button class="btn bd" onclick="closePerfil()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg> Cerrar</button>
+      <div class="popc-t">Cuenta y privacidad</div>
+      <label class="popc-f"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-chart"/></svg><span>Contar mi uso de forma anónima<small>No manda visitas, fotos, direcciones ni datos tuyos</small></span><input type="checkbox" id="optContar" onchange="optContarCambio(this.checked)"><i class="popc-sw"></i></label>
+      <button type="button" class="popc-f pf-ir" onclick="perfilSalir()"><svg class="ico pf-ic" aria-hidden="true"><use href="#i-logout"/></svg><span>Cerrar sesión</span></button>
+      <button type="button" class="pf-elim" onclick="perfilEliminarCuenta()">Eliminar mi cuenta</button>
     </div>
   </div>
 </div>
 <div class="dlg" id="planDlg" onclick="if(event.target===this)cerrarModalPlan()">
   <div class="dlgw plan-dlg" role="dialog" aria-labelledby="planDlgTit">
-    <div class="plan-kicker" id="planDlgTit">Tu plan</div>
-    <div class="plan-mail" id="planMail"></div>
-    <div class="plan-estado" id="planEstadoDlg"></div>
-    <div class="plan-motivo" id="planMotivo" style="display:none"></div>
-    <div class="plan-tabla">
-      <div class="plan-fila">
-        <span></span>
-        <span>Gratis<small>$0</small></span>
-        <span>Pro</span>
-      </div>
-      <div class="plan-fila">
-        <span>Puntos por día</span>
-        <span>Hasta 10</span>
-        <span>Ilimitados (500/día)</span>
-      </div>
-      <div class="plan-fila">
-        <span>Optimización de ruta</span>
-        <span>Línea recta</span>
-        <span>Por calles reales</span>
-      </div>
-      <div class="plan-fila">
-        <span>Planillas PDF</span>
-        <span>General + 1 PDF (con marca de agua)</span>
-        <span>Hasta 10 PDFs sin marca de agua</span>
-      </div>
-      <div class="plan-fila">
-        <span>Modo Dupla</span>
-        <span>No incluido</span>
-        <span>Incluido (2 personas en vivo)</span>
-      </div>
+    <div class="ph"><button type="button" class="pf-x" aria-label="Cerrar" onclick="cerrarModalPlan()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="ph-t"><span class="ph-ic"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><span id="planDlgTit">Planes de LogiMap</span></div>
+      <div class="ph-s">Empezá gratis y sumá lo que necesites</div>
+      <div class="ph-e" id="planEstadoDlg"></div>
+      <span class="plan-barra" id="planBarraDlg" style="display:none"><i></i></span>
     </div>
+    <div class="plan-motivo" id="planMotivo" style="display:none"></div>
+    <div class="pc" role="table" aria-label="Gratis, Pro y Empresarial">
+      <div class="pc-f pc-c" role="row"><span class="pc-q" role="columnheader" aria-label="Qué incluye"></span><span class="pc-g" role="columnheader">Gratis</span><span class="pc-p" role="columnheader">Pro</span><span class="pc-e" role="columnheader">Empresarial<i>Próximamente</i></span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Puntos por día</span><span class="pc-g" role="cell"><b>10</b></span><span class="pc-p" role="cell"><b>150</b></span><span class="pc-e" role="cell"><b>500</b></span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Planillas propias</span><span class="pc-g" role="cell"><b>1</b></span><span class="pc-p" role="cell"><b>5</b></span><span class="pc-e" role="cell"><b>10</b></span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Modo Dupla</span><span class="pc-g" role="cell"><span class="pc-no" aria-label="No">–</span></span><span class="pc-p" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span><span class="pc-e" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Ruta ordenada</span><span class="pc-g" role="cell">En recta</span><span class="pc-p" role="cell">Por calles</span><span class="pc-e" role="cell">Por calles</span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Sin marca de agua</span><span class="pc-g" role="cell"><span class="pc-no" aria-label="No">–</span></span><span class="pc-p" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span><span class="pc-e" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span></div>
+      <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Panel para tu equipo</span><span class="pc-g" role="cell"><span class="pc-no" aria-label="No">–</span></span><span class="pc-p" role="cell"><span class="pc-no" aria-label="No">–</span></span><span class="pc-e" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span></div>
+    </div>
+    <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span><b>Panel para tu equipo:</b> solo en Empresarial. El jefe reparte las visitas entre su gente, sin límite de personas.</span></div>
+    <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Todos tienen mapa, fotos, historial y guardado en tu Drive.</span></div>
     <div class="plan-btns">
-      <button class="btn ba" type="button" id="planPedir" onclick="solicitarActivacionPro()">Solicitar activación Pro</button>
-      <button class="btn bd" type="button" onclick="refrescarPlanServidor(true)">Ya me lo activaron · Actualizar</button>
-      <button class="btn bd" type="button" onclick="cerrarModalPlan()">Cerrar</button>
+      <div class="plan-pie"><button class="btn ba" type="button" id="planPedir" onclick="solicitarActivacionPro()">Quiero LogiMap Pro</button></div>
+      <button class="vac-l" type="button" onclick="refrescarPlanServidor(true)"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Actualizar mi plan</button>
+      <div class="plan-mail" id="planMail"></div>
     </div>
   </div>
 </div>

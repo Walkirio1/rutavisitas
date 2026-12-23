@@ -322,7 +322,7 @@ async function geocodificarTodos(silent){
   }
 
   const quedan=puntos.filter(p=>!p.lat).length;
-  let msg=`✓ ${ok} geocodificado${ok!==1?'s':''}`;
+  let msg=`✓ ${ok} ubicado${ok!==1?'s':''} en el mapa`;
   if(fail)msg+=` · ${fail} sin ubicar`;
   if(cortado){
     showToast(`Se cortó la conexión (${ok} ubicados, ${quedan} pendientes). Tocá "Geocodificar pendientes" para seguir`,true);

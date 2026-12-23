@@ -66,10 +66,10 @@ function listasCss(){
 .lst-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--glass);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:transform .12s,border-color .15s,background .15s}
 .lst-chip:active{transform:scale(.97)}
 .lst-chip .lst-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.lst-chip .lst-cnt{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.18);color:var(--text-soft)}
+.lst-chip .lst-cnt{font-size:12px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.18);color:var(--text-soft)}
 .lst-chip.on{border-color:var(--lc,#3b82f6);background:rgba(59,130,246,.14);box-shadow:0 0 0 1px rgba(59,130,246,.18)}
 .lst-chip.on .lst-cnt{background:var(--lc,#3b82f6);color:#fff}
-.lst-tip{margin-top:7px;font-size:11px;color:var(--text-mute);line-height:1.45}
+.lst-tip{margin-top:7px;font-size:12px;color:var(--text-mute);line-height:1.45}
 .lst-pick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .lst-ic{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line-2);background:var(--bg-2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .lst-ic.on{border-color:#3b82f6;background:rgba(59,130,246,.18)}
@@ -79,7 +79,7 @@ function listasCss(){
 .lst-row-ic{font-size:20px;line-height:1;flex-shrink:0}
 .lst-row-info{flex:1;min-width:130px}
 .lst-row-nm{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.lst-row-sb{font-size:11px;color:var(--text-mute);margin-top:2px}
+.lst-row-sb{font-size:12px;color:var(--text-mute);margin-top:2px}
 .lst-row-bt{display:flex;gap:5px;flex-wrap:wrap;flex-basis:100%}`;
   document.head.appendChild(s);
 }
@@ -150,6 +150,7 @@ function puntosSonDeListaActiva(){
 function cargarListaGuardada(id, opts){
   const l=listasGuardadas.find(x=>x.id===id);
   if(!l) return false;
+  quitarEjemplo(true);
   const nuevos=clonarPuntosLista(l.puntos,{icono:l.icono,color:l.color,nombre:l.nombre});
   const aplicar=(modo)=>{
     if(modo==='reemplazar'){
@@ -336,11 +337,11 @@ function abrirGuardarLista(idEditar){
   d.innerHTML=`<div class="dlgw" style="max-width:390px;max-height:90vh;overflow-y:auto">
     <div style="font-weight:800;font-size:16px;margin-bottom:4px">${editando?'Editar lista':'Guardar lista de lugares'}</div>
     <div style="font-size:12px;color:var(--text-mute);margin-bottom:12px">${editando?`${editando.puntos.length} lugares guardados`:`Se guardan los ${puntos.length} lugares actuales con su ubicación en el mapa.`}</div>
-    <label style="display:block;font-size:11px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Nombre de la lista</label>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Nombre de la lista</label>
     <input id="lstNomIn" type="text" class="pli" value="${escapeHtml(nomInit)}" placeholder="Ej: Instituciones, Clubes, Escuelas" style="width:100%;margin-bottom:11px"/>
-    <label style="display:block;font-size:11px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Ícono</label>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Ícono</label>
     <div class="lst-pick" id="lstIcPick">${LISTA_ICONOS.map(ic=>`<button type="button" class="lst-ic${ic===icInit?' on':''}" data-ic="${ic}">${ic}</button>`).join('')}</div>
-    <label style="display:block;font-size:11px;font-weight:700;color:var(--text-soft);margin-bottom:6px">Color</label>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:6px">Color</label>
     <div class="lst-pick" id="lstColPick">${LISTA_COLORES.map(c=>`<button type="button" class="lst-col${c===colInit?' on':''}" data-col="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
     <div style="display:grid;gap:8px;margin-top:8px">
       ${editando
@@ -384,7 +385,7 @@ function abrirGestionListas(){
     return `<div class="lst-row" data-lid="${escapeHtml(l.id)}">
       <div class="lst-row-ic">${escapeHtml(l.icono||'📍')}</div>
       <div class="lst-row-info">
-        <div class="lst-row-nm"><span>${escapeHtml(l.nombre)}</span>${on?'<span style="font-size:10px;color:#10b981;font-weight:700">✓ Activa</span>':''}</div>
+        <div class="lst-row-nm"><span>${escapeHtml(l.nombre)}</span>${on?'<span style="font-size:12px;color:#10b981;font-weight:700">✓ Activa</span>':''}</div>
         <div class="lst-row-sb">${n} lugar${n===1?'':'es'} · ${conGeo} en mapa · ${escapeHtml(l.actualizada||l.creada||'')}</div>
       </div>
       <div class="lst-row-bt">

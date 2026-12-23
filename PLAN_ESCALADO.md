@@ -90,7 +90,7 @@ Para que un jefe de operaciones pague licencias por su equipo, [servidor/panel.h
 | Plan | Precio sugerido | Qué incluye / Qué limita |
 | :--- | :---: | :--- |
 | **Gratis (Individual)** | **$0** | 1 persona. Hasta 20 puntos/día, ruta en línea recta, planilla general + 1 PDF propio (con marca de agua). Sin Dupla ni Panel. |
-| **Pro (Autónomo / Dupla)** | **USD 7–9 / mes** | Puntos ilimitados, optimización por calles reales (OSRM), sin marca de agua, hasta 10 PDFs con detector automático, Modo Dupla (2 personas), sello GPS y reportes 30 días. |
+| **Pro (Autónomo / Dupla)** | **USD 7–9 / mes** | Hasta 150 puntos por día, optimización por calles reales (OSRM), sin marca de agua, hasta 5 PDFs con detector automático, Modo Dupla (2 personas), sello GPS y reportes 30 días. |
 | **Equipos (B2B — Core)** | **USD 39 / mes** *(hasta 5 usuarios)* + **USD 8 / usuario extra** | Todo Pro + Panel de Control con cuentas, **plantilla PDF oficial distribuida al equipo**, reparto geográfico, evidencia centralizada (fotos/PDFs/observaciones), historial multi-día y Excel consolidado. |
 
 ### Costo real de infraestructura seria (50 a 200 usuarios pagos)
