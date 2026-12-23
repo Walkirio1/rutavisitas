@@ -347,13 +347,6 @@ function centrarEnMiUbicacion(){
       actualizarAutoMapa(la,lo,ac,hd);
       mapa.setView([la,lo],Math.max(mapa.getZoom()||15,16));
       showToast('Siguiendo tu ubicación en tiempo real ✓');
-    }else{
-      const ll=[la,lo];
-      miUbicLayer.clearLayers();
-      L.circle(ll,{radius:ac||30,color:'#3b82f6',weight:1,fillOpacity:.12}).addTo(miUbicLayer);
-      L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ef4444',fillOpacity:1}).addTo(miUbicLayer).bindPopup('Tu ubicación');
-      mapa.setView(ll,15);
-      showToast('Centrado en tu ubicación ✓');
     }
   };
   const fail=err=>{

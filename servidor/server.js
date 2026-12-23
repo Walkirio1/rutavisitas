@@ -6,7 +6,8 @@ const OSRM=(process.env.OSRM_URL||'http://osrm:5000').replace(/\/$/,'');
 const PORT=+process.env.PORT||8787,DB=process.env.DB||path.join(__dirname,'datos','verific.db');
 fs.mkdirSync(path.dirname(DB),{recursive:true});
 const APP_DIR=process.env.APP_DIR?path.resolve(process.env.APP_DIR):null; // carpeta de la app (index.html, js/, css/…); si no se define, solo se sirve el panel
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.pdf':'application/pdf','.woff2':'font/woff2'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.pdf':'application/pdf','.woff2':'font/woff2','.pbf':'application/x-protobuf'};
+const mapaPropio=require('./mapa.js').servirMapa(process.env.MAPA_DIR||path.join(path.dirname(DB),'mapa'));
 const db=new DatabaseSync(DB);
 db.exec(`
 PRAGMA journal_mode=WAL;
@@ -343,6 +344,7 @@ http.createServer(async(req,res)=>{
       if(!fs.existsSync(f)){res.writeHead(404);return res.end('No existe');}
       res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-cache'});return res.end(fs.readFileSync(f));
     }
+    if(url.pathname.startsWith('/mapa/')) return await mapaPropio(url.pathname,res); // el mapa propio (público, sin datos de nadie)
     if(url.pathname==='/app') {res.writeHead(302,{Location:'/app/'});return res.end();}
     if(url.pathname.startsWith('/app/')&&APP_DIR){ // la app (PWA) servida desde acá
       let rel=decodeURIComponent(url.pathname.slice(5))||'index.html';if(rel.endsWith('/')) rel+='index.html';

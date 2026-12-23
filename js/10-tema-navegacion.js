@@ -8,7 +8,7 @@ function aplicarTema(){
   document.documentElement.setAttribute('data-theme',oscuro?'dark':'light');
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',oscuro?'#070d1b':'#e9f0fb');
   const e=document.getElementById('temaActual');if(e)e.textContent='Usando: '+TEMAS[t]+' (tocá para cambiar)';
-  if(typeof mapa!=='undefined'&&mapa) setTimeout(()=>mapa.invalidateSize(),100);
+  if(typeof mapa!=='undefined'&&mapa){if(mapa.moderno) mapa.tema();setTimeout(()=>{if(mapa) mapa.invalidateSize();},100);}
 }
 function elegirTema(){
   mostrarDlgEnvio('¿Qué tema querés? El claro se lee mejor al sol; el oscuro es más cómodo de noche.',
@@ -67,7 +67,7 @@ async function siguientePunto(){
     p=cand[0];
     msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nNo pude ver tu ubicación: te muestro el primero de tu ruta. Quedan ${faltan.length}.`;
   }
-  if(mapa) mapa.setView([p.lat,p.lng],16);
+  if(mapa){_seguirAuto=false;mapa.setView([p.lat,p.lng],16);}
   mostrarDlgEnvio(msg,[
     {txt:'🧭 Navegar con '+NAV_APPS[appNav()].nombre,cls:'ba',fn:()=>{window.open(urlNavegar(p.lat,p.lng),'_blank');}},
     ...(typeof dpEsNavegante==='function'&&dpEsNavegante()?[{txt:'📣 Avisarle a mi compañero',cls:'ba',fn:()=>dpAvisarParada(p.id)}]:[]),

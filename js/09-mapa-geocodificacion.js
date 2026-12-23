@@ -74,20 +74,23 @@ function estadoVisita(id){
   return null;
 }
 
-// Inicializar mapa una sola vez
-function initMapa(){
-  if(mapa)return;
-  // Default: Rosario, Argentina
-  mapa = L.map('mapa',{zoomControl:true,attributionControl:true}).setView([-32.9442,-60.6505],12);
+// El mapa de siempre (Leaflet): queda de respaldo del moderno (js/24-mapa-motor.js)
+function crearMapaClasico(){
+  const m=L.map('mapa',{zoomControl:true,attributionControl:true}).setView([-32.9442,-60.6505],12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,
     attribution:'© OSM'
-  }).addTo(mapa);
-  markersLayer = L.layerGroup().addTo(mapa);
+  }).addTo(m);
+  return m;
+}
+// Lo común a los dos mapas; se llama una vez por cada mapa que se crea
+function prepararMapa(){
+  markersLayer = grupoMapa();
   mapa.on('zoomend',marcarTapados);
   mapa.on('zoomend',vehZoom);
   mapa.on('dragstart',()=>{_seguirAuto=false;_mapaArrastrado=true;});
-  miUbicLayer = L.layerGroup().addTo(mapa);
+  miUbicLayer = grupoMapa();
+  pintarBrujula();
   mapa.on('click',e=>{
     if(ubicando===null) return;
     const pt=puntos[ubicando];
@@ -101,8 +104,8 @@ function initMapa(){
     renderMapa();
   });
   // El contenedor puede estar oculto o sin tamaño cuando se crea: se recalcula cada vez que cambia de tamaño
-  try{new ResizeObserver(()=>{if(mapa) mapa.invalidateSize();}).observe(document.getElementById('mapa'));}catch(e){}
-  setTimeout(()=>mapa.invalidateSize(),200);
+  if(!prepararMapa.mira) try{prepararMapa.mira=new ResizeObserver(()=>{if(mapa) mapa.invalidateSize();});prepararMapa.mira.observe(document.getElementById('mapa'));}catch(e){}
+  setTimeout(()=>{if(mapa) mapa.invalidateSize();},200);
 }
 // Si el mapa quedó en blanco (sin tamaño o sin cuadros dibujados), lo redibuja: evita tener que cerrar y abrir la app
 function mapaMas(si){document.getElementById('mapaMas').classList.toggle('show',si);}
@@ -111,6 +114,7 @@ function repararMapa(intento){
   const el=document.getElementById('mapa');
   if(!el||el.style.display==='none'||!el.offsetHeight) return;
   mapa.invalidateSize();
+  if(mapa.moderno) return;
   const hay=el.querySelectorAll('.leaflet-tile-loaded').length;
   if(!hay&&(intento||0)<4){
     mapa.eachLayer(l=>{if(l.redraw) l.redraw();});
@@ -143,7 +147,8 @@ function renderMapa(noFit){
   const pIni=inicioId&&puntos.find(x=>x.id===inicioId);
   const opc=document.getElementById('mapaMasOpc');
   if(opc) opc.innerHTML=`<button class="btn bd" type="button" onclick="mapaMas(false);toggleModoInicio()">${IC('flag')} ${pIni?'Arranco en: '+escapeHtml((pIni.nombre||'').slice(0,22)):'Elegir dónde arranco'}</button>
-    <button class="btn bd" type="button" onclick="mapaMas(false);toggleModoMapa()">${IC('check')} ${modoMarcar?'Dejar de marcar puntos':'Marcar puntos tocando el mapa'}</button>`;
+    <button class="btn bd" type="button" onclick="mapaMas(false);toggleModoMapa()">${IC('check')} ${modoMarcar?'Dejar de marcar puntos':'Marcar puntos tocando el mapa'}</button>
+    <button class="btn bd" type="button" onclick="mapaMas(false);elegirMapa()">${IC('map')} ${mapa.moderno?'Usar el mapa clásico':'Usar el mapa nuevo'}</button>`;
   // si hay un modo activo se ve siempre sobre el mapa, con la forma de salir
   const modo=document.getElementById('mapaModo');
   if(modo) modo.innerHTML=modoInicio?`<button type="button" onclick="toggleModoInicio()">Tocá el punto donde arrancás ${IC('close')}</button>`:(modoMarcar?`<button type="button" onclick="toggleModoMapa()">Tocá los puntos que vas a visitar ${IC('close')}</button>`:'');
@@ -190,7 +195,7 @@ function renderMapa(noFit){
     const icon = est==='ok'?ICON_DONE(ico):(est?ICON_CERRADO(ico):(esInicio?ICON_INICIO(ico):(enRuta?ICON_SEL(ico):ICON_DEF(ico, colLista))));
     // los colores (voy / visitado / cerrado) quedan por encima de los grises
     const prio = (est||enRuta||esInicio)?1:0;
-    const marker = L.marker([p.lat,p.lng],{icon,zIndexOffset:prio*1000}).addTo(markersLayer);
+    const marker = marcaMapa([p.lat,p.lng],{icon,zIndexOffset:prio*1000}).addTo(markersLayer);
     marker._puntoId=p.id;marker._prio=prio;
     const gmUrl = urlNavegar(p.lat,p.lng);
     const rub = typeof rubroDePunto==='function'?rubroDePunto(p):(p.tipo||'');

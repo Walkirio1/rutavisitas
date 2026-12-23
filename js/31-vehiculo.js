@@ -77,7 +77,7 @@ function vehiculoSvg(v,w){
 function vehiculoEscala(z){return z>=16?1:z>=14?.82:.66;} // de lejos, más chico: no tapa los puntos
 function iconoVehiculo(rumbo){
   return L.divIcon({
-    html:`<div class="veh" style="transform:rotate(${rumbo.toFixed(1)}deg) scale(${vehiculoEscala(mapa.getZoom())})">${vehiculoSvg(vehiculoActual(),33)}</div>`,
+    html:(mapa.moderno?'<span class="veh-anillo"></span>':'')+`<div class="veh" style="transform:${mapa.moderno?'':`rotate(${rumbo.toFixed(1)}deg) `}scale(${vehiculoEscala(mapa.getZoom())})">${vehiculoSvg(vehiculoActual(),33)}</div>`,
     className:'veh-caja',iconSize:[44,60],iconAnchor:[22,30],popupAnchor:[0,-30]
   });
 }
@@ -87,32 +87,65 @@ let _veh=null; // {lat,lng,rumbo} lo que se ve · {ancla} último lugar firme ·
 let _vehCuadro=0;
 function vehGiro(de,a){return ((a-de)%360+540)%360-180;} // por el lado corto: de 350° a 10° son 20, no 340
 function vehPintar(){
-  const ll=[_veh.lat,_veh.lng];
+  const ll=[_veh.lat,_veh.lng],m=mapa.moderno;
   _autoMarker.setLatLng(ll);_autoCirculo.setLatLng(ll);
-  const el=_autoMarker.getElement(),d=el&&el.firstElementChild;
-  if(d) d.style.transform=`rotate(${_veh.rumbo.toFixed(1)}deg) scale(${vehiculoEscala(mapa.getZoom())})`;
+  if(m) _autoMarker.girar(_veh.rumbo);
+  const el=_autoMarker.getElement(),d=el&&el.querySelector('.veh');
+  if(d) d.style.transform=(m?'':`rotate(${_veh.rumbo.toFixed(1)}deg) `)+`scale(${vehiculoEscala(mapa.getZoom())})`;
+}
+// el círculo de "más o menos por acá": en el mapa moderno va pegado al vehículo
+function circuloVehiculo(ll,radio){
+  if(!mapa.moderno) return L.circle(ll,{radius:radio,color:'#3b82f6',weight:1,fillOpacity:.12,interactive:false}).addTo(miUbicLayer);
+  return {r:radio,setLatLng(){return this;},setRadius(r){this.r=r;this.pintar();return this;},
+    pintar(){const e=_autoMarker&&_autoMarker.getElement(),a=e&&e.querySelector('.veh-anillo');if(a) a.style.width=a.style.height=Math.min(900,2*this.r/(40075016.7*Math.cos(_veh.lat*Math.PI/180)/256/2**mapa.getZoom())).toFixed(0)+'px';}};
+}
+// ── LA CÁMARA (mapa moderno): te sigue, y si la brújula está prendida gira para que vayas siempre hacia arriba
+let _camRumbo=null,_camT=0;
+function vehCamara(){
+  const gira=mapaGira()&&_veh&&_veh.conRumbo,h=mapa.el.clientHeight||500;
+  if(!gira) _camRumbo=null;else if(_camRumbo===null) _camRumbo=_veh.rumbo;
+  return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:0,left:0,right:0}};
+}
+function vehSeguir(ahora){ // devuelve true si todavía le falta girar
+  if(!mapa.moderno||!_seguirAuto||mapa.gesto) return false;
+  if(ahora<mapa.camHasta) return true;
+  const dt=Math.min(200,ahora-_camT);if(dt<28) return true; // 30 cuadros por segundo alcanzan y cuidan la batería
+  _camT=ahora;
+  const antes=mapa.gl.getPitch(),c=vehCamara();
+  let falta=0;
+  if(_camRumbo!==null){const g=vehGiro(_camRumbo,_veh.rumbo);falta=Math.abs(g);_camRumbo+=falta<.4?g:g*(1-Math.exp(-dt/420));c.bearing=_camRumbo;}
+  if(Math.abs(antes-c.pitch)>1){mapa.camHasta=ahora+620;mapa.gl.easeTo(Object.assign(c,{center:[_veh.lng,_veh.lat],duration:600}));return true;}
+  mapa.gl.jumpTo(Object.assign(c,{center:[_veh.lng,_veh.lat]}));
+  return falta>=.4;
 }
 function vehPaso(){
   _vehCuadro=0;
-  if(!_veh||!_veh.a||!mapa||!_autoMarker) return;
-  const {de,a}=_veh,t=Date.now()-_veh.t0,k=Math.max(0,Math.min(1,t/_veh.dur));
-  const g=Math.max(0,Math.min(1,t/Math.min(700,_veh.dur))),gs=g*g*(3-2*g);
-  _veh.lat=de.lat+(a.lat-de.lat)*k;_veh.lng=de.lng+(a.lng-de.lng)*k;
-  _veh.rumbo=de.rumbo+vehGiro(de.rumbo,a.rumbo)*gs;
-  if(!mapa._animatingZoom) vehPintar();
-  if(k<1||g<1||mapa._animatingZoom) _vehCuadro=requestAnimationFrame(vehPaso);
-  else _veh.a=null;
+  if(!_veh||!mapa||!_autoMarker) return;
+  const ahora=Date.now();let sigue=false;
+  if(_veh.a){
+    const {de,a}=_veh,t=ahora-_veh.t0,k=Math.max(0,Math.min(1,t/_veh.dur));
+    const g=Math.max(0,Math.min(1,t/Math.min(700,_veh.dur))),gs=g*g*(3-2*g);
+    _veh.lat=de.lat+(a.lat-de.lat)*k;_veh.lng=de.lng+(a.lng-de.lng)*k;
+    _veh.rumbo=de.rumbo+vehGiro(de.rumbo,a.rumbo)*gs;
+    if(!mapa._animatingZoom) vehPintar();
+    if(k<1||g<1||mapa._animatingZoom) sigue=true;else _veh.a=null;
+  }
+  if(vehSeguir(ahora)) sigue=true;
+  if(sigue) vehAndar();
 }
+function vehAndar(){if(!_vehCuadro) _vehCuadro=requestAnimationFrame(vehPaso);}
+function soltarVehiculo(){if(_vehCuadro) cancelAnimationFrame(_vehCuadro);_vehCuadro=0;_autoMarker=null;_autoCirculo=null;_veh=null;_camRumbo=null;}
 function vehMover(lat,lng,acc,heading){
   const ahora=Date.now(),radio=Math.max(15,Math.min(acc||25,120));
   const puesto=_veh&&_autoMarker&&miUbicLayer.hasLayer(_autoMarker);
   if(!puesto){
     if(_vehCuadro){cancelAnimationFrame(_vehCuadro);_vehCuadro=0;}
     const r=Number.isFinite(heading)?heading:(_veh?_veh.rumbo:0);
-    _veh={lat,lng,rumbo:r,ancla:{lat,lng},ts:ahora,a:null};
+    _veh={lat,lng,rumbo:r,conRumbo:Number.isFinite(heading)||!!(_veh&&_veh.conRumbo),ancla:{lat,lng},ts:ahora,a:null};
     if(_autoCirculo) miUbicLayer.removeLayer(_autoCirculo);
-    _autoCirculo=L.circle([lat,lng],{radius:radio,color:'#3b82f6',weight:1,fillOpacity:.12,interactive:false}).addTo(miUbicLayer);
-    _autoMarker=L.marker([lat,lng],{icon:iconoVehiculo(r),zIndexOffset:2000}).addTo(miUbicLayer).bindPopup('Estás acá');
+    _autoCirculo=circuloVehiculo([lat,lng],radio);
+    _autoMarker=marcaMapa([lat,lng],{icon:iconoVehiculo(r),zIndexOffset:2000,plano:true}).addTo(miUbicLayer).bindPopup('Estás acá');
+    if(mapa.moderno){_autoMarker.girar(r);_autoCirculo.pintar();}
     if(_seguirAuto) mapa.panTo([lat,lng],{animate:true,duration:.6});
     return;
   }
@@ -122,20 +155,20 @@ function vehMover(lat,lng,acc,heading){
   // parado, el GPS igual baila unos metros: ni se mueve ni gira hasta alejarse de verdad
   if(m<Math.max(4,Math.min(15,(acc||0)*.25))) return;
   const rumbo=Number.isFinite(heading)?heading:(m>8?calcularRumbo(_veh.ancla.lat,_veh.ancla.lng,lat,lng):(_veh.a?_veh.a.rumbo:_veh.rumbo));
-  _veh.ancla={lat,lng};
+  _veh.ancla={lat,lng};if(Number.isFinite(heading)||m>8) _veh.conRumbo=true;
   const salto=m>400||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(salto){
     Object.assign(_veh,{lat,lng,rumbo,a:null});vehPintar();
-    if(_seguirAuto) mapa.panTo([lat,lng],{animate:false});
+    if(_seguirAuto){if(mapa.moderno) _camRumbo=null;mapa.panTo([lat,lng],{animate:false});}
     return;
   }
   // dura lo mismo que tardó en llegar el dato: así un tramo empalma con el otro
   const dur=Math.max(400,Math.min(2500,entre*1.05));
   Object.assign(_veh,{de:{lat:_veh.lat,lng:_veh.lng,rumbo:_veh.rumbo},a:{lat,lng,rumbo},t0:ahora,dur});
-  if(!_vehCuadro) _vehCuadro=requestAnimationFrame(vehPaso);
-  if(_seguirAuto) mapa.panTo([lat,lng],{animate:true,duration:dur/1000,easeLinearity:1});
+  vehAndar();
+  if(_seguirAuto&&!mapa.moderno) mapa.panTo([lat,lng],{animate:true,duration:dur/1000,easeLinearity:1});
 }
-function vehZoom(){if(_veh&&_autoMarker&&miUbicLayer&&miUbicLayer.hasLayer(_autoMarker)) vehPintar();}
+function vehZoom(){if(_veh&&_autoMarker&&miUbicLayer&&miUbicLayer.hasLayer(_autoMarker)){vehPintar();if(mapa.moderno) _autoCirculo.pintar();}}
 
 // ── ELEGIRLO EN AJUSTES (cada toque ya queda guardado)
 function mostrarVehiculo(){const e=document.getElementById('vehActual');if(e)e.textContent='Usando: '+VEHICULOS[vehiculoActual()].nombre+' (tocá para cambiar)';}
@@ -166,7 +199,7 @@ function vehPintarDlg(){
 }
 function vehRefrescar(){
   mostrarVehiculo();vehPintarDlg();
-  if(_veh&&_autoMarker&&mapa) _autoMarker.setIcon(iconoVehiculo(_veh.rumbo));
+  if(_veh&&_autoMarker&&mapa){_autoMarker.setIcon(iconoVehiculo(_veh.rumbo));if(mapa.moderno) _autoCirculo.pintar();}
 }
 function usarVehiculo(k){
   if(!Object.prototype.hasOwnProperty.call(VEHICULOS,k)) return;
