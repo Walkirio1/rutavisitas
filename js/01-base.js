@@ -13,7 +13,28 @@ function ahora(){return new Date().toLocaleTimeString('es-AR',{hour:'2-digit',mi
 const SK_ORDEN='sube:orden';
 // ícono de línea de la app (los símbolos están en index.html)
 const IC=(n,st)=>'<svg class="ico" aria-hidden="true" style="vertical-align:-3px;'+(st||'')+'"><use href="#i-'+n+'"/></svg>';
-let ordenRuta=(function(){try{return JSON.parse(localStorage.getItem('sube:orden'))||[];}catch(e){return [];}})();
+// ── Datos sanos: lo guardado puede venir de una copia dañada, de otro celular o de una versión vieja.
+// Todo lo que entra pasa por acá: lo que no se entiende se descarta y la app siempre abre.
+const esObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const soloObj=a=>Array.isArray(a)?a.filter(esObj):[];
+const enTexto=v=>v==null||typeof v==='object'?'':String(v);
+const enIds=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'||typeof x==='number').map(String):[];
+function puntosSanos(a){
+  const num=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,vistos=new Set();let n=1;
+  return soloObj(a).map(p=>{
+    let id=enTexto(p.id).trim();if(!id||vistos.has(id)){while(vistos.has('P'+n)) n++;id='P'+n;}vistos.add(id);
+    const lat=num(p.lat),lng=num(p.lng),va=lat!==null&&lng!==null&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
+    return {...p,id,nombre:enTexto(p.nombre)||enTexto(p.dir)||'Sin nombre',dir:enTexto(p.dir),localidad:enTexto(p.localidad),tipo:enTexto(p.tipo),rubro:enTexto(p.rubro),obs:enTexto(p.obs),lat:va?lat:null,lng:va?lng:null,geoErr:p.geoErr?enTexto(p.geoErr):null};
+  });
+}
+function visitasSanas(o){
+  const r={};if(esObj(o)) for(const [id,v] of Object.entries(o)) if(esObj(v)) r[id]=v.planilla&&!esObj(v.planilla)?{...v,planilla:undefined}:v;
+  return r;
+}
+const historialSano=a=>soloObj(a).filter(h=>Array.isArray(h.puntos)||esObj(h.visits)).map(h=>({...h,puntos:puntosSanos(h.puntos),visits:visitasSanas(h.visits)}));
+const listasSanas=a=>soloObj(a).filter(l=>Array.isArray(l.puntos)).map((l,i)=>({...l,id:enTexto(l.id)||'l'+i,nombre:enTexto(l.nombre)||'Lista',puntos:puntosSanos(l.puntos)}));
+const planillasSanas=a=>soloObj(a).filter(p=>typeof p.b64==='string').map((p,i)=>{const q={...p,id:enTexto(p.id)||'p'+i,nombre:enTexto(p.nombre)||'Planilla'};if(q.campos!==undefined&&q.campos!==null){if(Array.isArray(q.campos)) q.campos=soloObj(q.campos);else delete q.campos;}return q;});
+let ordenRuta=(function(){try{return enIds(JSON.parse(localStorage.getItem('sube:orden')));}catch(e){return [];}})();
 const SK={
   puntos:'sube:puntos',sel:'sube:sel',visits:'sube:visits',
   historial:'sube:historial',emails:'sube:emails',planillas:'sube:planillas',
@@ -68,9 +89,9 @@ async function hidratarDatosPesados(){
   try{
     const [p,h,l]=await Promise.all([datoGet(SK.planillas),datoGet(SK.historial),datoGet(SK.listas)]);
     let cambioP=false,cambioH=false,cambioL=false;
-    if(p!==null&&p!==undefined){planillas=p;cambioP=true;}else if(planillas&&planillas.length)await datoPut(SK.planillas,planillas);
-    if(h!==null&&h!==undefined){historial=h;cambioH=true;}else if(historial&&historial.length)await datoPut(SK.historial,historial);
-    if(l!==null&&l!==undefined){listasGuardadas=l;cambioL=true;}else if(listasGuardadas&&listasGuardadas.length)await datoPut(SK.listas,listasGuardadas);
+    if(p!==null&&p!==undefined){planillas=planillasSanas(p);cambioP=true;}else if(planillas&&planillas.length)await datoPut(SK.planillas,planillas);
+    if(h!==null&&h!==undefined){historial=historialSano(h);cambioH=true;}else if(historial&&historial.length)await datoPut(SK.historial,historial);
+    if(l!==null&&l!==undefined){listasGuardadas=listasSanas(l);cambioL=true;}else if(listasGuardadas&&listasGuardadas.length)await datoPut(SK.listas,listasGuardadas);
     if(cambioP){if(typeof renderPlanillas==='function')renderPlanillas();if(typeof aplicarPlantilla==='function')aplicarPlantilla();}
     if(cambioH&&typeof renderH==='function')renderH();
     if(cambioL){if(typeof renderListas==='function')renderListas();if(typeof renderListasMapa==='function')renderListasMapa();}
@@ -78,9 +99,9 @@ async function hidratarDatosPesados(){
 }
 
 // ── ESTADO
-let puntos   = lsGet(SK.puntos)    || [];
-let sel      = new Set(lsGet(SK.sel) || []);
-let visits   = lsGet(SK.visits)    || {};
+let puntos   = puntosSanos(lsGet(SK.puntos));
+let sel      = new Set(enIds(lsGet(SK.sel)));
+let visits   = visitasSanas(lsGet(SK.visits));
 
 // ── VISITAS: van a localStorage y también a IndexedDB. Con muchas firmas localStorage se llena; ahí manda IndexedDB.
 // Cada copia lleva su marca de tiempo, y al abrir se usa la más nueva.
@@ -109,7 +130,7 @@ async function hidratarVisits(){
   for(let i=0;i<3&&!g;i++){g=await datoGet(SK.visits);if(!g&&localStorage.getItem(SK.visits)!==null) break;}
   if(g&&g.visits&&Number(g.ts)>_visitsTsLocal()){
     // lo que haya cambiado mientras se leía queda por encima de lo guardado
-    const antes=JSON.parse(_visitsAlAbrir),nuevas={...g.visits};
+    const antes=JSON.parse(_visitsAlAbrir),nuevas=visitasSanas(g.visits);
     for(const id of Object.keys(visits)) if(JSON.stringify(visits[id])!==JSON.stringify(antes[id])) nuevas[id]=visits[id];
     visits=nuevas;_visitsUltTs=Number(g.ts);
     try{if(typeof renderV==='function')renderV();if(typeof updStats==='function')updStats();}catch(e){}
@@ -217,11 +238,11 @@ function comprimirFoto(file,maxLado=1280,calidad=.72){
     img.src=url;
   });
 }
-let historial= lsGet(SK.historial) || [];
-let emails   = lsGet(SK.emails)    || [];
-let planillas= lsGet(SK.planillas) || [];
+let historial= historialSano(lsGet(SK.historial));
+let emails   = enIds(lsGet(SK.emails));
+let planillas= planillasSanas(lsGet(SK.planillas));
 let plDefId  = lsGet(SK.plDef) || null; // null = planilla oficial incluida
-let listasGuardadas = lsGet(SK.listas) || [];
+let listasGuardadas = listasSanas(lsGet(SK.listas));
 let listaActivaId   = lsGet(SK.listaActiva) || null;
 
 // modal state

@@ -295,7 +295,7 @@ function renderDriveTab(){
   const info=document.getElementById('drvConnInfo');
   if(info){
     if(drv.connected){
-      info.innerHTML=`Conectado como <strong style="color:#10b981">${drv.user||'tu cuenta'}</strong>`;
+      info.innerHTML=`Conectado como <strong style="color:#10b981">${escapeHtml(drv.user||'tu cuenta')}</strong>`;
       document.getElementById('btnConnect').style.display='none';
       document.getElementById('btnDisconnect').style.display='block';
     }else{

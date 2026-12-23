@@ -14,13 +14,13 @@ function renderPlanillas(){
   const maxPl=(typeof limitesActuales==='function'?limitesActuales().maxPlanillas:10)||10;
   document.getElementById('plCount').textContent=planillas.length?`(${planillas.length}/${maxPl})`:'';
   plEmpty.style.display='none';
-  const fila=(nombre,sub,activa,onclick,extra,abajo,verbo)=>`
+  const fila=(nombre,sub,activa,onclick,extra,abajo,verbo,id)=>`
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 13px;background:var(--bg-2);border:1px solid ${activa?'rgba(16,185,129,.5)':'var(--line-2)'};border-radius:11px;margin-bottom:6px">
       <div style="flex:1;min-width:100px">
         <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(nombre)}</div>
         <div style="font-size:12px;color:var(--text-mute);margin-top:2px">${sub}</div>
       </div>
-      ${activa?'<span style="font-size:13px;color:var(--ok-tx);font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" onclick="${onclick}">${verbo||'Usar'}</button>`}
+      ${activa?'<span style="font-size:13px;color:var(--ok-tx);font-weight:700;white-space:nowrap">✓ En uso</span>':`<button class="sm sma" data-id="${escapeHtml(id||'')}" onclick="${onclick}">${verbo||'Usar'}</button>`}
       ${extra||''}
       ${abajo?`<div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">${abajo}</div>`:''}
     </div>`;
@@ -30,7 +30,7 @@ function renderPlanillas(){
     (tieneMiPlanilla()||modo==='sube'?fila('Planilla de mi empresa','Solo en tu cuenta',modo==='sube',"setPlModo('sube')",''):'')+
     planillas.map(pl=>{
       const falta=!pl.campos&&!pl.oficialEquipo&&!tieneMiPlanilla();
-      return fila(pl.nombre,falta?'Falta terminarla':'PDF · '+(pl.campos?pl.campos.length+' lugares':(pl.firma?'con firma':'guardada el '+escapeHtml(pl.fecha||''))),hayDef&&plDefId===pl.id,falta?`abrirDisenador('${pl.id}',true)`:`setPlDef('${pl.id}')`,`${falta?'':`<button class="sm smh" onclick="abrirDisenador('${pl.id}')">Editar</button>`}<button class="sm smh" onclick="plOpciones('${pl.id}')" aria-label="Más opciones">⋮</button>`,'',falta?'Terminar':'');
+      return fila(pl.nombre,falta?'Falta terminarla':'PDF · '+(pl.campos?pl.campos.length+' lugares':(pl.firma?'con firma':'guardada el '+escapeHtml(pl.fecha||''))),hayDef&&plDefId===pl.id,falta?'abrirDisenador(this.dataset.id,true)':'setPlDef(this.dataset.id)',`${falta?'':`<button class="sm smh" data-id="${escapeHtml(pl.id)}" onclick="abrirDisenador(this.dataset.id)">Editar</button>`}<button class="sm smh" data-id="${escapeHtml(pl.id)}" onclick="plOpciones(this.dataset.id)" aria-label="Más opciones">⋮</button>`,'',falta?'Terminar':'',pl.id);
     }).join('');
 }
 
@@ -266,7 +266,7 @@ function cpAbrir(id){
   _cpDest=id;const dest=planillas.find(p=>p.id===id);
   const fuentes=planillas.filter(p=>p.id!==id&&p.campos&&p.campos.length);
   document.getElementById('cpTxt').textContent='Elegí de cuál planilla copiar los campos para «'+dest.nombre+'».'+(dest.campos&&dest.campos.length?' Los que tiene ahora se reemplazan.':'')+' Después podés ajustarlos en Campos.';
-  document.getElementById('cpLista').innerHTML=fuentes.map(p=>`<button type="button" class="cp-f" onclick="cpHacer('${p.id}')"><span class="aj-i">${IC("file")}</span><span><b>${escapeHtml(p.nombre)}</b><small>${p.campos.length} campos</small></span></button>`).join('');
+  document.getElementById('cpLista').innerHTML=fuentes.map(p=>`<button type="button" class="cp-f" data-id="${escapeHtml(p.id)}" onclick="cpHacer(this.dataset.id)"><span class="aj-i">${IC("file")}</span><span><b>${escapeHtml(p.nombre)}</b><small>${p.campos.length} campos</small></span></button>`).join('');
   document.getElementById('cpDlg').classList.add('show');
 }
 function cpCerrar(){document.getElementById('cpDlg').classList.remove('show');}

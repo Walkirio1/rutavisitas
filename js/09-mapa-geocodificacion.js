@@ -25,6 +25,7 @@ const PIN_SVG_ICONS={
 };
 function makeIcon(color, icono){
   const hayIc=Boolean(icono);
+  if(!/^#[0-9a-f]{3,8}$/i.test(color)) color='#94a3b8';
   const w=hayIc?38:34,h=hayIc?52:48;
   const circ=hayIc?'<circle cx="15" cy="15.3" r="10.8" fill="#000" opacity=".22"/><circle cx="15" cy="14.5" r="10.5" fill="#fff"/>':'<circle cx="15" cy="15.7" r="6.3" fill="#000" opacity=".25"/><circle cx="15" cy="15" r="6" fill="#fff"/>';
   const glifo=hayIc?(PIN_SVG_ICONS[icono]||`<text x="15" y="19" text-anchor="middle" font-size="13" fill="#1e293b">${escapeHtml(icono)}</text>`):'';

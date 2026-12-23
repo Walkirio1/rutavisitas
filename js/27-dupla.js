@@ -214,8 +214,8 @@ function dpAplicar(est){
   // el verificador recibe la ruta que arma el navegante
   if(d.rol==='verificador'&&Array.isArray(est.puntos)){
     const loc=new Map(puntos.map(p=>[String(p.id),p]));
-    puntos=est.puntos.map(p=>{const x=loc.get(String(p.id));return {id:String(p.id),nombre:p.nombre||'',dir:p.dir||'',localidad:p.localidad||'',tipo:p.tipo||'',obs:x?x.obs||'':'',lat:p.lat!=null?p.lat:(x?x.lat:null),lng:p.lng!=null?p.lng:(x?x.lng:null),geoErr:x?x.geoErr:null};});
-    sel=new Set((est.sel||[]).map(String));ordenRuta=(est.orden||[]).map(String);
+    puntos=puntosSanos(est.puntos).map(p=>{const x=loc.get(String(p.id));return {id:String(p.id),nombre:p.nombre||'',dir:p.dir||'',localidad:p.localidad||'',tipo:p.tipo||'',obs:x?x.obs||'':'',lat:p.lat!=null?p.lat:(x?x.lat:null),lng:p.lng!=null?p.lng:(x?x.lng:null),geoErr:x?x.geoErr:null};});
+    sel=new Set(enIds(est.sel));ordenRuta=enIds(est.orden);
     lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);lsSet(SK_ORDEN,ordenRuta);cambio=true;
     if(puntos.some(p=>p.lat==null&&!p.geoErr)&&typeof geocodificarTodos==='function') setTimeout(()=>geocodificarTodos(true),400);
   }
@@ -223,6 +223,7 @@ function dpAplicar(est){
   if(d.rol==='navegante'&&est.visitas){
     const mios=new Set(puntos.map(p=>String(p.id)));
     Object.entries(est.visitas).forEach(([id,v])=>{
+      if(!esObj(v)) return;
       if(!mios.has(id)) return; // de un punto que ya se cerró: no se vuelve a sumar
       if(!visits[id]||!visits[id].done){const f=new Date(v.ts);visits[id]={done:true,remoto:true,planilla:{fecha:f.toLocaleDateString('es-AR'),hora:f.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}),cierra:v.estado==='cerrado',por:v.por||'',irr:!!v.irr}};cambio=true;eqReportarRemota(id,v);}
       else if(visits[id].remoto&&visits[id].planilla&&visits[id].planilla.cierra!==(v.estado==='cerrado')){visits[id].planilla.cierra=v.estado==='cerrado';cambio=true;}
