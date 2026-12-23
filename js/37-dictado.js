@@ -91,7 +91,7 @@ function _ciudadEn(s){
   return null;
 }
 function listaDeVoz(texto){
-  let t=String(texto||'').normalize('NFC').replace(/\r/g,'').replace(/[¿?¡!"“”]/g,' '),loc='';
+  let t=String(texto||'').normalize('NFC').replace(/\r/g,'').replace(/(\d{1,2}):(\d{2})(?!\d)(?:\s*(?:hs?\b\.?|[ap]\.?\s?m\b\.?))?/gi,'$1$2').replace(/(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g,'$1').replace(/\bn\s?[.]?\s?[º°]\s*(?=\d)/gi,'').replace(/[¿?¡!"“”]/g,' '),loc='';
   // "todo en Rosario", "son todas de Funes"
   t=t.replace(/(?:^|[\s,;.])(?:(?:y |son |es |est[aá]n? )*(?:todos?|todas?)(?: (?:es|son|est[aá]n?|las direcciones|los lugares|esto|eso))*(?: (?:en|de))(?: la ciudad de| la localidad de)?) ([^\n,;.\d]+)/giu,(m,c)=>{
     const k=_ciudadEn(c.trim());loc=_ciudadBien(k?k[0]:c.trim());return '\n'+(k?k[1]:'');});
@@ -172,7 +172,9 @@ function listaDeVoz(texto){
 // ── Pantalla: escuchar → revisar → cargar
 const SK_DIC='sube:dictado';
 let _dic=null; // {lugares, loc, texto, vivo, sesion, rec, oyendo, vista, aviso}
-const _RecVoz=()=>window.SpeechRecognition||window.webkitSpeechRecognition||null;
+// En el iPhone el reconocedor del navegador se cuelga con la app instalada y no deja ni cerrar: ahí se usa siempre el micrófono del teclado
+const _vozIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const _RecVoz=()=>_vozIOS()?null:window.SpeechRecognition||window.webkitSpeechRecognition||null;
 const _dicEl=id=>document.getElementById(id);
 function dictarLista(){
   const g=lsGet(SK_DIC),vale=g&&Array.isArray(g.lugares)&&g.lugares.length&&Date.now()-(g.ts||0)<12*36e5;
@@ -180,7 +182,8 @@ function dictarLista(){
   let d=_dicEl('dicDlg');
   if(!d){d=document.createElement('div');d.id='dicDlg';d.className='dlg alto';document.body.appendChild(d);}
   d.classList.remove('quieto');d.classList.add('show');setTimeout(()=>d.classList.add('quieto'),400);
-  if(_dic.lugares.length) dicRevisar();else dicPintar(_RecVoz()&&!lsGet('sube:dicteclado')?'voz':'teclado');
+  if(_dic.lugares.length){dicRevisar();return;}
+  const v=_RecVoz()&&!lsGet('sube:dicteclado');dicPintar(v?'voz':'teclado');if(!v) _dicEl('dicEscr').focus();
 }
 function dicGuardar(){if(_dic&&_dic.lugares.length) lsSet(SK_DIC,{lugares:_dic.lugares,loc:_dic.loc,ts:Date.now()});else lsDel(SK_DIC);}
 function dicCerrar(){
@@ -192,7 +195,7 @@ function dicCerrar(){
   if(n) showToast('Guardé lo que dictaste. Tocá «Dictá tu lista» para seguir');
 }
 function dicPintar(vista){
-  _dic.vista=vista;
+  _dic.vista=vista;_dicEl('dicDlg').classList.toggle('dic-te',vista==='teclado');
   const cab=t=>`<div class="cu-h"><b>${t}</b><button type="button" class="pf-x" onclick="dicCerrar()" aria-label="Cerrar">${IC('close')}</button></div>`;
   const ej='<div class="dic-ej"><small>Por ejemplo</small>«Córdoba 1452, San Martín al 780, kiosco Pepe en Mitre 910, todo en Rosario»</div>';
   const pie=`<button type="button" class="btn ba" id="dicListo" onclick="dicListo()">Ver la lista</button>`;
@@ -204,8 +207,8 @@ function dicPintar(vista){
     <div id="dicEj">${ej}</div>${pie}
     <button type="button" class="dic-otro" onclick="dicTeclado()">Usar el micrófono del teclado</button>`:cab('Dictá tu lista')+`
     ${_dic.aviso?`<div class="av-nota ambar" style="margin:0 0 14px">${escapeHtml(_dic.aviso)}</div>`:''}
-    <p>Tocá el cuadro y después el <b>micrófono del teclado</b> ${IC('mic')}. Hablá tranquilo, la app ordena la lista.</p>
-    <textarea id="dicEscr" rows="6" aria-label="Lo que dictás" spellcheck="false" placeholder="Córdoba 1452, San Martín al 780, kiosco Pepe en Mitre 910…" oninput="dicEscribe(this.value)"></textarea>
+    <p>Tocá el <b>micrófono del teclado</b> ${IC('mic')} y hablá. La app ordena la lista.</p>
+    <textarea id="dicEscr" rows="4" aria-label="Lo que dictás" spellcheck="false" placeholder="Córdoba 1452, San Martín al 780, kiosco Pepe en Mitre 910…" oninput="dicEscribe(this.value)"></textarea>
     <p class="cu-ay" id="dicEst" role="status"></p>${pie}
     ${_RecVoz()?'<button type="button" class="dic-otro" onclick="dicVolverVoz()">Probar con el botón de micrófono</button>':''}`)+'</div>';
   dicMostrar();
@@ -281,7 +284,7 @@ function dicEscuchar(){
   dicMostrar();
 }
 function dicAsentar(yo){yo.texto=[yo.texto,...yo.sesion,yo.vivo].filter(Boolean).join('\n');yo.sesion=[];yo.vivo='';}
-function dicFin(aviso){const r=_dic.rec;_dic.rec=null;_dic.oyendo=false;if(r) try{r.abort();}catch(e){}dicAsentar(_dic);if(aviso) _dic.aviso=aviso;dicMostrar();}
+function dicFin(aviso){const r=_dic.rec;_dic.rec=null;_dic.oyendo=false;if(r) setTimeout(()=>{try{r.abort();}catch(e){}},60);dicAsentar(_dic);if(aviso) _dic.aviso=aviso;dicMostrar();}
 function dicParar(){if(!_dic) return;if(_dic.rec||_dic.oyendo) dicFin();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible') dicParar();});
 function dicSumar(){
@@ -297,7 +300,7 @@ function dicListo(){
 }
 const dicRaro=x=>x.duda?'¿Cuál es el nombre y cuál la calle?':!x.dir.trim()?'Falta la dirección':!pareceDir(x.dir)?'Le falta la altura':'';
 function dicRevisar(){
-  _dic.vista='rev';dicGuardar();
+  _dic.vista='rev';dicGuardar();_dicEl('dicDlg').classList.remove('dic-te');
   const l=_dic.lugares,n=l.length,mal=l.filter(dicRaro).length,falta=l.some(x=>!x.loc);
   const loc=_dic.loc||localidadSugerida();
   _dicEl('dicDlg').innerHTML=`<div class="dlgw cu dic" role="dialog" aria-label="Revisar la lista">

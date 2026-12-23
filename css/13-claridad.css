@@ -392,3 +392,5 @@
 .cu .dic-f .dic-d{font-weight:600}.cu .dic-f .dic-n{font-weight:600}.cu .dic-f .dic-n:not(:placeholder-shown)+.dic-d{font-weight:400;color:var(--text-soft)}.dic-f small{display:block;padding:0 6px;font-size:13.5px;color:var(--text-soft)}.dic-f small.r{color:#b45309;font-weight:500}:root[data-theme="dark"] .dic-f small.r{color:#fdb022}
 .dic-f>button{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text-soft);cursor:pointer}.dic-f>button .ico{width:20px;height:20px}
 #dicDlg.quieto,#dicDlg.quieto .dlgw{animation:none!important;transition:none!important}
+#dicDlg.dic-te{align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 14px)!important}
+#dicDlg.dic-te textarea{resize:none}
