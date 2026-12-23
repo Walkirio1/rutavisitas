@@ -19,6 +19,7 @@ services:
     container_name: verific-osrm
     restart: unless-stopped
     profiles: ["calles"]
-    command: osrm-routed --algorithm mld --max-table-size 120 /data/zona.osrm
+    # ERROR: sin registro de pedidos, porque llevan las coordenadas de la gente
+    command: osrm-routed --verbosity ERROR --algorithm mld --max-table-size 120 /data/zona.osrm
     volumes:
       - ${DATOS_DIR:-./datos}/osrm:/data:ro

@@ -128,7 +128,7 @@ class MapaGL{
     g.on('moveend',()=>{if(this.gesto&&!g.isMoving()) this.gesto=false;this.ordenar();this.pedirAlturas();});
     g.on('rotate',()=>this.brujula());
     g.on('move',()=>vehPintar3d());
-    g.on('style.load',()=>{this._alt=0;this.pedirAlturas();});
+    g.on('style.load',()=>{this._alt=0;this.pedirAlturas();if(mapa===this) pintarCamino();});
     g.on('error',e=>{if(e&&e.sourceId==='m') this.fallas=(this.fallas||0)+1;});
     g.on('sourcedata',e=>{if(e.sourceId==='m'&&e.tile&&e.tile.state==='loaded') this.vivos=(this.vivos||0)+1;});
     this.grupos=[];
@@ -160,7 +160,7 @@ class MapaGL{
     const r=b.reduce((a,p)=>a.extend([p[1],p[0]]),new maplibregl.LngLatBounds([b[0][1],b[0][0]],[b[0][1],b[0][0]])),m=o&&o.padding?o.padding[0]:0;
     if(!this.el.clientHeight) return this;
     this.gl.setPadding({top:0,bottom:0,left:0,right:0});
-    this.gl.fitBounds(r,{padding:{top:m+14,left:m-10,right:m-10,bottom:m+90},maxZoom:((o&&o.maxZoom)||18)-1,bearing:0,pitch:0,duration:this.usado?600:0});this.usado=true;return this;
+    this.gl.fitBounds(r,{padding:{top:m+14,left:m-10,right:m-10,bottom:m+90+((o&&o.abajo)||0)},maxZoom:((o&&o.maxZoom)||18)-1,bearing:0,pitch:0,duration:this.usado?600:0});this.usado=true;return this;
   }
   latLngToLayerPoint(ll){return this.gl.project(_ll(ll));}
   getContainer(){return this.gl.getCanvasContainer();}

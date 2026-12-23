@@ -54,3 +54,18 @@
 :root[data-theme="dark"] .veh-ver.tresd{background:radial-gradient(ellipse at 50% 62%,#43536d 0,#27344a 55%,#182235 100%)}
 .veh-mini:has(canvas){background:linear-gradient(#eef2f7,#dbe3ed)}
 :root[data-theme="dark"] .veh-mini:has(canvas){background:linear-gradient(#33425a,#222e43)}
+/* camino hasta un punto */
+#caminoCard{display:none;width:100%;background:var(--bg-1);color:var(--text);border:1px solid var(--line-2);border-radius:16px;padding:12px;box-shadow:0 8px 24px -8px rgba(15,23,42,.45)}
+.mpie.con-camino #caminoCard{display:block}
+#t2 .mpie.con-camino #mapaLeyenda,.mpie.con-camino>.btn{display:none!important}
+.cam-fila{display:flex;align-items:flex-start;gap:8px}
+.cam-txt{flex:1;min-width:0}
+.cam-nums{font-size:20px;font-weight:700;line-height:1.2}
+.cam-nom{font-size:14px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam-nota{font-size:12.5px;color:var(--text-soft);margin-top:1px}
+.cam-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:50%;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cam-x .ico{width:20px;height:20px}
+.cam-bts{display:flex;gap:8px;margin-top:10px}
+.cam-b{flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-1);color:var(--text);font:600 14.5px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.cam-b .ico{width:17px;height:17px;flex:none}
+.cam-ir{flex-grow:1.45;white-space:nowrap;background:#2563eb;border-color:#2563eb;color:#fff}

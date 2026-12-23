@@ -123,7 +123,7 @@ let _camRumbo=null,_camT=0;
 function vehCamara(){
   const gira=mapaGira()&&_veh&&_veh.conRumbo,h=mapa.el.clientHeight||500;
   if(!gira) _camRumbo=null;else if(_camRumbo===null) _camRumbo=_veh.rumbo;
-  return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:0,left:0,right:0}};
+  return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:_camino?150:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:_camino?150:0,left:0,right:0}};
 }
 function vehSeguir(ahora){ // devuelve true si todavía le falta girar
   if(!mapa.moderno||!_seguirAuto||mapa.gesto) return false;

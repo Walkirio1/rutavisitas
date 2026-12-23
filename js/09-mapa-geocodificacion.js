@@ -94,6 +94,7 @@ function prepararMapa(){
   mapa.on('zoomend',vehZoom);
   mapa.on('dragstart',()=>{_seguirAuto=false;_mapaArrastrado=true;});
   miUbicLayer = grupoMapa();
+  pintarCamino();
   pintarBrujula();
   mapa.on('click',e=>{
     if(ubicando===null) return;
@@ -130,6 +131,7 @@ function repararMapa(intento){
 function renderMapa(noFit){
   if(typeof renderListasMapa==='function') renderListasMapa();
   if(!mapa)return;
+  caminoRevisar();
   markersLayer.clearLayers();
 
   const conGeo = puntos.filter(p=>p.lat&&p.lng);
@@ -210,6 +212,7 @@ function renderMapa(noFit){
       <div class="popup-dir">${escapeHtml(p.dir)}</div>
       <div class="popup-id">ID: ${escapeHtml(p.id)}${p.localidad?' · '+escapeHtml(p.localidad):''}</div>
       <a href="${gmUrl}" target="_blank" rel="noopener" class="popup-btn gm"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg> Ir con ${NAV_APPS[appNav()].nombre}</a>
+      <button class="popup-btn" style="margin-top:5px" data-id="${escapeHtml(p.id)}" onclick="verCamino(this.dataset.id)">${IC('map')} Ver el camino acá</button>
       <button class="popup-btn" style="margin-top:5px;background:${esInicio?'#f97316':''};color:${esInicio?'#fff':''}" data-id="${escapeHtml(p.id)}" onclick="fijarInicio(this.dataset.id)">${IC('flag')} ${esInicio?'Arrancás acá (quitar)':'Arrancar desde acá'}</button>
       <button class="popup-btn" style="margin-top:5px" data-id="${escapeHtml(p.id)}" onclick="toggleSelFromMap(this.dataset.id)">${enRuta?'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> En ruta':'<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Agregar a ruta'}</button>
       <button class="popup-btn" style="margin-top:5px;${est==='ok'?'':'background:#10b981;color:#fff'}" data-id="${escapeHtml(p.id)}" onclick="toggleHechaFromMap(this.dataset.id)">${est==='ok'?'↩ Desmarcar hecha':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Marcar como hecha'}</button>
@@ -273,7 +276,7 @@ function calcularRumbo(aLat,aLng,bLat,bLng){
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
 }
 function actualizarAutoMapa(lat,lng,acc,heading){
-  if(mapa&&miUbicLayer) vehMover(lat,lng,acc,heading);
+  if(mapa&&miUbicLayer){vehMover(lat,lng,acc,heading);caminoAvanzar(lat,lng,acc);}
 }
 
 // Resultados de la búsqueda manual de un punto
