@@ -1,6 +1,6 @@
 // Versión, ajuste de pantalla iPhone, instalar como app, modo sin señal
 // ── VERSIÓN (se ve en Configuración para saber qué versión está cargada)
-const APP_VERSION='2026-12-22 · 122';
+const APP_VERSION='2026-12-22 · 123';
 const esAppNativa=()=>!!(typeof window!=='undefined'&&window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
 // Abierta desde la app de Google Play (Android abre esta misma web en pantalla completa). Se recuerda solo en esta
 // ventana: Chrome comparte los datos guardados con la app, y en Chrome común no tiene que figurar como Play.

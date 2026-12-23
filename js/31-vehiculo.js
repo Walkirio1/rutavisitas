@@ -75,11 +75,29 @@ function vehiculoSvg(v,w){
   return `<svg width="${w}" height="${Math.round(w*88/48)}" viewBox="0 0 48 88" aria-hidden="true">${(VEH_DEFS+VEHICULOS[v].svg).replace(/@/g,p).replace(/\{([ombclgh])\}/g,(_,k)=>t[k])}</svg>`;
 }
 function vehiculoEscala(z){return z>=16?1:z>=14?.82:.66;} // de lejos, más chico: no tapa los puntos
+const VEH_LADO=160; // lienzo del vehículo en el mapa, con lugar para la luz de los faros
 function iconoVehiculo(rumbo){
+  const v=vehiculoActual(),tresd=veh3dListo(v);
   return L.divIcon({
-    html:(mapa.moderno?'<span class="veh-anillo"></span>':'')+`<div class="veh" style="transform:${mapa.moderno?'':`rotate(${rumbo.toFixed(1)}deg) `}scale(${vehiculoEscala(mapa.getZoom())})">${vehiculoSvg(vehiculoActual(),33)}</div>`,
-    className:'veh-caja',iconSize:[44,60],iconAnchor:[22,30],popupAnchor:[0,-30]
+    html:(mapa.moderno?'<span class="veh-anillo"></span>':'')+(tresd?veh3dLienzo(VEH_LADO,VEH_LADO,'veh3d'):`<div class="veh" style="transform:${mapa.moderno?'':`rotate(${rumbo.toFixed(1)}deg) `}scale(${vehiculoEscala(mapa.getZoom())})">${vehiculoSvg(v,33)}</div>`),
+    className:'veh-caja',iconSize:[44,60],iconAnchor:[22,30],popupAnchor:[0,-30],tresd
   });
+}
+// en 3D no se gira el dibujo: se dibuja visto desde donde mira el mapa
+function vehPintar3d(){
+  const el=_veh&&_autoMarker&&_autoMarker.getElement(),c=el&&el.querySelector('.veh3d');
+  if(!c) return false;
+  const v=vehiculoActual(),col=vehiculoColor(v),giro=mapa.moderno?mapa.gl.getBearing():0,pitch=mapa.moderno?mapa.gl.getPitch():0;
+  const r=((_veh.rumbo-giro)%360+360)%360,px=VEH3D[v][1]*vehiculoEscala(mapa.getZoom()),t=Math.max(42,pitch); // desde arriba de todo solo se vería el techo
+  const clave=[v,col,r.toFixed(1),t.toFixed(1),px].join();
+  if(c.vClave!==clave&&veh3dDibujar(c,v,col,r,t,px)) c.vClave=clave;
+  const a=el.querySelector('.veh-anillo');if(a) a.style.transform=`translate(-50%,-50%) scaleY(${Math.cos(pitch*Math.PI/180).toFixed(3)})`;
+  return true;
+}
+function vehRepintar(){ // el celular borró los dibujos: se hacen de nuevo
+  const c=document.querySelector('.veh-caja .veh3d');if(c) c.vClave='';
+  if(mapa&&_autoMarker) vehPintar3d();
+  const d=document.getElementById('vehDlg');if(d) vehPintarMuestras(d);
 }
 
 // ── MOVIMIENTO: entre un dato del GPS y el siguiente el dibujo se desliza y dobla de a poco
@@ -89,6 +107,7 @@ function vehGiro(de,a){return ((a-de)%360+540)%360-180;} // por el lado corto: d
 function vehPintar(){
   const ll=[_veh.lat,_veh.lng],m=mapa.moderno;
   _autoMarker.setLatLng(ll);_autoCirculo.setLatLng(ll);
+  if(vehPintar3d()) return;
   if(m) _autoMarker.girar(_veh.rumbo);
   const el=_autoMarker.getElement(),d=el&&el.querySelector('.veh');
   if(d) d.style.transform=(m?'':`rotate(${_veh.rumbo.toFixed(1)}deg) `)+`scale(${vehiculoEscala(mapa.getZoom())})`;
@@ -146,6 +165,7 @@ function vehMover(lat,lng,acc,heading){
     _autoCirculo=circuloVehiculo([lat,lng],radio);
     _autoMarker=marcaMapa([lat,lng],{icon:iconoVehiculo(r),zIndexOffset:2000,plano:true}).addTo(miUbicLayer).bindPopup('Estás acá');
     if(mapa.moderno){_autoMarker.girar(r);_autoCirculo.pintar();}
+    vehPintar3d();
     if(_seguirAuto) mapa.panTo([lat,lng],{animate:true,duration:.6});
     return;
   }
@@ -188,18 +208,30 @@ function elegirVehiculo(){
   </div>`;
   document.body.appendChild(d);vehPintarDlg();
 }
+// la muestra grande da vueltas despacio mientras la hoja está abierta
+let _vehVuelta=35,_vehGira=0,_vehGiraT=0;
+function vehVuelta(t){
+  const c=document.querySelector('#vehVer canvas');
+  if(!c){_vehGira=0;return;}
+  if(t-_vehGiraT>=30){_vehVuelta=(_vehVuelta+Math.min(100,t-_vehGiraT)*.03)%360;_vehGiraT=t;const v=c.dataset.v;veh3dDibujar(c,v,vehiculoColor(v),_vehVuelta,58,+c.dataset.px);}
+  _vehGira=requestAnimationFrame(vehVuelta);
+}
 function vehPintarDlg(){
   const v=vehiculoActual(),c=vehiculoColor(v),ver=document.getElementById('vehVer');
   if(!ver) return;
-  ver.innerHTML=`<span class="veh-calle"></span><span class="veh-gr">${vehiculoSvg(v,58)}</span>`;
-  document.getElementById('vehOps').innerHTML=Object.keys(VEHICULOS).map(k=>`<button type="button" class="veh-op${k===v?' on':''}" aria-pressed="${k===v}" onclick="usarVehiculo('${k}')"><span class="veh-mini">${vehiculoSvg(k,31)}</span>${VEHICULOS[k].nombre}</button>`).join('');
+  const grande=vehMuestra(v,260,190,_vehVuelta,VEH3D[v][2]);
+  ver.classList.toggle('tresd',!!grande);
+  ver.innerHTML=grande||`<span class="veh-calle"></span><span class="veh-gr">${vehiculoSvg(v,58)}</span>`;
+  document.getElementById('vehOps').innerHTML=Object.keys(VEHICULOS).map(k=>`<button type="button" class="veh-op${k===v?' on':''}" aria-pressed="${k===v}" onclick="usarVehiculo('${k}')"><span class="veh-mini">${vehMuestra(k,64,72,k==='flecha'?25:38,VEH3D[k][3])||vehiculoSvg(k,31)}</span>${VEHICULOS[k].nombre}</button>`).join('');
+  vehPintarMuestras(document.getElementById('vehDlg'));
+  if(grande&&!_vehGira&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches) _vehGira=requestAnimationFrame(vehVuelta);
   document.querySelectorAll('#vehDlg button.veh-col').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   document.querySelector('#vehDlg .veh-otro').classList.toggle('on',!VEH_COLORES[c]);
   const o=document.getElementById('vehOtro');if(o.value!==c) o.value=c;
 }
 function vehRefrescar(){
   mostrarVehiculo();vehPintarDlg();
-  if(_veh&&_autoMarker&&mapa){_autoMarker.setIcon(iconoVehiculo(_veh.rumbo));if(mapa.moderno) _autoCirculo.pintar();}
+  if(_veh&&_autoMarker&&mapa){_autoMarker.setIcon(iconoVehiculo(_veh.rumbo));if(mapa.moderno){_autoMarker.girar(_veh.rumbo);_autoCirculo.pintar();}vehPintar3d();}
 }
 function usarVehiculo(k){
   if(!Object.prototype.hasOwnProperty.call(VEHICULOS,k)) return;

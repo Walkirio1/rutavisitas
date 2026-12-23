@@ -6,7 +6,7 @@ const OSRM=(process.env.OSRM_URL||'http://osrm:5000').replace(/\/$/,'');
 const PORT=+process.env.PORT||8787,DB=process.env.DB||path.join(__dirname,'datos','verific.db');
 fs.mkdirSync(path.dirname(DB),{recursive:true});
 const APP_DIR=process.env.APP_DIR?path.resolve(process.env.APP_DIR):null; // carpeta de la app (index.html, js/, css/…); si no se define, solo se sirve el panel
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.pdf':'application/pdf','.woff2':'font/woff2','.pbf':'application/x-protobuf'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.pdf':'application/pdf','.woff2':'font/woff2','.pbf':'application/x-protobuf','.txt':'text/plain; charset=utf-8'};
 const mapaPropio=require('./mapa.js').servirMapa(process.env.MAPA_DIR||path.join(path.dirname(DB),'mapa'));
 const db=new DatabaseSync(DB);
 db.exec(`

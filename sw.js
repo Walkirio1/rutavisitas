@@ -2,7 +2,7 @@
 // - Archivos de la app: red primero (siempre la versión nueva), con respaldo en caché.
 // - Librerías externas (mapas, Excel, PDF, fuentes): caché primero.
 // - Todo lo demás (Google Drive, geocodificación, mapa base) va directo a la red.
-const CACHE = 'sube-v122';
+const CACHE = 'sube-v123';
 const TILES = 'sube-tiles'; // mapa guardado para usar sin señal (no se borra al actualizar)
 const PRECACHE = [
   './', './index.html', './manifest.webmanifest', './privacidad.html', './terminos.html', './eliminar-cuenta.html', './lib/leaflet/leaflet.js', './lib/leaflet/leaflet.css', './lib/leaflet/images/layers.png', './lib/leaflet/images/layers-2x.png', './lib/leaflet/images/marker-icon.png', './lib/leaflet/images/marker-icon-2x.png', './lib/leaflet/images/marker-shadow.png', './lib/pdf-lib.min.js', './lib/xlsx.full.min.js', './lib/pdfjs/pdf.min.js', './lib/pdfjs/pdf.worker.min.js',
@@ -11,6 +11,7 @@ const PRECACHE = [
   './lib/mapa/maplibre-gl.js', './lib/mapa/maplibre-gl.css', './lib/mapa/basemaps.js', './lib/mapa/light.json', './lib/mapa/light.png', './lib/mapa/light@2x.json', './lib/mapa/light@2x.png',
   './lib/mapa/dark.json', './lib/mapa/dark.png', './lib/mapa/dark@2x.json', './lib/mapa/dark@2x.png', './lib/mapa/fonts/vacio.pbf',
   './lib/mapa/fonts/regular/0-255.pbf', './lib/mapa/fonts/regular/8192-8447.pbf', './lib/mapa/fonts/medium/0-255.pbf', './lib/mapa/fonts/medium/8192-8447.pbf', './lib/mapa/fonts/italic/0-255.pbf', './lib/mapa/fonts/italic/8192-8447.pbf',
+  './lib/vehiculos/traffic.json', './lib/vehiculos/chata.json', './lib/vehiculos/auto.json', './lib/vehiculos/moto.json', './lib/vehiculos/flecha.json',
   './css/01-base.css',
   './css/02-movil-y-entrada.css',
   './css/03-nuevo-diseno.css',
@@ -58,6 +59,7 @@ const PRECACHE = [
   './js/29-tutorial.js',
   './js/30-listas.js',
   './js/31-vehiculo.js',
+  './js/32-vehiculo-3d.js',
   './js/99-arranque.js'
 ];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

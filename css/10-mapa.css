@@ -47,3 +47,10 @@
 #mapaAguja{transition:none;will-change:transform}
 .globo-gl .popup-btn{min-height:42px;background:var(--bg-1);color:var(--text)!important;border:1px solid var(--line-2);box-shadow:none;font-size:14px;font-weight:600;text-shadow:none}
 .globo-gl .popup-btn.gm{background:#2563eb;border-color:#2563eb;color:#fff!important}
+/* vehículos en 3D */
+.veh-caja .veh3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;max-width:none}
+.veh-ver.tresd{height:190px;padding:0;background:radial-gradient(ellipse at 50% 62%,#fff 0,#e6ebf2 55%,#cfd8e4 100%)}
+.veh-ver canvas,.veh-mini canvas{display:block;flex:none}
+:root[data-theme="dark"] .veh-ver.tresd{background:radial-gradient(ellipse at 50% 62%,#43536d 0,#27344a 55%,#182235 100%)}
+.veh-mini:has(canvas){background:linear-gradient(#eef2f7,#dbe3ed)}
+:root[data-theme="dark"] .veh-mini:has(canvas){background:linear-gradient(#33425a,#222e43)}

@@ -85,9 +85,9 @@ class MarcaGL{
     el.className='leaflet-marker-icon marca-gl '+(i.className||'');el.innerHTML=i.html||'';
     el.style.width=i.iconSize[0]+'px';el.style.height=i.iconSize[1]+'px';
     el.addEventListener('click',e=>{e.stopPropagation();if(this.alTocar) this.alTocar(e);else if(this.html) this.abrir();});
-    const plano=this.o.plano; // el vehículo va acostado sobre la calle; los puntos, parados
+    const plano=this.o.plano&&!i.tresd; // el dibujo plano del vehículo va acostado sobre la calle; el 3D y los puntos, parados
     this.gl=new maplibregl.Marker(plano?{element:el,anchor:'center',rotationAlignment:'map',pitchAlignment:'map',rotation:this.rumbo}
-      :{element:el,anchor:'top-left',offset:[-i.iconAnchor[0],-i.iconAnchor[1]]}).setLngLat(this.ll);
+      :i.tresd?{element:el,anchor:'center'}:{element:el,anchor:'top-left',offset:[-i.iconAnchor[0],-i.iconAnchor[1]]}).setLngLat(this.ll);
     this.el=el;this.alto=i.popupAnchor?-i.popupAnchor[1]:0;
   }
   addTo(g){g.addLayer(this);return this;}
@@ -96,8 +96,8 @@ class MarcaGL{
   orden(){if(this.mapa) this.el.style.zIndex=Math.round((this.o.zIndexOffset||0)*10+Math.max(0,Math.min(9000,this.mapa.gl.project(this.ll).y)));}
   setLatLng(ll){this.ll=_ll(ll);this.gl.setLngLat(this.ll);return this;}
   getLatLng(){return this.ll;}
-  girar(r){this.rumbo=r;this.gl.setRotation(r);}
-  setIcon(ic){const m=this.mapa;this.gl.remove();this.armar(ic);if(m) this.poner(m);return this;}
+  girar(r){this.rumbo=r;if(!this.o.icon.options.tresd) this.gl.setRotation(r);}
+  setIcon(ic){const m=this.mapa;this.o.icon=ic;this.gl.remove();this.armar(ic);if(m) this.poner(m);return this;}
   getElement(){return this.mapa?this.el:null;}
   bindPopup(h){this.html=h;return this;}
   on(ev,f){if(ev==='click') this.alTocar=f;return this;}
@@ -127,6 +127,7 @@ class MapaGL{
     ['dragstart','zoomstart','rotatestart','pitchstart'].forEach(ev=>g.on(ev,e=>{if(e.originalEvent){this.gesto=true;if(ev==='dragstart') avisar('dragstart',e);}}));
     g.on('moveend',()=>{if(this.gesto&&!g.isMoving()) this.gesto=false;this.ordenar();this.pedirAlturas();});
     g.on('rotate',()=>this.brujula());
+    g.on('move',()=>vehPintar3d());
     g.on('style.load',()=>{this._alt=0;this.pedirAlturas();});
     g.on('error',e=>{if(e&&e.sourceId==='m') this.fallas=(this.fallas||0)+1;});
     g.on('sourcedata',e=>{if(e.sourceId==='m'&&e.tile&&e.tile.state==='loaded') this.vivos=(this.vivos||0)+1;});

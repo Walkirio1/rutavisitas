@@ -26,10 +26,14 @@ const PIN_SVG_ICONS={
 function makeIcon(color, icono){
   const hayIc=Boolean(icono);
   const w=hayIc?38:34,h=hayIc?52:48;
-  const circ=hayIc?'<circle cx="15" cy="14.5" r="10.5" fill="#fff"/>':'<circle cx="15" cy="15" r="6" fill="#fff"/>';
+  const circ=hayIc?'<circle cx="15" cy="15.3" r="10.8" fill="#000" opacity=".22"/><circle cx="15" cy="14.5" r="10.5" fill="#fff"/>':'<circle cx="15" cy="15.7" r="6.3" fill="#000" opacity=".25"/><circle cx="15" cy="15" r="6" fill="#fff"/>';
   const glifo=hayIc?(PIN_SVG_ICONS[icono]||`<text x="15" y="19" text-anchor="middle" font-size="13" fill="#1e293b">${escapeHtml(icono)}</text>`):'';
-  const svg=`<svg width="${w}" height="${h}" viewBox="0 0 30 42" xmlns="http://www.w3.org/2000/svg">
-    <path d="M15 0 C6.7 0 0 6.7 0 15 c0 11 15 27 15 27 s15-16 15-27 C30 6.7 23.3 0 15 0 z" fill="${color}"/>
+  const gota='M15 0 C6.7 0 0 6.7 0 15 c0 11 15 27 15 27 s15-16 15-27 C30 6.7 23.3 0 15 0 z';
+  // los degradés (pinLuz, pinSombra, pinPiso) están una sola vez en index.html
+  const svg=`<svg width="${w}" height="${h}" viewBox="0 0 30 42" style="overflow:visible" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="17.5" cy="41" rx="10" ry="3.4" fill="url(#pinPiso)"/>
+    <path d="${gota}" fill="${color}"/><path d="${gota}" fill="url(#pinSombra)"/><path d="${gota}" fill="url(#pinLuz)"/>
+    <path d="M3.6 13.5 C4.2 7.6 8.6 3.4 14.2 2.9" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>
     ${circ}${glifo}
   </svg>`;
   return L.divIcon({

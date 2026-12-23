@@ -35,6 +35,11 @@
 <link rel="stylesheet" href="css/13-claridad.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="pinLuz" cx=".34" cy=".2" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="pinSombra" x1=".15" y1="0" x2=".95" y2=".75"><stop offset=".35" stop-color="#06101f" stop-opacity="0"/><stop offset="1" stop-color="#06101f" stop-opacity=".48"/></linearGradient>
+<radialGradient id="pinPiso"><stop offset="0" stop-color="#0b1220" stop-opacity=".55"/><stop offset="1" stop-color="#0b1220" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <div class="gate show" id="gate"><i class="gb" style="--s:70px;left:12%;top:58%;--d:7s;--dl:-0s;--c:96,165,250"></i><i class="gb" style="--s:46px;left:78%;top:20%;--d:8s;--dl:-1s;--c:52,211,153"></i><i class="gb" style="--s:110px;left:70%;top:64%;--d:10s;--dl:-2s;--c:96,165,250"></i><i class="gb" style="--s:34px;left:22%;top:30%;--d:6.5s;--dl:-0.5s;--c:52,211,153"></i><i class="gb" style="--s:58px;left:86%;top:46%;--d:9s;--dl:-3s;--c:96,165,250"></i><i class="gb" style="--s:26px;left:48%;top:12%;--d:7.5s;--dl:-1.5s;--c:96,165,250"></i><i class="gb" style="--s:84px;left:4%;top:80%;--d:11s;--dl:-2.5s;--c:52,211,153"></i><i class="gb" style="--s:38px;left:60%;top:86%;--d:8.5s;--dl:-0.8s;--c:96,165,250"></i>
   <div class="gw">
     <img class="hero-light" src="icons/hero.webp" alt="">
@@ -486,6 +491,7 @@
 <script src="js/29-tutorial.js"></script>
 <script src="js/30-listas.js"></script>
 <script src="js/31-vehiculo.js"></script>
+<script src="js/32-vehiculo-3d.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}
