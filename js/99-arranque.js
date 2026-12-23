@@ -182,3 +182,4 @@ function etiquetarBotones(){
 }
 etiquetarBotones();
 {let _tmEt=null;new MutationObserver(()=>{clearTimeout(_tmEt);_tmEt=setTimeout(etiquetarBotones,400);}).observe(document.body,{childList:true,subtree:true});}
+pagoIniciar();

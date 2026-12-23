@@ -520,6 +520,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <script src="js/32-vehiculo-3d.js"></script>
 <script src="js/33-camino.js"></script>
 <script src="js/34-primeros-pasos.js"></script>
+<script src="js/35-pago.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}
@@ -588,6 +589,24 @@ setTimeout(go,2500);})();</script>
     </div>
   </div>
 </div>
+<div class="dlg" id="pagoDlg" onclick="if(event.target===this)cerrarPago()">
+  <div class="dlgw plan-dlg" role="dialog" aria-labelledby="pagoTit">
+    <div class="ph" id="pagoCab"><span class="banda izq" aria-hidden="true"><i>Precio<br>lanzamiento</i></span><button type="button" class="pf-x" aria-label="Cerrar" onclick="cerrarPago()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="ph-t"><span class="ph-ic"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><span id="pagoTit">LogiMap Pro</span></div>
+      <div class="pago-p"><b id="pagoPrecio">$9.900</b> por mes</div>
+      <div class="ph-s" id="pagoLanz"></div>
+    </div>
+    <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Se cobra solo cada mes y lo cancelás cuando quieras desde la app.</span></div>
+    <div class="pc-dos" id="pagoDias"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span></span></div>
+    <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Pagás en la página de Mercado Pago. LogiMap no ve los datos de tu tarjeta.</span></div>
+    <div class="pago-c"><label for="pagoMail">Correo de tu cuenta de Mercado Pago</label>
+      <input type="email" id="pagoMail" autocomplete="email" autocapitalize="off" inputmode="email" aria-describedby="pagoAyuda">
+      <small id="pagoAyuda">Tiene que ser el mismo con el que entrás a Mercado Pago. Si no coincide, rechaza el pago.</small>
+      <div class="pago-err" id="pagoErr" role="alert" style="display:none"></div></div>
+    <div class="plan-btns"><div class="plan-pie"><button class="btn ba" type="button" id="pagoIr" onclick="irAPagar()">Pagar con Mercado Pago</button></div>
+      <a class="pago-t" href="terminos.html" target="_blank" rel="noopener">Condiciones de la suscripción</a></div>
+  </div>
+</div>
 <div class="dlg" id="planDlg" onclick="if(event.target===this)cerrarModalPlan()">
   <div class="dlgw plan-dlg" role="dialog" aria-labelledby="planDlgTit">
     <div class="ph"><button type="button" class="pf-x" aria-label="Cerrar" onclick="cerrarModalPlan()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -597,8 +616,10 @@ setTimeout(go,2500);})();</script>
       <span class="plan-barra" id="planBarraDlg" style="display:none"><i></i></span>
     </div>
     <div class="plan-motivo" id="planMotivo" style="display:none"></div>
+    <div class="oferta" id="planOferta"><span class="banda" aria-hidden="true"><i>Precio<br>lanzamiento</i></span><small>LogiMap Pro</small><div class="of-p"><b id="ofPrecio">$9.900</b> por mes</div><p id="planNota"></p></div>
     <div class="pc" role="table" aria-label="Gratis, Pro y Empresarial">
       <div class="pc-f pc-c" role="row"><span class="pc-q" role="columnheader" aria-label="Qué incluye"></span><span class="pc-g" role="columnheader">Gratis</span><span class="pc-p" role="columnheader">Pro</span><span class="pc-e" role="columnheader">Empresarial<i>Próximamente</i></span></div>
+      <div class="pc-f" role="row" id="pcPrecio"><span class="pc-q" role="rowheader">Precio por mes</span><span class="pc-g" role="cell"><b>$0</b></span><span class="pc-p" role="cell"><b id="pcPro">$9.900</b></span><span class="pc-e" role="cell">A definir</span></div>
       <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Puntos por día</span><span class="pc-g" role="cell"><b>10</b></span><span class="pc-p" role="cell"><b>150</b></span><span class="pc-e" role="cell"><b>500</b></span></div>
       <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Planillas propias</span><span class="pc-g" role="cell"><b>1</b></span><span class="pc-p" role="cell"><b>5</b></span><span class="pc-e" role="cell"><b>10</b></span></div>
       <div class="pc-f" role="row"><span class="pc-q" role="rowheader">Modo Dupla</span><span class="pc-g" role="cell"><span class="pc-no" aria-label="No">–</span></span><span class="pc-p" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span><span class="pc-e" role="cell"><svg class="ico pc-ok" role="img" aria-label="Sí"><use href="#i-check"/></svg></span></div>
@@ -608,8 +629,9 @@ setTimeout(go,2500);})();</script>
     </div>
     <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span><b>Panel para tu equipo:</b> solo en Empresarial. El jefe reparte las visitas entre su gente, sin límite de personas.</span></div>
     <div class="pc-dos"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Todos tienen mapa, fotos, historial y guardado en tu Drive.</span></div>
+    <div class="plan-sus" id="planSus" style="display:none"><span><b>Tu suscripción</b><small id="planSusTxt"></small></span><button type="button" onclick="cancelarSuscripcion()">Cancelar</button></div>
     <div class="plan-btns">
-      <div class="plan-pie"><button class="btn ba" type="button" id="planPedir" onclick="solicitarActivacionPro()">Quiero LogiMap Pro</button></div>
+      <div class="plan-pie"><button class="btn ba" type="button" id="planPedir" onclick="abrirPago()">Quiero LogiMap Pro</button></div>
       <button class="vac-l" type="button" onclick="refrescarPlanServidor(true)"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Actualizar mi plan</button>
       <div class="plan-mail" id="planMail"></div>
     </div>

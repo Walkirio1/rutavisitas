@@ -48,3 +48,8 @@
 - **Sincronización offline → online completa (`v99`):** recarga automática de librerías de Google al volver señal, renovación segura sin colgar `ensureToken()`, cartel de confirmación al subir pendientes a Drive, carpeta local sin salto UTC, protección de `checkJornadaActual` y cola completa en Dupla/Equipo.
 - **Mapa interactivo (`v100`):** botón «Marcar como hecha / Desmarcar hecha» directamente en el popup del punto en el mapa (`js/09-mapa-geocodificacion.js`, `js/10-tema-navegacion.js`).
 - **Documentado para etapas futuras:** plan de escalado comercial / tiendas y explotación de GPS offline asentados en [PLAN_ESCALADO.md](PLAN_ESCALADO.md).
+
+## Cobro de Pro (v126)
+- Conectar Mercado Pago: poner `MP_TOKEN=` en `servidor/.env` y recrear el contenedor. Sin eso, el botón pide Pro por correo.
+- Hacer un pago real de prueba y devolverlo.
+- Antes de diciembre de 2027: al año del primer pago, avisar y pasar la suscripción de $9.900 a $14.900 (hoy sigue en $9.900 hasta que se haga).

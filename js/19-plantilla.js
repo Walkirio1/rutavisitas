@@ -426,7 +426,7 @@ function limitesActuales(){
 }
 function diasRestantesPlan(){
   const hasta=planHastaMs(cuentaPlan());
-  if(!hasta||planActual()==='gratis') return null;
+  if(!hasta||planActual()==='gratis'||cuentaPlan().suscripto) return null; // con suscripción se renueva solo: no hay cuenta regresiva
   return Math.max(0,Math.ceil((hasta-Date.now())/86400000));
 }
 function emailPlan(){
@@ -496,7 +496,7 @@ async function refrescarPlanServidor(mostrarToast){
     const j=await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j.error||'No se pudo actualizar el plan');
     const prev=cuentaPlan();
-    lsSet(SK_PLAN_INFO,{...prev,plan:j.plan||'gratis',plan_hasta:j.plan_hasta||null,limites:j.limites||prev.limites||null,email:j.email||prev.email||emailPlan()||''});
+    lsSet(SK_PLAN_INFO,{...prev,plan:j.plan||'gratis',plan_hasta:j.plan_hasta||null,suscripto:!!j.suscripto,limites:j.limites||prev.limites||null,email:j.email||prev.email||emailPlan()||''});
     proSync();
     if(mostrarToast) showToast(esPro()?'Plan actualizado: '+(planActual()==='equipos'?'Empresarial':'Pro'):'Plan actualizado: Gratis');
   }catch(e){
@@ -522,6 +522,7 @@ function abrirModalPlan(motivo){
   // Google Play no permite ofrecer dentro de la app un pago por fuera de la tienda
   const pedir=document.getElementById('planPedir');
   if(pedir) pedir.style.display=esAppPlay()||(planActual()!=='gratis'&&(diasRestantesPlan()==null||diasRestantesPlan()>30))?'none':''; // a quien ya lo tiene (no de prueba) no se le ofrece
+  pintarPrecio();traerPago();
   const dlg=document.getElementById('planDlg');
   if(dlg){dlg.classList.add('show');dlg.firstElementChild.scrollTop=0;}
 }
