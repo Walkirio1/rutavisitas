@@ -11,12 +11,29 @@ const TOOLS_DS={
   suma:{n:'Σ Suma',w:50,h:14,c:'#d97706'},
   auto:{n:'⚙ Dato auto',w:150,h:14,c:'#64748b'}
 };
-const FUENTES_AUTO={fecha:'Fecha de la visita',hora:'Hora',id:'ID del punto',direccion:'Dirección',nombre:'Nombre del local',rubro:'Rubro'};
+const FUENTES_AUTO={fecha:'Fecha de la visita',hora:'Hora',id:'ID del punto',direccion:'Dirección',localidad:'Localidad',nombre:'Nombre del local',rubro:'Rubro'};
 
 function pdfConCampos(){
   if(modoPlanilla()!=='pdf') return null;
   const p=planillas.find(x=>x.id===plDefId);
   return p&&p.campos&&p.campos.length?p:null;
+}
+
+// Hojas giradas o con los bordes corridos (pasa al escanear): se dejan derechas, así todo cae en su lugar
+async function enderezarPdf(bytes){
+  if(!window.PDFLib) return null;
+  const {PDFDocument,degrees}=window.PDFLib;let doc;
+  try{doc=await PDFDocument.load(bytes.slice());}catch(e){if(/encrypt/i.test(String(e))) throw new Error('protegido encrypted');throw e;}
+  const pp=doc.getPages(),giro=p=>((p.getRotation().angle%360)+360)%360;
+  if(!pp.some(p=>{const m=p.getCropBox();return giro(p)||Math.abs(m.x)>1||Math.abs(m.y)>1;})) return null;
+  try{if(doc.getForm().getFields().length) doc.getForm().flatten();}catch(e){}
+  const n=await PDFDocument.create();
+  for(const p of pp){
+    const m=p.getCropBox(),g=giro(p),W=m.width,H=m.height,q=n.addPage(g%180?[H,W]:[W,H]);
+    const e=await n.embedPage(p,{left:m.x,bottom:m.y,right:m.x+W,top:m.y+H});
+    q.drawPage(e,{x:g===180?W:g===270?H:0,y:g===90?W:g===180?H:0,rotate:degrees(-g)});
+  }
+  return await n.save();
 }
 
 // ── Abrir la hoja. Con «buscar», la app marca sola lo que encuentra; nada se guarda hasta tocar «Usar esta planilla»
@@ -30,8 +47,12 @@ async function abrirDisenador(id,buscar){
     ['dsDeshacer','dsUsar','dsProbar'].forEach(b=>{document.getElementById(b).disabled=true;});
     dlg.classList.add('show');
     await cargarPdfJs();
-    const bin=atob(pl.b64.replace(/\s/g,''));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    const pdf=await window.pdfjsLib.getDocument({data:bytes.slice()}).promise;
+    const bin=atob(pl.b64.replace(/\s/g,''));let bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    let pdf=await window.pdfjsLib.getDocument({data:bytes.slice()}).promise;
+    if(!(pl.campos&&pl.campos.length)){ // recién subida: si no se va a poder completar, mejor avisar ahora
+      const der=await enderezarPdf(bytes);
+      if(der){bytes=der;let b='';for(let i=0;i<der.length;i+=8192) b+=String.fromCharCode.apply(null,der.subarray(i,i+8192));pl.b64=btoa(b);lsSet(SK.planillas,planillas);pdf=await window.pdfjsLib.getDocument({data:der.slice()}).promise;}
+    }
     if(!dlg.classList.contains('show')) return; // se cerró mientras cargaba
     const previos=JSON.parse(JSON.stringify(pl.campos||[]));
     _ds={id,pdf,pag:0,pw:0,ph:0,zoom:1,tool:null,sel:null,campos:previos,antes:[],foto:JSON.stringify(previos),frases:{}};
@@ -44,7 +65,13 @@ async function abrirDisenador(id,buscar){
       if(hall.length){_ds.campos=hall;_ds.sel=null;dsCambio();}
       _ds.busco=true;_ds.hallo=hall.length;pintarMarcas();
     }
-  }catch(e){console.error('diseñador:',e);showToast(e.message||'No se pudo abrir la planilla',true);cerrarDisenador();}
+  }catch(e){
+    console.warn('diseñador:',e);cerrarDisenador();
+    const m=String(e&&(e.name+' '+e.message)||''),nueva=buscar&&!(pl.campos&&pl.campos.length);
+    if(nueva&&!/conex|internet|network|fetch|cargar/i.test(m)){planillas=planillas.filter(x=>x.id!==id);lsSet(SK.planillas,planillas);renderPlanillas();} // no sirve: no queda en la lista
+    showToast(/password|encrypt|protegid/i.test(m)?'Ese PDF tiene clave. Guardalo sin clave (Imprimir → Guardar como PDF) y subilo de nuevo':
+      /invalid pdf|structure|missing pdf|parse/i.test(m)?'Ese PDF está dañado o incompleto. Probá bajarlo de nuevo':'No se pudo abrir la planilla. Probá de nuevo',true);
+  }
 }
 function cerrarDisenador(){document.getElementById('dsDlg').classList.remove('show');_ds=null;}
 function dsSalir(){
@@ -466,9 +493,21 @@ async function rellenarPorCampos(pdfB64,plPdf,punto,visita){
   let form=null;try{form=doc.getForm();}catch(e){}
   const pl=visita.planilla||{},val=pl.extra||{},campos=plPdf.campos||[],paginas=doc.getPages();
   const L=s=>String(s==null?'':s).replace(/[^\x20-\x7E\xA1-\xFF]/g,'');
-  const auto={fecha:pl.fecha||hoy(),hora:pl.hora||ahora(),id:punto.id||'',direccion:(punto.dir||'')+(punto.localidad?' - '+punto.localidad:''),nombre:punto.nombre||'',rubro:pl.rubro||punto.tipo||''};
-  const monto=(c,v)=>(c.tipo==='numero'&&c.moneda&&v!==undefined&&String(v).trim()!=='')?fmtMonto(parseFloat(String(v).replace(',','.'))||0):v; // 12,50 como en pantalla
+  const auto={fecha:pl.fecha||hoy(),hora:pl.hora||ahora(),id:punto.id||'',direccion:(punto.dir||'')+(punto.localidad?' - '+punto.localidad:''),localidad:punto.localidad||'',nombre:punto.nombre||'',rubro:pl.rubro||punto.tipo||''};
+  if(campos.some(c=>c.fuente==='localidad')) auto.direccion=punto.dir||''; // si la hoja tiene su lugar para la localidad, no se repite
+  const monto=(c,v)=>(c.tipo==='numero'&&c.moneda&&v!==undefined&&String(v).trim()!=='')?fmtMonto(parseFloat(String(v).replace(',','.'))||0):(c.tipo==='fecha'&&/^\d{4}-\d\d-\d\d$/.test(v||'')?v.split('-').reverse().join('/'):v); // 12,50 y 23/12/2026, como en pantalla
   const texto=(pg,c,s)=>{
+    if(c.h>=26&&c.tipo==='texto'){ // recuadro grande: en varios renglones
+      const pars=String(s==null?'':s).split(/\n/).map(L);if(!pars.join('').trim()) return;
+      let tam=10,lin;
+      for(;;tam-=.5){
+        lin=[];
+        for(const q of pars){let r='';for(const w of q.split(/\s+/)){const t=r?r+' '+w:w;if(r&&f.widthOfTextAtSize(t,tam)>c.w-4){lin.push(r);r=w;}else r=t;}lin.push(r);}
+        if(tam<=5.5||(lin.length*tam*1.22<=c.h-2&&lin.every(l=>f.widthOfTextAtSize(l,tam)<=c.w-2))) break;
+      }
+      lin.slice(0,Math.max(1,Math.floor((c.h-1)/(tam*1.22)))).forEach((l,i)=>pg.drawText(l,{x:c.x+2,y:c.y+c.h-tam*(1+i*1.22),size:tam,font:f,color:rgb(0,0,0)}));
+      return;
+    }
     s=L(s);if(!s) return;
     let tam=Math.max(7,Math.min(12,c.h*.8));
     while(tam>6&&f.widthOfTextAtSize(s,tam)>c.w-2) tam-=.5;

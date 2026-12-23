@@ -27,6 +27,7 @@ function firmaImg(v){
 function htmlCampo(c,compacto){
   const v=plExtra[c.id],req=c.obligatorio?' <span class="plreq">*</span>':'';
   const lab=`<div class="pllb">${escapeHtml(c.etiqueta)}${req}</div>`,num=compacto?' scnum':'',id=escapeHtml(c.id);
+  if(c.tipo==='texto'&&c.h>=26) return `<div class="plcampo">${lab}<textarea class="pli" rows="3" data-cid="${id}" oninput="plExtra[this.dataset.cid]=this.value;plCambio()">${escapeHtml(v||'')}</textarea></div>`; // recuadro grande de la hoja
   if(c.tipo==='texto') return `<div class="plcampo">${lab}<input class="pli" type="text" data-cid="${id}" value="${escapeHtml(v||'')}" oninput="plExtra[this.dataset.cid]=this.value;plCambio()"></div>`;
   if(c.tipo==='numero') return `<div class="plcampo${num}">${lab}${c.moneda?'<div class="plmon"><span>$</span>':''}<input class="pli" type="number" inputmode="decimal" data-cid="${id}" value="${escapeHtml(v==null?'':v)}" oninput="plExtra[this.dataset.cid]=this.value;plCambio()">${c.moneda?'</div>':''}</div>`;
   if(c.tipo==='fecha') return `<div class="plcampo">${lab}<input class="pli" type="date" data-cid="${id}" value="${escapeHtml(v||'')}" oninput="plExtra[this.dataset.cid]=this.value;plCambio()"></div>`;
@@ -41,7 +42,7 @@ function htmlCampo(c,compacto){
 let _plAutoRef=null;
 function autoValor(f){
   const pl=_plAutoRef,p=puntos.find(x=>x.id===curId)||{};
-  return ({fecha:(pl&&pl.fecha)||hoy(),hora:(pl&&pl.hora)||ahora(),id:p.id||'',direccion:(p.dir||'')+(p.localidad?' - '+p.localidad:''),nombre:p.nombre||'',rubro:(pl&&pl.rubro)||p.tipo||''})[f]||'';
+  return ({fecha:(pl&&pl.fecha)||hoy(),hora:(pl&&pl.hora)||ahora(),id:p.id||'',localidad:p.localidad||'',direccion:(p.dir||'')+(p.localidad&&!camposActivos().some(c=>c.fuente==='localidad')?' - '+p.localidad:''),nombre:p.nombre||'',rubro:(pl&&pl.rubro)||p.tipo||''})[f]||'';
 }
 function chipTilde(k,etq){return `<div class="sc-chip${plExtra[k.id]==='Sí'?' on':''}" data-cid="${escapeHtml(k.id)}" onclick="plTilde(this.dataset.cid,this)">${escapeHtml(etq)}${k.puntos?` · ${escapeHtml(String(k.puntos))} pts`:''}</div>`;}
 function filaHtml(fila){
