@@ -10,30 +10,22 @@ function addEmail(){
 function removeEmail(i){emails.splice(i,1);lsSet(SK.emails,emails);renderChips();}
 function renderChips(){
   document.getElementById('chips').innerHTML=emails.map((e,i)=>
-    `<span class="chip">${escapeHtml(e)}<button onclick="removeEmail(${i})">✕</button></span>`
+    `<span class="chip">${escapeHtml(e)}<button onclick="removeEmail(${i})" aria-label="Quitar">${IC("close")}</button></span>`
   ).join('');
 }
 
 // ── INFORME
 function renderRes(){
   const enRuta=puntos.filter(p=>sel.has(p.id));
-  const hchos=enRuta.filter(p=>visits[p.id]&&visits[p.id].done).length;
+  const hchos=enRuta.filter(p=>['ok','cerrado'].includes(estadoVisita(p.id))).length; // «no se visitó» no cuenta como hecha
   const rc=document.getElementById('resCard');
   if(!enRuta.length){rc.innerHTML='<div class="empty" style="padding:14px 0"><p>Seleccioná puntos primero.</p></div>';return;}
-  rc.innerHTML=`<div style="margin-bottom:10px;display:flex;align-items:baseline;gap:8px">
-    <span style="font-family:monospace;font-size:22px;font-weight:700;color:#60a5fa">${hchos}/${enRuta.length}</span>
-    <span style="font-size:12px;color:var(--text-mute)">verificaciones completadas</span>
-  </div>`+enRuta.map(p=>{
-    const v=visits[p.id]||{};
+  rc.innerHTML=`<div class="re-n"><b>${hchos}</b> de ${enRuta.length} ${enRuta.length===1?'visita hecha':'visitas hechas'}</div>
+  <div class="re-b"><i style="width:${Math.round(hchos/enRuta.length*100)}%"></i></div>`+enRuta.map(p=>{
+    const v=visits[p.id]||{},est=estadoVisita(p.id);
     const irr=(v.planilla&&v.planilla.chC?v.planilla.chC.filter(Boolean).length:0)+(v.planilla&&v.planilla.chV?v.planilla.chV.filter(Boolean).length:0);
-    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2)">
-      <span>${v.done?'✅':'⏳'}</span>
-      <div style="flex:1;font-size:12px">
-        <div>${escapeHtml(p.nombre)}</div>
-        <div style="font-size:12px;color:var(--text-mute)">${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
-      </div>
-      ${v.done?`<span class="bdg ${irr?'rd':'gr'}">${irr?irr+' irreg.':'OK'}</span>`:''}
-    </div>`;
+    const [ic,cl,tx]=est==='ok'?['check','verde',irr?irr+(irr===1?' problema':' problemas'):'Hecha']:est==='cerrado'?['ban','rojo','Cerrado']:est==='no'?['ban','','No se visitó']:['clock','','Pendiente'];
+    return `<div class="re-f"><span class="hi-e ${cl}">${IC(ic)}</span><div><b>${escapeHtml(p.nombre||p.dir)}</b><small>${escapeHtml(p.dir)}</small></div><em class="${irr?'hi-irr':''}">${tx}</em></div>`;
   }).join('');
 }
 

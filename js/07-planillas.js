@@ -265,8 +265,8 @@ let _cpDest=null;
 function cpAbrir(id){
   _cpDest=id;const dest=planillas.find(p=>p.id===id);
   const fuentes=planillas.filter(p=>p.id!==id&&p.campos&&p.campos.length);
-  document.getElementById('cpTxt').textContent='Elegí de cuál planilla copiar los campos para «'+dest.nombre+'».'+(dest.campos&&dest.campos.length?' Los que tiene ahora se reemplazan.':'')+' Después podés ajustarlos en 🧩 Campos.';
-  document.getElementById('cpLista').innerHTML=fuentes.map(p=>`<button class="btn ba" onclick="cpHacer('${p.id}')">${escapeHtml(p.nombre)} · ${p.campos.length} campos</button>`).join('');
+  document.getElementById('cpTxt').textContent='Elegí de cuál planilla copiar los campos para «'+dest.nombre+'».'+(dest.campos&&dest.campos.length?' Los que tiene ahora se reemplazan.':'')+' Después podés ajustarlos en Campos.';
+  document.getElementById('cpLista').innerHTML=fuentes.map(p=>`<button type="button" class="cp-f" onclick="cpHacer('${p.id}')"><span class="aj-i">${IC("file")}</span><span><b>${escapeHtml(p.nombre)}</b><small>${p.campos.length} campos</small></span></button>`).join('');
   document.getElementById('cpDlg').classList.add('show');
 }
 function cpCerrar(){document.getElementById('cpDlg').classList.remove('show');}

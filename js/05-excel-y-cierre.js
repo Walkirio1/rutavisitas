@@ -212,7 +212,7 @@ function finalizarJornada(ignorarPendientes){
     lsSet(SK.historial,historial);
     reiniciarEstadoLocal();
     if(typeof renderH==='function') renderH();
-    showToast('🏁 Jornada finalizada y guardada en Historial ✓');
+    showToast('Jornada finalizada y guardada en Historial ✓');
     if(typeof showTab==='function') showTab(3);
   });
 }

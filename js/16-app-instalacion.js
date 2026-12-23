@@ -97,14 +97,14 @@ async function revisarActualizacion(){
 // Guía para instalar a mano (iPhone y celulares sin el botón automático de instalar)
 function instGuiaAbrir(){
   const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua),otro=/CriOS|FxiOS|EdgiOS/i.test(ua); // Chrome/Firefox/Edge en iPhone
-  const paso=(n,ico,tx)=>`<div class="ig-p"><b>${n}</b><span class="ig-i">${ico}</span><div>${tx}</div></div>`;
+  const paso=(ico,tx)=>`<div class="ig-p"><span class="aj-i">${IC(ico)}</span><div>${tx}</div></div>`;
   document.getElementById('instGuiaPasos').innerHTML=ios
-    ?paso(1,'⬆️',otro?'Tocá el botón <b>Compartir</b> (el cuadrado con la flecha), arriba junto a la barra de direcciones.':'Tocá el botón <b>Compartir</b> (el cuadrado con la flecha), abajo en el centro de Safari.')
-      +paso(2,'➕','Deslizá la lista y elegí <b>«Agregar a pantalla de inicio»</b>.')
-      +paso(3,'✅','Tocá <b>«Agregar»</b>. ¡Listo! LogiMap aparece como una app.')
-    :paso(1,'⋮','Abrí el menú <b>⋮</b> del navegador (arriba a la derecha).')
-      +paso(2,'📲','Elegí <b>«Instalar app»</b> o <b>«Agregar a pantalla de inicio»</b>.')
-      +paso(3,'✅','Confirmá. ¡Listo! LogiMap aparece como una app.');
+    ?paso('share',otro?'Tocá <b>Compartir</b>, arriba junto a la barra de direcciones.':'Tocá <b>Compartir</b>, abajo en Safari.')
+      +paso('plus-box','Deslizá la lista y elegí <b>Agregar a pantalla de inicio</b>.')
+      +paso('check','Tocá <b>Agregar</b> y listo.')
+    :paso('dots','Abrí el menú del navegador, los tres puntos de arriba a la derecha.')
+      +paso('phone','Elegí <b>Instalar app</b> o <b>Agregar a pantalla de inicio</b>.')
+      +paso('check','Confirmá y listo.');
   document.getElementById('instGuiaDlg').classList.add('show');
   const f=document.getElementById('instGuiaFlecha');
   f.style.display=ios&&!otro?'flex':'none'; // la flecha señala el botón Compartir de Safari (abajo)

@@ -191,7 +191,7 @@ function vehMover(lat,lng,acc,heading){
 function vehZoom(){if(_veh&&_autoMarker&&miUbicLayer&&miUbicLayer.hasLayer(_autoMarker)){vehPintar();if(mapa.moderno) _autoCirculo.pintar();}}
 
 // ── ELEGIRLO EN AJUSTES (cada toque ya queda guardado)
-function mostrarVehiculo(){const e=document.getElementById('vehActual');if(e)e.textContent='Usando: '+VEHICULOS[vehiculoActual()].nombre+' (tocá para cambiar)';}
+function mostrarVehiculo(){const e=document.getElementById('vehActual');if(e)e.textContent=VEHICULOS[vehiculoActual()].nombre;}
 function cerrarVehiculos(){const d=document.getElementById('vehDlg');if(d) d.remove();}
 function elegirVehiculo(){
   cerrarVehiculos();

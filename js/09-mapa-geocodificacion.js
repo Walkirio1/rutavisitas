@@ -182,7 +182,7 @@ function renderMapa(noFit){
         <span>${IC('alert')} <strong>${sinGeo.length}</strong> punto${sinGeo.length>1?'s':''} sin ubicación</span>
         <span style="text-decoration:underline">${sinGeoAbierto?'Ocultar ▲':'Ver cuáles ▼'}</span>
       </div>
-      ${ubicando!==null?`<div style="margin-top:8px;padding:7px;background:rgba(16,185,129,.12);border-radius:8px;color:#10b981;font-weight:600">👆 Tocá el mapa donde está el punto. <a href="#" onclick="cancelarUbicar();return false" style="color:#10b981">Cancelar</a></div>`:''}
+      ${ubicando!==null?`<div style="margin-top:8px;padding:7px;background:rgba(16,185,129,.12);border-radius:8px;color:#10b981;font-weight:600">Tocá el mapa donde está el punto. <a href="#" onclick="cancelarUbicar();return false" style="color:#10b981">Cancelar</a></div>`:''}
       ${sinGeoAbierto?`<div style="margin-top:8px">${items}</div>`:''}
     </div>`;
   }else{
@@ -207,8 +207,8 @@ function renderMapa(noFit){
     const rub = typeof rubroDePunto==='function'?rubroDePunto(p):(p.tipo||'');
     const popup = `
       <div class="popup-title">${escapeHtml(p.nombre)}</div>
-      ${p.listaNombre?`<div class="popup-id" style="color:var(--text-soft);font-weight:700">${escapeHtml(p.listaIcono||'📁')} ${escapeHtml(p.listaNombre)}</div>`:''}
-      ${rub?`<div class="popup-id" style="color:var(--text-soft);font-weight:600">🏪 ${escapeHtml(rub)}</div>`:''}
+      ${p.listaNombre?`<div class="popup-id" style="color:var(--text-soft);font-weight:700">${IC('folder')} ${escapeHtml(p.listaNombre)}</div>`:''}
+      ${rub?`<div class="popup-id" style="color:var(--text-soft);font-weight:600">${escapeHtml(rub)}</div>`:''}
       <div class="popup-dir">${escapeHtml(p.dir)}</div>
       <div class="popup-id">ID: ${escapeHtml(p.id)}${p.localidad?' · '+escapeHtml(p.localidad):''}</div>
       <a href="${gmUrl}" target="_blank" rel="noopener" class="popup-btn gm"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg> Ir con ${NAV_APPS[appNav()].nombre}</a>
@@ -283,11 +283,11 @@ function actualizarAutoMapa(lat,lng,acc,heading){
 function htmlResultadosManual(i){
   const r=manualRes[i];
   if(r===undefined) return '';
-  if(r==='buscando') return '<div style="color:var(--text-mute);margin-bottom:6px">⏳ Buscando…</div>';
+  if(r==='buscando') return '<div style="color:var(--text-mute);margin-bottom:6px">Buscando…</div>';
   if(r==='sinred')   return '<div style="color:#f59e0b;margin-bottom:6px">Sin conexión: probá de nuevo en un momento</div>';
   if(!r.length)      return '<div style="color:#f59e0b;margin-bottom:6px">No encontré nada. Probá con otra forma de escribirla o tocá el mapa.</div>';
   return '<div style="margin-bottom:6px;color:var(--text-mute)">Elegí el correcto:'+r.map((x,j)=>
-    `<button class="sm smh" style="display:block;width:100%;text-align:left;margin-top:5px;white-space:normal" onclick="elegirResultado(${i},${j})">📍 ${escapeHtml(x.label)}</button>`
+    `<button class="sm smh" style="display:block;width:100%;text-align:left;margin-top:5px;white-space:normal" onclick="elegirResultado(${i},${j})">${IC('pin')} ${escapeHtml(x.label)}</button>`
   ).join('')+'</div>';
 }
 

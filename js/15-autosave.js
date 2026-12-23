@@ -55,7 +55,7 @@ async function guardarJornadaActualEnDrive(){
   drv.autosavePending = false;
   updateDriveBadge();
   const ls=document.getElementById('lastSyncInfo');
-  if(ls)ls.textContent='⏱️ Última sincronización: '+now;
+  if(ls)ls.textContent='Último respaldo: '+now;
 }
 
 async function guardarJornadaAhora(){

@@ -107,6 +107,15 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h12"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M8 11H6v10h12V11h-2"/></symbol>
+<symbol id="i-plus-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m0 0-6-6m6 6 6-6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 0h12l-2.5 4L17 12H5"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-5.4A8 8 0 1121 12z"/></symbol>
@@ -142,91 +151,103 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
   <div class="cfg-overlay" id="cfgOverlay" onclick="closeCfg()"></div>
   <aside class="cfg-panel" id="cfgPanel" role="dialog" aria-label="Ajustes">
     <div class="cfg-head">
-      <div class="cfg-title"><svg class="ico" style="vertical-align:-2px"><use href="#i-settings"/></svg> Ajustes</div>
+      <div class="cfg-title">Ajustes</div>
       <button class="cfg-close" onclick="closeCfg()" aria-label="Cerrar"><svg class="ico" style="vertical-align:-2px"><use href="#i-close"/></svg></button>
     </div>
     <div class="cfg-body">
+      <div class="cfg-gt">Tu trabajo</div>
+      <div class="cfg-g">
       <button class="cfg-item" onclick="openFromCfg(3)">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-clock"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Historial</div><div class="cfg-ds">Jornadas cerradas anteriores</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Historial</div><div class="cfg-ds">Tus visitas por día y jornadas cerradas</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="openFromCfg(4)">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-file"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Planilla predeterminada</div><div class="cfg-ds">Elegí qué planilla PDF se usa</div></div>
-        <span class="cfg-ar">›</span>
-      </button>
-      <button class="cfg-item" onclick="openFromCfg(5)">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-cloud"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Google Drive</div><div class="cfg-ds">Conexión y sincronización</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Planilla</div><div class="cfg-ds">Cuál usás y cómo editarla</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="openFromCfg(6)">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-mail"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Informe / Email</div><div class="cfg-ds">Generar resumen de jornada</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Informe del día</div><div class="cfg-ds">Compartirlo por WhatsApp, correo o Excel</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="closeCfg();finalizarJornada()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Finalizar jornada</div><div class="cfg-ds">Guarda todo en el historial y deja la app libre</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Finalizar jornada</div><div class="cfg-ds">Guarda todo y deja la app lista para otro día</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
-      <button class="cfg-item" onclick="elegirTema()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-target"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Tema</div><div class="cfg-ds" id="temaActual"></div></div>
-        <span class="cfg-ar">›</span>
-      </button>
-      <button class="cfg-item" onclick="elegirAppNav()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">App de navegación</div><div class="cfg-ds" id="navActual"></div></div>
-        <span class="cfg-ar">›</span>
-      </button>
-      <button class="cfg-item" onclick="elegirVehiculo()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Tu vehículo en el mapa</div><div class="cfg-ds" id="vehActual"></div></div>
-        <span class="cfg-ar">›</span>
-      </button>
-      <button class="cfg-item" id="btnIA" style="display:none" onclick="configurarIA()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-target"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Lector con IA (letra a mano)</div><div class="cfg-ds" id="iaEst"></div></div>
-        <span class="cfg-ar">›</span>
-      </button>
-      <button class="cfg-item" onclick="togglePulsoTapados()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-pin"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Avisar puntos tapados</div><div class="cfg-ds" id="pulsoEst"></div></div>
-        <span class="cfg-ar">›</span>
+      </div>
+      <div class="cfg-gt">Datos y respaldo</div>
+      <div class="cfg-g">
+      <button class="cfg-item" onclick="openFromCfg(5)">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Google Drive</div><div class="cfg-ds">Dónde se guardan tus PDFs y fotos</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="guardarMapaOffline()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-map"/></svg></span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span>
         <div class="cfg-tx"><div class="cfg-nm">Mapa sin señal</div><div class="cfg-ds" id="mapaOffEst">Guarda el mapa de tus puntos en el celular</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="menuCopia()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Copia de seguridad</div><div class="cfg-ds">Exportar o restaurar todo (cambio de celular)</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Copia de seguridad</div><div class="cfg-ds">Para pasar todo a otro celular</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
-      <input type="file" id="copiaFile" accept=".json,application/json" style="display:none" onchange="restaurarCopia(this)"/>
+      </div>
+      <div class="cfg-gt">Cómo se ve y se usa</div>
+      <div class="cfg-g">
+      <button class="cfg-item" onclick="elegirTema()">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Tema</div><div class="cfg-ds" id="temaActual"></div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </button>
+      <button class="cfg-item" onclick="elegirAppNav()">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-nav"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">App de navegación</div><div class="cfg-ds" id="navActual"></div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </button>
+      <button class="cfg-item" onclick="elegirVehiculo()">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Tu vehículo en el mapa</div><div class="cfg-ds" id="vehActual"></div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </button>
+      <button class="cfg-item" onclick="togglePulsoTapados()">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Avisar puntos tapados</div><div class="cfg-ds" id="pulsoEst"></div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </button>
+      <button class="cfg-item" id="btnIA" style="display:none" onclick="configurarIA()">
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Lector con IA (letra a mano)</div><div class="cfg-ds" id="iaEst"></div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </button>
+      </div>
+      <div class="cfg-gt">Ayuda</div>
+      <div class="cfg-g">
       <button class="cfg-item" onclick="tutAbrir()">
-        <span class="cfg-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h12"/></svg></span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg></span>
         <div class="cfg-tx"><div class="cfg-nm">Cómo se usa</div><div class="cfg-ds">Guía rápida de 5 pasos</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="pedirAyuda()">
-        <span class="cfg-ic"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Ayuda</div><div class="cfg-ds">Escribinos si algo no anda o tenés una duda</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Escribinos</div><div class="cfg-ds">Si algo no anda o tenés una duda</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" onclick="verDiagnostico()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Diagnóstico</div><div class="cfg-ds">Información para soporte si algo falla</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Diagnóstico</div><div class="cfg-ds">Datos para soporte si algo falla</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
       <button class="cfg-item" id="btnInstalar" onclick="instalarApp()">
-        <span class="cfg-ic"><svg class="ico" style="vertical-align:-2px"><use href="#i-pin"/></svg></span>
-        <div class="cfg-tx"><div class="cfg-nm">Instalar en el celular</div><div class="cfg-ds">Ícono en pantalla de inicio, sin barra del navegador</div></div>
-        <span class="cfg-ar">›</span>
+        <span class="cfg-ic"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg></span>
+        <div class="cfg-tx"><div class="cfg-nm">Instalar en el celular</div><div class="cfg-ds">Con su ícono en la pantalla de inicio</div></div>
+        <span class="cfg-ar"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
       </button>
+      </div>
+      <input type="file" id="copiaFile" accept=".json,application/json" style="display:none" onchange="restaurarCopia(this)"/>
       <div style="text-align:center;font-size:12px;margin-top:14px"><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--text-mute)">Términos</a></div>
       <div id="appVersion" style="text-align:center;font-size:12px;color:var(--text-mute);margin-top:16px"></div>
       <div style="text-align:center;margin-top:6px"><button class="sm smh" onclick="actualizarAhora()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-refresh"/></svg> Buscar actualización</button></div>
@@ -249,12 +270,12 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
     <label class="uz">
       <input type="file" accept=".xlsx,.xls,.csv" onchange="importXL(this)"/>
       <div style="margin-bottom:6px"><svg class="ico" style="vertical-align:-3px;width:26px;height:26px;color:rgb(var(--acc))"><use href="#i-file"/></svg></div>
-      <div style="font-size:12px;color:var(--text-mute)">Subir Excel o CSV con tus lugares o direcciones</div>
+      <div class="uz-t">Subir Excel o CSV con tus lugares o direcciones</div>
     </label>
     <label class="uz" style="margin-top:8px">
       <input type="file" accept="image/*" onchange="ocrArchivo(this)"/>
       <div style="margin-bottom:6px"><svg class="ico" style="width:26px;height:26px;color:rgb(var(--acc))" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
-      <div style="font-size:12px;color:var(--text-mute)">O sacale foto a una lista de direcciones</div>
+      <div class="uz-t">Sacale foto a una lista de direcciones</div>
     </label>
     <button class="sm smh" style="width:100%;margin-top:8px;padding:12px" onclick="ocrEscribir()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-edit"/></svg> Escribir o pegar una lista</button>
     <div id="listasWrap"></div>
@@ -340,10 +361,10 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 
   <!-- TAB 4: PLANILLAS GUARDADAS -->
   <div class="cnt pnl" id="t4">
-    <span class="stit">¿Qué planilla usás?</span>
+    <div class="hi-tit">¿Qué planilla usás?</div>
     <div id="plList"></div>
     <div class="card" id="nuevaPlanCard" style="margin-top:16px">
-      <span class="stit">¿Tu empresa tiene la suya? <span id="plCount" style="color:#60a5fa"></span></span>
+      <div class="aj-t">¿Tu empresa tiene la suya? <span id="plCount"></span></div>
       <p class="pe-ayuda" style="margin:0 0 12px">Elegí el PDF y LogiMap marca solo dónde va cada cosa. Vos mirás y corregís lo que haga falta.</p>
       <label class="btn ba pl-subir"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg> Subir el PDF de mi empresa<input type="file" accept=".pdf,application/pdf" onchange="loadNuevaPdf(this)"/></label>
     </div>
@@ -352,65 +373,52 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 
   <!-- TAB 5: DRIVE -->
   <div class="cnt pnl" id="t5">
-    <div class="card" id="cidCard" style="margin-bottom:10px">
-      <span class="stit"><svg class="ico" style="vertical-align:-2px"><use href="#i-settings"/></svg> Google OAuth Client ID</span>
-      <div style="display:flex;gap:7px;margin-bottom:6px">
-        <input type="text" id="gClientId" placeholder="123456-abc...apps.googleusercontent.com" autocomplete="off"/>
-        <button class="sm sma" onclick="saveClientId()">💾</button>
-      </div>
-      <div style="font-size:12px;color:var(--text-mute);line-height:1.5">
-        <svg class="ico" style="vertical-align:-2px"><use href="#i-lock"/></svg> Se guarda solo en tu dispositivo. <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:#60a5fa">Crear Client ID →</a>
-      </div>
+    <div class="hi-tit">Google Drive</div>
+    <div class="card" id="cidCard" style="margin-bottom:12px">
+      <span class="stit">Google OAuth Client ID</span>
+      <input type="text" id="gClientId" placeholder="123456-abc...apps.googleusercontent.com" autocomplete="off"/>
+      <p class="aj-ay">Se guarda solo en tu dispositivo. <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Crear Client ID</a></p>
+      <button class="btn bd" onclick="saveClientId()">Guardar</button>
     </div>
 
-    <div class="card" style="margin-bottom:10px">
-      <span class="stit">Conexión con Drive</span>
-      <div id="drvConnInfo" style="font-size:12px;color:var(--text-mute);margin-bottom:9px;line-height:1.6"></div>
-      <button class="btn ba" id="btnConnect" onclick="connectDrive()"><svg class="ico" style="vertical-align:-2px"><use href="#i-lock"/></svg> Entrar con Google</button>
-      <button class="btn bd" id="btnDisconnect" style="display:none" onclick="disconnectDrive()"><svg class="ico" style="vertical-align:-2px"><use href="#i-unlock"/></svg> Desconectar</button>
+    <div class="card aj-c">
+      <div class="aj-h"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><b>Tu cuenta</b><small id="drvConnInfo"></small></div></div>
+      <button class="btn ba" id="btnConnect" onclick="connectDrive()">Entrar con Google</button>
+      <button class="btn bd" id="btnDisconnect" style="display:none" onclick="disconnectDrive()">Desconectar</button>
     </div>
 
-    <div class="card" style="margin-bottom:10px">
-      <span class="stit"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder"/></svg> Carpeta destino en Drive</span>
-      <input type="text" id="folderName" aria-label="Carpeta en Drive" placeholder="Visitas LogiMap" style="margin-bottom:7px"/>
-      <div style="font-size:12px;color:var(--text-mute);line-height:1.5;margin-bottom:8px">
-        Adentro se crea una carpeta por día, por ejemplo <code>2026-12-22</code>, con el PDF y la foto de cada visita. Se guarda en el Drive de quien completa la planilla.
-      </div>
-      <button class="sm sma" onclick="saveFolderName()"><svg class="ico" style="vertical-align:-2px"><use href="#i-save"/></svg> Guardar nombre</button>
+    <div class="card aj-c">
+      <div class="aj-h"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg></span><div><b>Carpeta de las visitas</b><small>Adentro se crea una por día con el PDF y la foto de cada visita.</small></div></div>
+      <input type="text" id="folderName" aria-label="Carpeta en Drive" placeholder="Visitas LogiMap"/>
+      <button class="btn bd" onclick="saveFolderName()">Guardar nombre</button>
     </div>
 
-    <div class="card">
-      <span class="stit">Auto-guardar jornada</span>
-      <div style="font-size:12px;color:var(--text-mute);line-height:1.6;margin-bottom:8px">
-        Cuando está activo, cada cambio (importar puntos, marcar visitas, etc.) se guarda en un respaldo <strong style="color:var(--text)">oculto</strong> de tu Drive (no aparece entre tus archivos). Si abrís la app en otro dispositivo o al día siguiente, podés <strong style="color:var(--text)">retomar la jornada</strong>.
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-        <input type="checkbox" id="autosaveChk" onchange="toggleAutosave(this)" style="width:auto;margin:0"/>
-        <span style="font-size:12px">Activar auto-guardado</span>
-      </label>
-      <div id="lastSyncInfo" style="font-size:12px;color:var(--text-mute);margin-top:8px"></div>
-      <button class="sm sma" style="margin-top:8px" onclick="guardarJornadaAhora()"><svg class="ico" style="vertical-align:-2px"><use href="#i-save"/></svg> Guardar jornada ahora</button>
-      <button class="sm smh" style="margin-top:6px" onclick="cargarJornadaDesdeManual()"><svg class="ico" style="vertical-align:-2px"><use href="#i-folder-open"/></svg> Cargar jornada desde Drive</button>
+    <div class="card aj-c">
+      <label class="aj-h"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><div><b>Respaldo automático</b><small>Guarda tu jornada mientras trabajás, para seguirla en otro celular.</small></div>
+        <input type="checkbox" id="autosaveChk" aria-label="Respaldo automático" onchange="toggleAutosave(this)" style="margin:0"/></label>
+      <div id="lastSyncInfo" class="aj-ay"></div>
+      <div class="aj-2"><button class="btn bd" onclick="guardarJornadaAhora()">Guardar ahora</button>
+      <button class="btn bd" onclick="cargarJornadaDesdeManual()">Traer de Drive</button></div>
     </div>
   </div>
 
   <!-- TAB 6: INFORME -->
   <div class="cnt pnl" id="t6">
-    <span class="stit">Destinatarios</span>
-    <div class="card">
-      <div style="min-height:36px;padding:4px;background:var(--bg-3);border-radius:8px;border:1px solid var(--line-2);margin-bottom:7px;display:flex;flex-wrap:wrap;align-items:center" id="chips"></div>
-      <div style="display:flex;gap:7px">
-        <input type="email" id="ein" aria-label="Correo del destinatario" placeholder="email@ejemplo.com" onkeydown="if(event.key==='Enter')addEmail()"/>
-        <button class="sm sma" onclick="addEmail()">+</button>
-      </div>
-    </div>
-    <span class="stit">Resumen del día</span>
+    <div class="hi-tit">Informe del día</div>
     <div class="card" id="resCard"></div>
-    <button class="btn bd" onclick="exportarExcel()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-file"/></svg> Descargar Excel actualizado</button>
-    <button class="btn ba" onclick="compartirInforme()"><svg class="ico" style="vertical-align:-3px;"><use href="#i-upload"/></svg> Compartir informe con PDFs y fotos</button>
-    <button class="btn bw" style="margin-top:6px" onclick="sendWA()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-chat"/></svg> Enviar solo el resumen por WhatsApp</button>
-    <button class="btn bd" style="margin-top:6px" onclick="sendEmail()"><svg class="ico" style="vertical-align:-2px"><use href="#i-mail"/></svg> Enviar por email</button>
-    <button class="btn bd" style="margin-top:10px" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar jornada</button>
+    <button class="btn ba" onclick="compartirInforme()"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Compartir con PDFs y fotos</button>
+    <div class="aj-3">
+      <button type="button" onclick="sendWA()"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>WhatsApp</button>
+      <button type="button" onclick="sendEmail()"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></span>Correo</button>
+      <button type="button" onclick="exportarExcel()"><span class="aj-i"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg></span>Excel</button>
+    </div>
+    <div class="card aj-c">
+      <div class="aj-h"><div><b>A quién se lo mandás por correo</b><small>Quedan guardados para la próxima.</small></div></div>
+      <div id="chips"></div>
+      <div class="aj-in"><input type="email" id="ein" aria-label="Correo del destinatario" placeholder="correo@ejemplo.com" onkeydown="if(event.key==='Enter')addEmail()"/>
+      <button class="btn bd" onclick="addEmail()">Agregar</button></div>
+    </div>
+    <button class="btn bd" onclick="finalizarJornada()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg> Finalizar jornada</button>
   </div>
 
 </div><!-- /app -->
@@ -454,7 +462,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
       <label class="foto-btn" id="fotoBtnLbl">
         <input type="file" accept="image/*" capture="environment" onchange="loadFoto(this)"/>
         <div style="margin-bottom:6px"><svg class="ico" style="width:26px;height:26px;color:rgb(var(--acc))" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
-        <div style="font-size:12px;color:#64748b">Tocar para <strong style="color:#1d6fa4">sacar foto</strong></div>
+        <div class="foto-t">Sacar foto</div>
       </label>
       <img id="fotoPrev" class="foto-prev"/>
       <div id="fotoOk" style="display:none;font-size:12px;color:#059669;font-weight:600;margin-top:5px;text-align:center"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Foto cargada</div>
@@ -526,18 +534,15 @@ function listo(){requestAnimationFrame(function(){requestAnimationFrame(go);});}
 if(document.readyState==='complete')listo();else window.addEventListener('load',listo);
 setTimeout(go,2500);})();</script>
 <div class="dlg" id="ocrDlg">
-  <div class="dlgw" style="max-width:380px">
-    <div style="font-weight:800;font-size:15px;margin-bottom:6px" id="ocrTit">Lista leída de la foto</div>
-    <div id="ocrEst" style="font-size:12px;color:var(--text-mute);margin-bottom:10px;line-height:1.5"></div>
-    <div id="ocrBar" style="height:6px;border-radius:6px;background:rgba(120,150,200,.25);overflow:hidden;margin-bottom:10px"><div id="ocrBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .3s"></div></div>
-    <textarea id="ocrTxt" aria-label="Lista de direcciones" rows="9" spellcheck="false" style="width:100%;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.55);color:inherit;font:13px/1.5 'Inter Tight',sans-serif;padding:10px;resize:vertical" placeholder="Una dirección por línea"></textarea>
-    <div style="font-size:12px;color:var(--text-mute);margin:6px 0 12px;line-height:1.45">Una dirección por línea. Corregí lo que haya leído mal antes de armar la ruta. Opcional: <b>ID ; nombre ; dirección</b>.<br>La foto funciona con listas <b>impresas o tipeadas</b>. Si está escrita a mano, escribila o pegala acá.</div>
-    <label for="ocrLoc" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">Localidad</label>
-    <input type="text" id="ocrLoc" aria-label="Localidad" placeholder="Ej: Rosario" autocomplete="off" style="width:100%;margin-bottom:12px">
-    <div style="display:grid;gap:8px">
-      <button class="btn ba" id="ocrOk" onclick="ocrArmarRuta()">Armar la ruta</button>
-      <button class="btn bd" onclick="ocrCerrar()">Cancelar</button>
-    </div>
+  <div class="dlgw cu">
+    <div class="cu-h"><b id="ocrTit">Lista leída de la foto</b><button type="button" class="pf-x" onclick="ocrCerrar()" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p id="ocrEst"></p>
+    <div id="ocrBar"><div id="ocrBarIn"></div></div>
+    <textarea id="ocrTxt" aria-label="Lista de direcciones" rows="8" spellcheck="false" placeholder="Córdoba 1452&#10;San Martín 780&#10;Entre Ríos 645"></textarea>
+    <p class="cu-ay">Revisá que las direcciones estén bien. Si querés, también podés poner <b>ID ; nombre ; dirección</b>. La foto lee listas impresas, no escritas a mano.</p>
+    <label for="ocrLoc">Localidad</label>
+    <input type="text" id="ocrLoc" placeholder="Ej: Rosario" autocomplete="off">
+    <button class="btn ba" id="ocrOk" onclick="ocrArmarRuta()">Armar la ruta</button>
   </div>
 </div>
 <div class="dlg" id="perfilDlg" onclick="if(event.target===this)closePerfil()">
@@ -736,11 +741,10 @@ setTimeout(go,2500);})();</script>
   </div>
 </div>
 <div class="dlg alto" id="cpDlg">
-  <div class="dlgw" style="max-width:380px">
-    <div style="font-weight:800;font-size:16px;margin-bottom:4px">Copiar campos</div>
-    <div id="cpTxt" style="font-size:12px;color:var(--text-mute);line-height:1.45;margin-bottom:10px"></div>
-    <div id="cpLista" style="display:grid;gap:8px"></div>
-    <button class="btn bd" style="margin-top:10px" onclick="cpCerrar()">Cancelar</button>
+  <div class="dlgw cu">
+    <div class="cu-h"><b>Copiar campos</b><button type="button" class="pf-x" onclick="cpCerrar()" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p id="cpTxt"></p>
+    <div id="cpLista"></div>
   </div>
 </div>
 <div class="dlg alto" id="dpDlg" onclick="if(event.target===this)dpCerrar()">
@@ -750,15 +754,13 @@ setTimeout(go,2500);})();</script>
   </div>
 </div>
 <div class="dlg alto" id="instGuiaDlg" onclick="if(event.target===this)instGuiaCerrar()">
-  <div class="dlgw" style="max-width:360px;text-align:center">
-    <img src="icons/hero.webp" alt="" style="width:64px;height:64px;filter:drop-shadow(0 8px 12px rgba(37,99,235,.45))">
-    <div style="font-weight:800;font-size:19px;margin:6px 0 2px;color:#0d2a78">Instalá LogiMap</div>
-    <div style="font-size:12px;color:var(--text-mute);margin-bottom:12px">En 3 toques queda como una app en tu pantalla</div>
+  <div class="dlgw cu">
+    <div class="ig-cab"><img src="icons/hero.webp" alt=""><b>Instalá LogiMap</b><p>En 3 toques queda como una app en tu pantalla.</p></div>
     <div id="instGuiaPasos" class="ig-pasos"></div>
-    <button class="btn ba" style="margin-top:12px" onclick="instGuiaCerrar()">Entendido</button>
+    <button class="btn ba" onclick="instGuiaCerrar()">Entendido</button>
   </div>
 </div>
-<div class="ig-flecha" id="instGuiaFlecha" style="display:none"><span>Compartir</span>⬇️</div>
+<div class="ig-flecha" id="instGuiaFlecha" style="display:none"><span>Compartir</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></div>
 <div class="dlg" id="envioDlg">
   <div class="dlgw">
     <div id="envioMsg" class="av"></div>

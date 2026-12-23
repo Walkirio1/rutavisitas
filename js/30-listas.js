@@ -1,4 +1,6 @@
 // Listas guardadas de lugares (ej: Instituciones, Clubes, Escuelas)
+// el dibujo de la lista es el mismo que lleva el pin en el mapa
+const listaIc=ic=>(typeof PIN_SVG_ICONS!=='undefined'&&PIN_SVG_ICONS[ic])?`<svg class="li-ic" viewBox="6.5 6 17 17" aria-hidden="true">${PIN_SVG_ICONS[ic]}</svg>`:escapeHtml(ic||'');
 const LISTA_ICONOS=['🏛️','🏫','⚽','🏪','🏥','🏢','📍','⭐'];
 const LISTA_COLORES=['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#06b6d4'];
 const LISTA_MAX=30;
@@ -91,7 +93,7 @@ function htmlChipsListas(compacto){
     const n=Array.isArray(l.puntos)?l.puntos.length:0;
     return `<button type="button" class="lst-chip${on?' on':''}" data-lid="${escapeHtml(l.id)}" style="--lc:${c}">`+
       `<span class="lst-dot" style="background:${c}"></span>`+
-      `<span>${escapeHtml(l.icono||'📍')} ${escapeHtml(l.nombre)}</span>`+
+      `<span>${escapeHtml(l.nombre)}</span>`+
       `<span class="lst-cnt">${n}</span>`+
     `</button>`;
   }).join('');
@@ -324,6 +326,7 @@ function cerrarLstDlg(){
   if(d) d.classList.remove('show');
 }
 
+const nLug=n=>n+(n===1?' lugar':' lugares');
 function abrirGuardarLista(idEditar){
   if(typeof document==='undefined') return;
   listasCss();
@@ -334,23 +337,22 @@ function abrirGuardarLista(idEditar){
   const icInit=editando?editando.icono:(activa?activa.icono:LISTA_ICONOS[0]);
   const colInit=editando?editando.color:(activa?activa.color:LISTA_COLORES[0]);
   const nomInit=editando?editando.nombre:(activa?activa.nombre:'');
-  d.innerHTML=`<div class="dlgw" style="max-width:390px;max-height:90vh;overflow-y:auto">
-    <div style="font-weight:800;font-size:16px;margin-bottom:4px">${editando?'Editar lista':'Guardar lista de lugares'}</div>
-    <div style="font-size:12px;color:var(--text-mute);margin-bottom:12px">${editando?`${editando.puntos.length} lugares guardados`:`Se guardan los ${puntos.length} lugares actuales con su ubicación en el mapa.`}</div>
-    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Nombre de la lista</label>
-    <input id="lstNomIn" type="text" class="pli" value="${escapeHtml(nomInit)}" placeholder="Ej: Instituciones, Clubes, Escuelas" style="width:100%;margin-bottom:11px"/>
-    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:4px">Ícono</label>
-    <div class="lst-pick" id="lstIcPick">${LISTA_ICONOS.map(ic=>`<button type="button" class="lst-ic${ic===icInit?' on':''}" data-ic="${ic}">${ic}</button>`).join('')}</div>
-    <label style="display:block;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:6px">Color</label>
-    <div class="lst-pick" id="lstColPick">${LISTA_COLORES.map(c=>`<button type="button" class="lst-col${c===colInit?' on':''}" data-col="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
-    <div style="display:grid;gap:8px;margin-top:8px">
+  d.innerHTML=`<div class="dlgw cu">
+    <div class="cu-h"><b>${editando?'Editar lista':'Guardar lista'}</b><button type="button" class="pf-x" onclick="cerrarLstDlg()" aria-label="Cerrar">${IC('close')}</button></div>
+    <p>${editando?nLug(editando.puntos.length)+' en esta lista.':'Guarda '+nLug(puntos.length)+' con su ubicación, para volver a cargarlos cuando quieras.'}</p>
+    <label for="lstNomIn">Nombre</label>
+    <input id="lstNomIn" type="text" value="${escapeHtml(nomInit)}" placeholder="Ej: Zona centro, Escuelas"/>
+    <label>Dibujo del pin</label>
+    <div class="lst-pick" id="lstIcPick">${LISTA_ICONOS.map((ic,i)=>`<button type="button" class="lst-ic${ic===icInit?' on':''}" data-ic="${ic}" aria-label="Dibujo ${i+1}">${listaIc(ic)}</button>`).join('')}</div>
+    <label>Color</label>
+    <div class="lst-pick" id="lstColPick">${LISTA_COLORES.map((c,i)=>`<button type="button" class="lst-col${c===colInit?' on':''}" data-col="${c}" style="background:${c}" aria-label="Color ${i+1}"></button>`).join('')}</div>
+    <div class="cu-b">
       ${editando
         ?`<button type="button" class="btn ba" id="lstBtnSaveEdit">Guardar cambios</button>`
         :(activa
           ?`<button type="button" class="btn ba" id="lstBtnUpdate">Actualizar «${escapeHtml(activa.nombre)}»</button>
             <button type="button" class="btn bd" id="lstBtnNew">Guardar como lista nueva</button>`
           :`<button type="button" class="btn ba" id="lstBtnNew">Guardar lista</button>`)}
-      <button type="button" class="btn bd" onclick="cerrarLstDlg()">Cancelar</button>
     </div>
   </div>`;
   let selIc=icInit,selCol=colInit;
@@ -383,24 +385,20 @@ function abrirGestionListas(){
     const n=Array.isArray(l.puntos)?l.puntos.length:0;
     const conGeo=Array.isArray(l.puntos)?l.puntos.filter(p=>p.lat&&p.lng).length:0;
     return `<div class="lst-row" data-lid="${escapeHtml(l.id)}">
-      <div class="lst-row-ic">${escapeHtml(l.icono||'📍')}</div>
-      <div class="lst-row-info">
-        <div class="lst-row-nm"><span>${escapeHtml(l.nombre)}</span>${on?'<span style="font-size:12px;color:#10b981;font-weight:700">✓ Activa</span>':''}</div>
-        <div class="lst-row-sb">${n} lugar${n===1?'':'es'} · ${conGeo} en mapa · ${escapeHtml(l.actualizada||l.creada||'')}</div>
-      </div>
+      <span class="lst-row-ic" style="--lc:${LISTA_COLORES.includes(l.color)?l.color:'#3b82f6'}">${listaIc(l.icono||'📍')}</span>
+      <div class="lst-row-info"><b>${escapeHtml(l.nombre)}</b><small>${nLug(n)}${conGeo<n?' · '+(n-conGeo)+' sin ubicar':''}</small></div>
+      ${on?'<span class="lst-on">En uso</span>':''}
       <div class="lst-row-bt">
-        <button type="button" class="sm sma" data-act="cargar">Cargar</button>
-        ${puntos&&puntos.length?'<button type="button" class="sm smb" data-act="act">Actualizar</button>':''}
-        <button type="button" class="sm smh" data-act="edit">Editar</button>
-        <button type="button" class="sm smr" data-act="del">🗑️</button>
+        <button type="button" class="btn ${on?'bd':'ba'}" data-act="cargar">Cargar</button>
+        <button type="button" class="btn bd" data-act="edit">Editar</button>
+        ${puntos&&puntos.length?`<button type="button" class="btn bd lst-i" data-act="act" aria-label="Reemplazar con los puntos de ahora" title="Reemplazar con los puntos de ahora">${IC('refresh')}</button>`:''}
+        <button type="button" class="btn bd lst-i rojo" data-act="del" aria-label="Eliminar" title="Eliminar">${IC('trash')}</button>
       </div>
     </div>`;
   }).join(''):'<div class="empty" style="padding:20px 10px"><p>Todavía no tenés listas guardadas.</p></div>';
-  d.innerHTML=`<div class="dlgw" style="max-width:410px;max-height:90vh;overflow-y:auto">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div style="font-weight:800;font-size:16px">Mis listas guardadas (${listasGuardadas.length}/${LISTA_MAX})</div>
-      <button type="button" class="sm smh" onclick="cerrarLstDlg()">Cerrar</button>
-    </div>
+  d.innerHTML=`<div class="dlgw cu">
+    <div class="cu-h"><b>Mis listas</b><button type="button" class="pf-x" onclick="cerrarLstDlg()" aria-label="Cerrar">${IC('close')}</button></div>
+    <p>${listasGuardadas.length} de ${LISTA_MAX} guardadas.</p>
     ${filas}
   </div>`;
   d.querySelectorAll('.lst-row[data-lid]').forEach(row=>{

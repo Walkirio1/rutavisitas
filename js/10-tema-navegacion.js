@@ -7,7 +7,7 @@ function aplicarTema(){
   const oscuro=t==='oscuro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme',oscuro?'dark':'light');
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',oscuro?'#070d1b':'#e9f0fb');
-  const e=document.getElementById('temaActual');if(e)e.textContent='Usando: '+TEMAS[t]+' (tocá para cambiar)';
+  const e=document.getElementById('temaActual');if(e)e.textContent=TEMAS[t];
   if(typeof mapa!=='undefined'&&mapa){if(mapa.moderno) mapa.tema();setTimeout(()=>{if(mapa) mapa.invalidateSize();},100);}
 }
 function elegirTema(){
@@ -26,7 +26,7 @@ const NAV_APPS={
 };
 function appNav(){const a=lsGet('sube:nav');return NAV_APPS[a]?a:'google';}
 function urlNavegar(la,lo){return NAV_APPS[appNav()].url(la,lo);}
-function mostrarAppNav(){const e=document.getElementById('navActual');if(e)e.textContent='Usando: '+NAV_APPS[appNav()].nombre+' (tocá para cambiar)';}
+function mostrarAppNav(){const e=document.getElementById('navActual');if(e)e.textContent=NAV_APPS[appNav()].nombre;}
 function elegirAppNav(){
   mostrarDlgEnvio('¿Con qué app querés navegar? Funciona también en la pantalla del auto (Apple CarPlay / Android Auto) si el celular está conectado.',
     Object.keys(NAV_APPS).map(k=>({txt:(appNav()===k?'✓ ':'')+NAV_APPS[k].nombre,cls:appNav()===k?'ba':'bd',fn:()=>{lsSet('sube:nav',k);mostrarAppNav();showToast('Navegación con '+NAV_APPS[k].nombre);}})).concat([{txt:'Cancelar',cls:'bd'}]));

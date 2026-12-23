@@ -88,7 +88,7 @@ function renderV(){
         <button class="sm smb" data-id="${escapeHtml(p.id)}" onclick="openPl(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg> Planilla</button>
         <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="markDone(this.dataset.id)"><svg class="ico" style="vertical-align:-2px"><use href="#i-check"/></svg> Hecha</button>
         <button class="sm smh" data-id="${escapeHtml(p.id)}" onclick="marcarNoVisitado(this.dataset.id)">${IC("ban")} No se visitó</button>
-      </div>`:`<div style="font-size:12px;color:${v.noVisitado?'var(--text-mute)':'#10b981'};margin-top:6px">${v.noVisitado?'No se visitó':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Completada · '+(pl?escapeHtml(pl.fecha)+' '+escapeHtml(pl.hora):'')}${v.envio&&v.envio.estado==='pendiente'?' · <span style="color:#f59e0b">☁️ Sin enviar'+(v.envio.local?' (copia en el celular)':'')+'</span>':''}</div>`}
+      </div>`:`<div style="font-size:12px;color:${v.noVisitado?'var(--text-mute)':'#10b981'};margin-top:6px">${v.noVisitado?'No se visitó':'<svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg> Completada · '+(pl?escapeHtml(pl.fecha)+' '+escapeHtml(pl.hora):'')}${v.envio&&v.envio.estado==='pendiente'?' · <span style="color:#f59e0b">'+IC('cloud')+' Sin enviar'+(v.envio.local?' (copia en el celular)':'')+'</span>':''}</div>`}
     </div>`;
   }).join('');
 }
@@ -192,7 +192,7 @@ function aplicarJornadaHistorial(h){
   if(typeof proxActualizar==='function') proxActualizar();
   if(typeof renderPerfilBtn==='function') renderPerfilBtn();
   triggerAutosave();
-  showToast('📂 Jornada del '+(h.fecha||'')+' abierta ✓');
+  showToast('Jornada del '+(h.fecha||'')+' abierta ✓');
   if(typeof showTab==='function') showTab(1);
 }
 

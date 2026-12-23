@@ -114,7 +114,7 @@ async function eqSincronizarPlantilla(meta){
     if(r.plantilla.campos)item.campos=r.plantilla.campos;if(r.plantilla.firma)item.firma=r.plantilla.firma;
     planillas=[item,...planillas.filter(x=>x.id!=='eq_oficial')].slice(0,10);lsSet(SK.planillas,planillas);lsSet('sube:eqplts',meta.updatedAt);
     if(typeof setPlDef==='function')setPlDef('eq_oficial');else{plDefId='eq_oficial';lsSet(SK.plDef,'eq_oficial');}
-    showToast('📄 Planilla oficial del equipo actualizada ✓');return true;
+    showToast('Planilla oficial del equipo actualizada ✓');return true;
   }
   return false;
 }

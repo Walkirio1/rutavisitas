@@ -306,6 +306,6 @@ function renderDriveTab(){
   }
   const ls=document.getElementById('lastSyncInfo');
   if(ls){
-    ls.textContent = drv.lastSync ? '⏱️ Última sincronización: '+drv.lastSync : '';
+    ls.textContent = drv.lastSync ? 'Último respaldo: '+drv.lastSync : '';
   }
 }
