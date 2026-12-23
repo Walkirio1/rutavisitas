@@ -62,10 +62,10 @@ async function siguientePunto(){
     cand.sort((x,y)=>distKm(yo.lat,yo.lng,x.lat,x.lng)-distKm(yo.lat,yo.lng,y.lat,y.lng));
     p=cand[0];
     const km=distKm(yo.lat,yo.lng,p.lat,p.lng);
-    msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nA ${km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'} (en línea recta) · quedan ${faltan.length}`;
+    msg=`${titPunto(p)}\n${[subPunto(p),p.localidad].filter(Boolean).join(' · ')}\nA ${km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'} (en línea recta) · quedan ${faltan.length}`;
   }else{
     p=cand[0];
-    msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nNo pude ver tu ubicación: te muestro el primero de tu ruta. Quedan ${faltan.length}.`;
+    msg=`${titPunto(p)}\n${[subPunto(p),p.localidad].filter(Boolean).join(' · ')}\nNo pude ver tu ubicación: te muestro el primero de tu ruta. Quedan ${faltan.length}.`;
   }
   if(mapa){_seguirAuto=false;mapa.setView([p.lat,p.lng],16);}
   mostrarDlgEnvio(msg,[
@@ -142,8 +142,8 @@ async function rutaCompleta(){
   const dest=orden[orden.length-1],via=orden.slice(0,-1).map(p=>p.lat+','+p.lng).join('|');
   const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest.lat+','+dest.lng+(via?'&waypoints='+encodeURIComponent(via):'');
   const sinUbi=puntos.filter(p=>!p.lat&&sel.has(p.id)&&!estadoVisita(p.id));
-  const aviso=sinUbi.length?`\n\n⚠️ ${sinUbi.length===1?'1 punto sin ubicación quedó afuera':sinUbi.length+' puntos sin ubicación quedaron afuera'}: ${sinUbi.slice(0,4).map(p=>p.nombre||p.dir).join(', ')}${sinUbi.length>4?'…':''}. ${sinUbi.length===1?'Ubicalo':'Ubicalos'} en el mapa y volvé a tocar Ruta completa.`:'';
-  const lista=todo.slice(0,15).map((p,i)=>`${i+1}. ${p.nombre||p.dir}`).join('\n')+(todo.length>15?`\n… y ${todo.length-15} más`:'');
+  const aviso=sinUbi.length?`\n\n⚠️ ${sinUbi.length===1?'1 punto sin ubicación quedó afuera':sinUbi.length+' puntos sin ubicación quedaron afuera'}: ${sinUbi.slice(0,4).map(titPunto).join(', ')}${sinUbi.length>4?'…':''}. ${sinUbi.length===1?'Ubicalo':'Ubicalos'} en el mapa y volvé a tocar Ruta completa.`:'';
+  const lista=todo.slice(0,15).map((p,i)=>`${i+1}. ${titPunto(p)}`).join('\n')+(todo.length>15?`\n… y ${todo.length-15} más`:'');
   mostrarDlgEnvio(`${calles?'Ruta por calles reales':'Ruta en línea recta'}: ${todo.length} parada${todo.length>1?'s':''}\n≈ ${est.km.toFixed(1).replace('.',',')} km · ≈ ${fmtMin(est.min)} (manejo + 8 min por visita)\n\n${lista}${calles?'':'\n\nℹ️ El orden es por distancia en línea recta (no pude consultar las calles reales), así que puede dar alguna vuelta.'}${aviso}${todo.length>orden.length?`\n\nGoogle Maps lleva ${orden.length} paradas por vez; cuando termines tocá "Ruta completa" de nuevo.`:''}`,[
     {txt:'🧭 Abrir en Google Maps',cls:'ba',fn:()=>{window.open(url,'_blank');}},
     ...(_callesBloqueadoPlan?[{txt:'Ver Gratis vs Pro',cls:'bd',fn:()=>{if(typeof abrirModalPlan==='function') abrirModalPlan('calles');}}]:[]),
@@ -165,7 +165,7 @@ function fijarInicio(id){
   else{
     inicioId=id;lsSet('sube:inicio',id);
     if(!sel.has(id)&&!estadoVisita(id)){sel.add(id);lsSet(SK.sel,[...sel]);renderP();updStats();}
-    showToast('Arrancás en: '+(p.nombre||p.dir));triggerAutosave();
+    showToast('Arrancás en: '+titPunto(p));triggerAutosave();
   }
   if(mapa&&mapa.closePopup) mapa.closePopup();
   renderMapa(true);
@@ -181,7 +181,7 @@ function marcarDesdeMapa(id){
   const p=puntos.find(x=>x.id===id);
   if(!p) return;
   if(visits[id]&&visits[id].done){
-    showToast((estadoVisita(id)==='ok'?'✓ Ya visitado: ':'✕ Cerrado / no visitado: ')+(p.nombre||p.dir));
+    showToast((estadoVisita(id)==='ok'?'✓ Ya visitado: ':'✕ Cerrado / no visitado: ')+titPunto(p));
     return;
   }
   const agregando=!sel.has(id);
@@ -190,7 +190,7 @@ function marcarDesdeMapa(id){
   lsSet(SK.sel,[...sel]);
   renderP();updStats();if(typeof proxActualizar==='function') proxActualizar();
   renderMapa(true);
-  showToast((agregando?'Voy: ':'Quitado: ')+(p.nombre||p.dir)+' · '+sel.size+' en ruta');
+  showToast((agregando?'Voy: ':'Quitado: ')+titPunto(p)+' · '+sel.size+' en ruta');
   triggerAutosave();
 }
 

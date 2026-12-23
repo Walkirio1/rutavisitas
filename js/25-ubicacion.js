@@ -225,7 +225,7 @@ function renderProxBar(){
   }else if(_proxEstado==='activo'&&_proxCercano){
     const {p,d}=_proxCercano;
     const acc=typeof dpEsNavegante==='function'&&dpEsNavegante()?'tocá para avisar':'tocá para abrir';
-    tx='Cerca: '+(p.nombre||p.dir)+' · '+fmtDist(d);ac=acc.replace('tocá para ','');
+    tx='Cerca: '+titPunto(p)+' · '+fmtDist(d);ac=acc.replace('tocá para ','');
     if(d<=PROX_M){bg='rgba(16,185,129,.15)';bd='rgba(16,185,129,.55)';col='#047857';}
     else if(d<=350){bg='rgba(59,130,246,.12)';bd='rgba(59,130,246,.45)';col='#1d4ed8';}
   }else{
@@ -325,8 +325,8 @@ function proxEvaluar(lat,lng,acc,heading){
     proxMarcarVisto(mejor.p.id);
     proxSonar();
     try{if(navigator.vibrate)navigator.vibrate([180,80,180]);}catch(e){}
-    if(typeof enviarNotif==='function') enviarNotif('📍 Llegando: '+(mejor.p.nombre||mejor.p.dir),'A '+fmtDist(mejor.d)+(mejor.p.dir&&mejor.p.nombre?' · '+mejor.p.dir:''),'prox-'+mejor.p.id,mejor.p.id);
-    if(typeof dpAvisarParadaAuto==='function') dpAvisarParadaAuto(mejor.p.id,mejor.p.nombre||mejor.p.dir,mejor.d,rubroDePunto(mejor.p));
+    if(typeof enviarNotif==='function') enviarNotif('📍 Llegando: '+titPunto(mejor.p),'A '+fmtDist(mejor.d)+(subPunto(mejor.p)?' · '+subPunto(mejor.p):''),'prox-'+mejor.p.id,mejor.p.id);
+    if(typeof dpAvisarParadaAuto==='function') dpAvisarParadaAuto(mejor.p.id,titPunto(mejor.p),mejor.d,rubroDePunto(mejor.p));
     return;
   }
   const abierto=document.querySelector('.ov.show, .dlg.show, .firma-full.show');
@@ -337,7 +337,7 @@ function proxEvaluar(lat,lng,acc,heading){
   proxMarcarVisto(mejor.p.id);
   proxSonar();
   try{if(navigator.vibrate)navigator.vibrate([180,80,180]);}catch(e){}
-  if(typeof enviarNotif==='function') enviarNotif('📍 Estás llegando: '+(mejor.p.nombre||mejor.p.dir),'A '+fmtDist(mejor.d)+(mejor.p.dir&&mejor.p.nombre?' · '+mejor.p.dir:''),'prox-'+mejor.p.id,mejor.p.id);
+  if(typeof enviarNotif==='function') enviarNotif('📍 Estás llegando: '+titPunto(mejor.p),'A '+fmtDist(mejor.d)+(subPunto(mejor.p)?' · '+subPunto(mejor.p):''),'prox-'+mejor.p.id,mejor.p.id);
   avisoParada(mejor.p,'Estás llegando',fmtDist(mejor.d));
 }
 

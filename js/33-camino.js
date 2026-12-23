@@ -25,7 +25,7 @@ async function pedirCamino(desde,hasta){
 function caminoArmar(p,j){
   const acum=[0];
   for(let i=1;i<j.puntos.length;i++) acum.push(acum[i-1]+distM(j.puntos[i-1][0],j.puntos[i-1][1],j.puntos[i][0],j.puntos[i][1]));
-  return {id:p.id,lat:p.lat,lng:p.lng,nombre:p.nombre||p.dir||'Punto',pts:j.puntos,acum,km:j.km,min:j.min,avance:0,previo:0,fuera:0,hora:Date.now()};
+  return {id:p.id,lat:p.lat,lng:p.lng,nombre:titPunto(p)||'Punto',pts:j.puntos,acum,km:j.km,min:j.min,avance:0,previo:0,fuera:0,hora:Date.now()};
 }
 async function verCamino(id){
   const p=puntos.find(x=>String(x.id)===String(id));
@@ -35,7 +35,7 @@ async function verCamino(id){
   const u=typeof _ubi!=='undefined'&&_ubi&&Date.now()-_ubi.ts<60000?_ubi:await ubicacionActual();
   if(n!==_caminoPedido) return;
   if(!u){showToast('Activá la ubicación para ver el camino',true);return;}
-  if(distM(u.lat,u.lng,p.lat,p.lng)<40){showToast('Ya estás en '+(p.nombre||p.dir));return;}
+  if(distM(u.lat,u.lng,p.lat,p.lng)<40){showToast('Ya estás en '+titPunto(p));return;}
   let j;
   try{j=await pedirCamino(u,p);}catch(e){if(n===_caminoPedido) showToast(caminoErrorTexto(e.message),true);return;}
   if(n!==_caminoPedido||!mapa) return;

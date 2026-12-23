@@ -74,8 +74,8 @@ function renderV(){
       <div class="vh">
         <div class="vnum ${v.done?'vd':'vp'}">${i}</div>
         <div class="vb">
-          <div class="va">${escapeHtml(p.nombre)}${!p.lat?' <span class="geo-tag err" style="vertical-align:middle"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin mapa</span>':''}</div>
-          <div class="vid2">${IC("pin")} ${escapeHtml(p.dir)}${idVisible(p.id)?' · ID: '+escapeHtml(p.id):''}</div>
+          <div class="va">${escapeHtml(titPunto(p))}${!p.lat?' <span class="geo-tag err" style="vertical-align:middle"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin mapa</span>':''}</div>
+          <div class="vid2">${escapeHtml([subPunto(p),idVisible(p.id)?'ID: '+p.id:''].filter(Boolean).join(' · '))}</div>
           ${p.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute)">${escapeHtml(p.obs)}</div>`:''}
           ${pl&&!v.noVisitado?`<div style="font-size:12px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length||'Sin'} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
           ${pl&&pl.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute);margin-top:2px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
@@ -153,7 +153,7 @@ function renderH(){
       const est=v.noVisitado||visitaCerrada(pl)?['ban','rojo',v.noVisitado?'No visitada':'Cerrado']:(v.done?['check','verde','Hecha']:['clock','','Pendiente']);
       const cuando=v.done?fechaDeVisita(v,h):null;
       return `<div class="hi-v"><span class="hi-e ${est[1]}">${IC(est[0],'vertical-align:0')}</span><div>
-          <b>${escapeHtml(p.nombre||p.dir)}</b><small>${escapeHtml(p.dir)}</small>
+          <b>${escapeHtml(titPunto(p))}</b>${subPunto(p)?`<small>${escapeHtml(subPunto(p))}</small>`:''}
           <small>${est[2]}${cuando?' · '+diaCorto(cuando)+(pl&&pl.hora?' '+escapeHtml(pl.hora):''):''}</small>
           ${irregs.length?`<small class="hi-irr">${escapeHtml(irregs.join(', '))}</small>`:''}
           ${pl&&pl.obs?`<small class="obs-corta">${escapeHtml(pl.obs)}</small>`:''}</div></div>`;

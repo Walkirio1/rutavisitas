@@ -292,7 +292,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
     </div>
     <div class="sb" id="sbWrap" style="display:none">
       <span class="si"><svg class="ico" style="vertical-align:-2px"><use href="#i-search"/></svg></span>
-      <input type="text" id="qin" aria-label="Buscar puntos" placeholder="Buscar nombre, dirección, ID..." oninput="renderP()"/>
+      <input type="text" id="qin" aria-label="Buscar puntos" placeholder="Buscar dirección, nombre, ID..." oninput="renderP()"/>
     </div>
     <div id="bulkActions" style="display:none">
       <button class="sm sma" id="btnAddAll" onclick="agregarTodosARuta()">Cargar todas a la ruta</button>
@@ -300,6 +300,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
       <button class="sm smr" id="btnLimpiar" style="display:none" onclick="borrarDia()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Limpiar</button>
     </div>
     <div class="geo-warn" id="geoWarnP" style="display:none" onclick="toggleFiltroGeoP()"></div>
+    <div id="pLetras" class="p-letras" role="group" aria-label="Ir a una letra" style="display:none"></div>
     <div id="plist"></div>
     <div class="empty" id="pEmpty" style="display:none"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg></span><p>Sin resultados.</p></div>
     <div class="empty" id="pVacio"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-list"/></svg></span><p>¿Primera vez? Mirá cómo funciona con cinco comercios inventados.</p>

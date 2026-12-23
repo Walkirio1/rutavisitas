@@ -56,7 +56,7 @@ function mostrarDlgEnvio(msg,botones){
 }
 function avisarNoEnviado(id){
   const p=puntos.find(x=>x.id===id);
-  mostrarDlgEnvio(`La visita de «${(p&&(p.nombre||p.dir))||id}» se guardó en la app, pero NO se envió a Drive. No se perdió nada: podés reintentar o guardarla en el celular.`,[
+  mostrarDlgEnvio(`La visita de «${titPunto(p)||id}» se guardó en la app, pero NO se envió a Drive. No se perdió nada: podés reintentar o guardarla en el celular.`,[
     {txt:'Reintentar ahora',cls:'ba',fn:()=>reintentarPendientes()},
     {txt:'Guardar en el celular',cls:'bd',fn:()=>guardarEnCelular([id])},
     {txt:'Más tarde',cls:'bd'}

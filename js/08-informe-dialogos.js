@@ -25,7 +25,7 @@ function renderRes(){
     const v=visits[p.id]||{},est=estadoVisita(p.id);
     const irr=(v.planilla&&v.planilla.chC?v.planilla.chC.filter(Boolean).length:0)+(v.planilla&&v.planilla.chV?v.planilla.chV.filter(Boolean).length:0);
     const [ic,cl,tx]=est==='ok'?['check','verde',irr?irr+(irr===1?' problema':' problemas'):'Hecha']:est==='cerrado'?['ban','rojo','Cerrado']:est==='no'?['ban','','No se visitó']:['clock','','Pendiente'];
-    return `<div class="re-f"><span class="hi-e ${cl}">${IC(ic)}</span><div><b>${escapeHtml(p.nombre||p.dir)}</b><small>${escapeHtml(p.dir)}</small></div><em class="${irr?'hi-irr':''}">${tx}</em></div>`;
+    return `<div class="re-f"><span class="hi-e ${cl}">${IC(ic)}</span><div><b>${escapeHtml(titPunto(p))}</b>${subPunto(p)?`<small>${escapeHtml(subPunto(p))}</small>`:''}</div><em class="${irr?'hi-irr':''}">${tx}</em></div>`;
   }).join('');
 }
 
@@ -131,8 +131,8 @@ function avisoParada(p,titulo,dist){
   cont.innerHTML='<div class="av-pin" aria-hidden="true"><i></i><i></i><svg viewBox="-160 -160 320 430"><path d="M0 -150C-83 -150 -150 -83 -150 0C-150 95 -45 170 0 262C45 170 150 95 150 0C150 -83 83 -150 0 -150Z" fill="#ffc531"/><circle r="56" fill="#1741bd"/></svg></div>'
     +'<div class="av-sobre"></div><div class="av-tit"></div><div class="av-dir"></div>';
   cont.querySelector('.av-sobre').textContent=titulo+(dist?' · a '+dist:'');
-  cont.querySelector('.av-tit').textContent=p.nombre||p.dir||'';
-  cont.querySelector('.av-dir').textContent=[p.nombre?p.dir:'',p.localidad].filter(Boolean).join(' · ');
+  cont.querySelector('.av-tit').textContent=titPunto(p);
+  cont.querySelector('.av-dir').textContent=[subPunto(p),p.localidad].filter(Boolean).join(' · ');
   if(rub){const e=document.createElement('span');e.className='av-rub';e.textContent=rub;cont.appendChild(e);}
   if(p.obs){const e=document.createElement('div');e.className='av-nota';e.textContent=p.obs;cont.appendChild(e);}
 }

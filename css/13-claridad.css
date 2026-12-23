@@ -394,3 +394,15 @@
 #dicDlg.quieto,#dicDlg.quieto .dlgw{animation:none!important;transition:none!important}
 #dicDlg.dic-te{align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 14px)!important}
 #dicDlg.dic-te textarea{resize:none}
+/* Lista de puntos por dirección: calle y altura grandes, letras para saltar */
+.pi .pno{font-size:17px!important;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.pi:not(.sel) .pno{color:var(--text)!important}
+.pi .pno small{font-size:13px;font-weight:500;color:var(--text-mute)}
+.pi .pd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .pobs{font-style:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.pi .pobs.todo{display:block}
+.p-letras{position:sticky;top:-16px;z-index:4;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 4px;padding:8px 14px;background:var(--bg-deep)}
+.p-letras::-webkit-scrollbar{display:none}
+.p-letras button{white-space:nowrap;flex:1 0 38px;height:40px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--bg-1);color:rgb(var(--acc));font:600 15px 'IBM Plex Sans',sans-serif}
+.p-letra{padding:12px 4px 6px;font:600 14px 'IBM Plex Sans',sans-serif;color:var(--text-mute)}
+@media (max-width:350px){#bulkActions{gap:6px}#bulkActions .sm{padding-left:6px!important;padding-right:6px!important;font-size:12.5px!important}}

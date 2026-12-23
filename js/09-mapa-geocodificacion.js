@@ -106,7 +106,7 @@ function prepararMapa(){
     pt.lat=e.latlng.lat;pt.lng=e.latlng.lng;pt.geoErr=null;pt.geoProbadas=null;
     lsSet(SK.puntos,puntos);
     if(typeof listasSincronizarGeo==='function') listasSincronizarGeo();
-    showToast('✓ Ubicado: '+(pt.nombre||pt.dir));
+    showToast('✓ Ubicado: '+titPunto(pt));
     renderMapa();
   });
   // El contenedor puede estar oculto o sin tamaño cuando se crea: se recalcula cada vez que cambia de tamaño
@@ -153,7 +153,7 @@ function renderMapa(noFit){
   if(ley) ley.innerHTML=dato('#3b82f6',nRuta,'por visitar')+dato('#10b981',nVisit,nVisit===1?'hecha':'hechas')+dato('#ef4444',nCerr,nCerr===1?'cerrada':'cerradas')+dato('#94a3b8',nSin,'fuera de ruta');
   const pIni=inicioId&&puntos.find(x=>x.id===inicioId);
   const opc=document.getElementById('mapaMasOpc');
-  if(opc) opc.innerHTML=`<button class="btn bd" type="button" onclick="mapaMas(false);toggleModoInicio()">${IC('flag')} ${pIni?'Arranco en: '+escapeHtml((pIni.nombre||'').slice(0,22)):'Elegir dónde arranco'}</button>
+  if(opc) opc.innerHTML=`<button class="btn bd" type="button" onclick="mapaMas(false);toggleModoInicio()">${IC('flag')} ${pIni?'Arranco en: '+escapeHtml(titPunto(pIni).slice(0,22)):'Elegir dónde arranco'}</button>
     <button class="btn bd" type="button" onclick="mapaMas(false);toggleModoMapa()">${IC('check')} ${modoMarcar?'Dejar de marcar puntos':'Marcar puntos tocando el mapa'}</button>
     <button class="btn bd" type="button" onclick="mapaMas(false);elegirMapa()">${IC('map')} ${mapa.moderno?'Usar el mapa clásico':'Usar el mapa nuevo'}</button>`;
   // si hay un modo activo se ve siempre sobre el mapa, con la forma de salir
@@ -207,10 +207,10 @@ function renderMapa(noFit){
     const gmUrl = urlNavegar(p.lat,p.lng);
     const rub = typeof rubroDePunto==='function'?rubroDePunto(p):(p.tipo||'');
     const popup = `
-      <div class="popup-title">${escapeHtml(p.nombre)}</div>
+      <div class="popup-title">${escapeHtml(titPunto(p))}</div>
       ${p.listaNombre?`<div class="popup-id" style="color:var(--text-soft);font-weight:700">${IC('folder')} ${escapeHtml(p.listaNombre)}</div>`:''}
       ${rub?`<div class="popup-id" style="color:var(--text-soft);font-weight:600">${escapeHtml(rub)}</div>`:''}
-      <div class="popup-dir">${escapeHtml(p.dir)}</div>
+      ${subPunto(p)?`<div class="popup-dir">${escapeHtml(subPunto(p))}</div>`:''}
       <div class="popup-id">${escapeHtml([idVisible(p.id)?'ID: '+p.id:'',p.localidad].filter(Boolean).join(' · '))}</div>
       <a href="${gmUrl}" target="_blank" rel="noopener" class="popup-btn gm"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg> Ir con ${NAV_APPS[appNav()].nombre}</a>
       <button class="popup-btn" style="margin-top:5px" data-id="${escapeHtml(p.id)}" onclick="verCamino(this.dataset.id)">${IC('map')} Ver el camino acá</button>
@@ -361,7 +361,7 @@ function elegirResultado(i,j){
   if(typeof listasSincronizarGeo==='function') listasSincronizarGeo();
   renderMapa();
   mapa.setView([pt.lat,pt.lng],17);
-  showToast('✓ Ubicado en el mapa: '+(pt.nombre||pt.dir));
+  showToast('✓ Ubicado en el mapa: '+titPunto(pt));
 }
 
 function toggleSinGeo(){sinGeoAbierto=!sinGeoAbierto;renderMapa(true);}
@@ -370,7 +370,7 @@ function ubicarManual(i){
   if(!puntos[i]) return;
   ubicando=i;
   mapa.getContainer().style.cursor='crosshair';
-  showToast('Tocá el mapa donde está: '+(puntos[i].nombre||puntos[i].dir));
+  showToast('Tocá el mapa donde está: '+titPunto(puntos[i]));
   renderMapa(true);
   document.getElementById('mapa').scrollIntoView({behavior:'smooth',block:'center'});
 }

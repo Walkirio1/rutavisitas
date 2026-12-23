@@ -242,7 +242,7 @@ function dpAplicar(est){
       if(typeof proxMarcarVisto==='function') proxMarcarVisto(p.id);
       if(typeof proxSonar==='function') proxSonar();
       try{if(navigator.vibrate)navigator.vibrate([120,70,120]);}catch(e){}
-      if(typeof enviarNotif==='function') enviarNotif('Próxima parada: '+(p.nombre||p.dir),p.dir+(p.localidad?' · '+p.localidad:''),'dupla-'+p.id,p.id);
+      if(typeof enviarNotif==='function') enviarNotif('Próxima parada: '+titPunto(p),[subPunto(p),p.localidad].filter(Boolean).join(' · '),'dupla-'+p.id,p.id);
       avisoParada(p,'Próxima parada');
     }
   }

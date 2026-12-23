@@ -67,11 +67,24 @@ function coincideBusqueda(p,q){
   const texto=_bn(p.nombre+' '+p.dir+' '+(p.localidad||'')+' '+p.id),pals=texto.split(/[^a-z0-9]+/).filter(Boolean);
   return _bn(q).split(/\s+/).filter(Boolean).every(w=>texto.includes(w)||(w.length>=5&&pals.some(x=>x.length>=4&&_dist1(w,x.slice(0,w.length+1))||_dist1(w,x))));
 }
+// En la calle se busca por dirección: es lo principal en toda la app y el nombre del lugar va abajo
+const titPunto=p=>(p&&(p.dir||p.nombre))||'';
+const subPunto=p=>p&&p.dir&&p.nombre&&_bn(p.nombre)!==_bn(p.dir)?p.nombre:'';
+// "Av. Pellegrini 1200" se ordena por la P; la altura, como número (780 antes que 1107)
+const calleOrden=p=>_bn(titPunto(p)).trim().replace(/^(avenida|avda|av|bulevar|boulevard|blvd|bvar|bv|calle|pasaje|pje)\b[.\s]*(?=\S)/,'').replace(/^[^a-z0-9]+/,'');
+const _compCalle=new Intl.Collator('es',{numeric:true});
+const porDireccion=l=>l.map(p=>[calleOrden(p),p]).sort((a,b)=>_compCalle.compare(a[0],b[0])).map(x=>x[1]);
+const letraPunto=p=>{const c=calleOrden(p)[0]||'';return /[a-z]/.test(c)?c.toUpperCase():(c?'0-9':'#');};
+function irALetra(l){
+  const e=[...document.querySelectorAll('#plist .p-letra')].find(x=>x.dataset.l===l),c=document.getElementById('t0'),b=document.getElementById('pLetras');
+  if(e) c.scrollTop+=e.getBoundingClientRect().top-c.getBoundingClientRect().top-b.offsetHeight-4;
+}
 function renderP(){
   if(typeof renderListas==='function') renderListas();
   const q=(document.getElementById('qin')||{value:''}).value;
   let list = q.trim() ? puntos.filter(p=>coincideBusqueda(p,q)) : puntos;
   if(filtroGeoP) list = list.filter(p=>p.geoErr || (!p.lat && !p.geoErr)); // sin ubicación
+  list=porDireccion(list);
   document.getElementById('cntBadge').textContent=list.length;
   document.getElementById('t0').classList.toggle('con-puntos',puntos.length>0);
   document.getElementById('btnLimpiar').style.display=puntos.length?'':'none';
@@ -110,14 +123,19 @@ function renderP(){
     bulk.style.display='none';
   }
 
-  const plist=document.getElementById('plist');
+  const plist=document.getElementById('plist'),letras=[...new Set(list.map(letraPunto))],conLetras=list.length>=12&&letras.length>2;
+  const barra=document.getElementById('pLetras');
+  barra.style.display=conLetras?'':'none';
+  barra.innerHTML=conLetras?letras.map(l=>`<button type="button" aria-label="Ir a ${l}" onclick="irALetra('${l}')">${l}</button>`).join(''):'';
+  const variasLoc=new Set(list.map(p=>_bn(p.localidad).trim()).filter(Boolean)).size>1;let letra='';
   if(!list.length){
     plist.innerHTML = filtroGeoP ? '<div class="empty" style="padding:24px 14px"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-check-circle"/></svg></span><p>No hay puntos sin ubicación.</p></div>' : '';
     document.getElementById('pEmpty').style.display=(puntos.length&&!filtroGeoP)?'block':'none';
     return;
   }
   document.getElementById('pEmpty').style.display='none';
-  plist.innerHTML=list.map((p,i)=>{
+  plist.innerHTML=list.map(p=>{
+    const l=letraPunto(p),corte=conLetras&&l!==letra?`<div class="p-letra" data-l="${l}">${l}</div>`:'';letra=l;
     const s=sel.has(p.id);
     const geoOk = p.lat && p.lng;
     const geoErr = !!p.geoErr;
@@ -127,13 +145,12 @@ function renderP(){
       : geoErr
         ? `<span class="geo-tag err" title="No se pudo ubicar: ${escapeHtml(p.geoErr)}"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin ubicación</span>`
         : `<span class="geo-tag pen"><svg class="ico" style="vertical-align:-2px"><use href="#i-hourglass"/></svg> Pendiente</span>`;
-    return `<div class="pi${s?' sel':''}${geoErr?' geo-err':''}">
-      <div class="pnum">${i+1}</div>
+    return corte+`<div class="pi${s?' sel':''}${geoErr?' geo-err':''}">
       <div class="pb">
-        <div class="pno">${escapeHtml(p.nombre)}</div>
-        <div class="pd">${IC("pin")} ${escapeHtml(p.dir)}</div>
+        <div class="pno">${escapeHtml(titPunto(p))}${variasLoc&&p.localidad?` <small>${escapeHtml(p.localidad)}</small>`:''}</div>
+        ${subPunto(p)?`<div class="pd">${escapeHtml(subPunto(p))}</div>`:''}
         ${idVisible(p.id)?`<div class="pid">ID: ${escapeHtml(p.id)}</div>`:''}
-        ${p.obs?`<div class="pobs">${IC("info")} ${escapeHtml(p.obs)}</div>`:''}
+        ${p.obs?`<div class="pobs" onclick="this.classList.toggle('todo')">${escapeHtml(p.obs)}</div>`:''}
         <span class="ptag ${(p.tipo||'').includes('Venta')?'tv':'tr'}">${escapeHtml(p.tipo)}</span>
         ${geoBadge}
         ${geoErr?`<div style="font-size:12px;color:#f59e0b;margin-top:3px">${escapeHtml(p.geoErr)}</div>`:''}
