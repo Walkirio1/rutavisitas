@@ -103,7 +103,7 @@ function renderP(){
     const noSel = puntos.filter(p=>!sel.has(p.id)).length;
     const siSel = puntos.length - noSel;
     btnAdd.style.display = noSel>0 ? '' : 'none';
-    btnAdd.innerHTML = noSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar todos a la ruta' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar ${noSel===1?'el que falta':'los '+noSel+' que faltan'}`;
+    btnAdd.innerHTML = noSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar todos a la ruta' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar ${noSel} más`;
     btnRem.style.display = siSel>0 ? '' : 'none';
     btnRem.innerHTML = siSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar todos' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar ${siSel}`;
   }else{

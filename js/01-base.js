@@ -108,7 +108,7 @@ let visits   = visitasSanas(lsGet(SK.visits));
 // Cada copia lleva su marca de tiempo, y al abrir se usa la más nueva.
 const SK_VISTS='sube:visitsts';
 const _visitsAlAbrir=JSON.stringify(visits);
-let _visitsListas=false,_visitsPorGuardar=false,_visitsUltTs=0;
+let _avisoLleno=false,_visitsListas=false,_visitsPorGuardar=false,_visitsUltTs=0;
 const _visitsTsLocal=()=>Number(lsGet(SK_VISTS))||0;
 function escribirVisits(limpio){
   const s=JSON.stringify(limpio);
@@ -122,7 +122,12 @@ function escribirVisits(limpio){
   try{localStorage.setItem(SK.visits,s);localStorage.setItem(SK_VISTS,String(ts));local=true;}catch(e){}
   void datoPut(SK.visits,{ts,visits:JSON.parse(s)}).then(r=>{
     if(local) return;
-    if(r===null||r===undefined) showToast('No pude guardar la visita: el celular no tiene lugar. No cierres la app y exportá una copia desde Ajustes',true);
+    if(r===null||r===undefined){ // no entró en ningún lado: tiene que verse sí o sí, encima de cualquier otro cartel
+      if(_avisoLleno) return;_avisoLleno=true;
+      mostrarDlgEnvio('El celular no tiene más lugar y la última visita NO quedó guardada.\n\nNo cierres la app. Bajá los archivos ahora y después liberá espacio.',[
+        {txt:'Guardar los archivos',cls:'ba',fn:()=>{_avisoLleno=false;guardarEnCelular(Object.keys(visits).filter(id=>visits[id]&&visits[id].done&&visits[id].planilla));}},
+        {txt:'Entendido',cls:'bd',fn:()=>{_avisoLleno=false;}}]);
+    }
     else if(ts===_visitsUltTs){try{localStorage.removeItem(SK.visits);localStorage.setItem(SK_VISTS,String(ts-1));}catch(e){}} // ya está a salvo: se libera lugar
   });
 }

@@ -62,7 +62,7 @@ async function siguientePunto(){
     cand.sort((x,y)=>distKm(yo.lat,yo.lng,x.lat,x.lng)-distKm(yo.lat,yo.lng,y.lat,y.lng));
     p=cand[0];
     const km=distKm(yo.lat,yo.lng,p.lat,p.lng);
-    msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nA ${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} (en línea recta) · quedan ${faltan.length}`;
+    msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nA ${km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'} (en línea recta) · quedan ${faltan.length}`;
   }else{
     p=cand[0];
     msg=`${p.nombre||p.dir}\n${p.dir}${p.localidad?' · '+p.localidad:''}\nNo pude ver tu ubicación: te muestro el primero de tu ruta. Quedan ${faltan.length}.`;
@@ -144,7 +144,7 @@ async function rutaCompleta(){
   const sinUbi=puntos.filter(p=>!p.lat&&sel.has(p.id)&&!estadoVisita(p.id));
   const aviso=sinUbi.length?`\n\n⚠️ ${sinUbi.length===1?'1 punto sin ubicación quedó afuera':sinUbi.length+' puntos sin ubicación quedaron afuera'}: ${sinUbi.slice(0,4).map(p=>p.nombre||p.dir).join(', ')}${sinUbi.length>4?'…':''}. ${sinUbi.length===1?'Ubicalo':'Ubicalos'} en el mapa y volvé a tocar Ruta completa.`:'';
   const lista=todo.slice(0,15).map((p,i)=>`${i+1}. ${p.nombre||p.dir}`).join('\n')+(todo.length>15?`\n… y ${todo.length-15} más`:'');
-  mostrarDlgEnvio(`${calles?'Ruta por calles reales':'Ruta en línea recta'}: ${todo.length} parada${todo.length>1?'s':''}\n≈ ${est.km.toFixed(1)} km · ≈ ${fmtMin(est.min)} (manejo + 8 min por visita)\n\n${lista}${calles?'':'\n\nℹ️ El orden es por distancia en línea recta (no pude consultar las calles reales), así que puede dar alguna vuelta.'}${aviso}${todo.length>orden.length?`\n\nGoogle Maps lleva ${orden.length} paradas por vez; cuando termines tocá "Ruta completa" de nuevo.`:''}`,[
+  mostrarDlgEnvio(`${calles?'Ruta por calles reales':'Ruta en línea recta'}: ${todo.length} parada${todo.length>1?'s':''}\n≈ ${est.km.toFixed(1).replace('.',',')} km · ≈ ${fmtMin(est.min)} (manejo + 8 min por visita)\n\n${lista}${calles?'':'\n\nℹ️ El orden es por distancia en línea recta (no pude consultar las calles reales), así que puede dar alguna vuelta.'}${aviso}${todo.length>orden.length?`\n\nGoogle Maps lleva ${orden.length} paradas por vez; cuando termines tocá "Ruta completa" de nuevo.`:''}`,[
     {txt:'🧭 Abrir en Google Maps',cls:'ba',fn:()=>{window.open(url,'_blank');}},
     ...(_callesBloqueadoPlan?[{txt:'Ver Gratis vs Pro',cls:'bd',fn:()=>{if(typeof abrirModalPlan==='function') abrirModalPlan('calles');}}]:[]),
     {txt:'Cerrar',cls:'bd'}

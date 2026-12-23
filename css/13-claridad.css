@@ -322,7 +322,7 @@
 .plfirma{padding-left:30px!important}.plfirma::before{left:10px!important}:root[data-theme="dark"] .plfirma::before{color:#a9c1ff}
 :root[data-theme="dark"] #firmaDlg{background:var(--bg-deep)}#firmaDlg .firma-tit{font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:700}
 :root[data-theme="dark"] #firmaDlg .firma-tit{color:#fff}:root[data-theme="dark"] #firmaDlg .firma-sub{color:var(--text-soft)}
-#t4 .hi-tit,#t5 .hi-tit,#t6 .hi-tit{font-size:20px;font-weight:700;letter-spacing:-.2px}
+#t3 .hi-tit,#t4 .hi-tit,#t5 .hi-tit,#t6 .hi-tit{font-size:20px!important;font-weight:700;letter-spacing:-.2px}
 #t4 .aj-t{margin-bottom:6px;font-size:16px;font-weight:600}#plCount{font-size:14px!important;color:var(--text-soft);font-weight:500}#t4 .pe-ayuda{font-size:14px!important;color:var(--text-soft)}
 .cu .lst-row-info{min-width:0;flex:1 1 0}.cu #lstColPick{display:grid;grid-template-columns:repeat(6,40px);justify-content:space-between;gap:0}
 #ov .plsec,#ov .pllb,#ov .plrn,#ov .plck,#ov .plck span{text-transform:none!important;letter-spacing:0!important;font-family:'IBM Plex Sans',system-ui,sans-serif!important}
@@ -366,3 +366,7 @@
 #bulkActions{flex-wrap:nowrap;gap:7px}#bulkActions .sm{flex:1 1 auto;justify-content:center;white-space:nowrap;min-height:44px;padding:0 10px;font-size:14px}#bulkActions #btnLimpiar{margin-left:0;flex:0 0 auto}
 .stit,.sl,.cfg-ds,.popc-t,.plsub,.pid,.tab{font-size:13px!important}
 .oferta.con-banda #planNota{padding-right:44px}
+/* oscuro: listas desplegables e interruptores apagados */
+:root[data-theme="dark"] select.pli{background-color:var(--bg-2)!important;color:var(--text)!important;border-color:var(--line-2)!important;color-scheme:dark}
+:root[data-theme="dark"] input[type=checkbox]:not(:checked){background:#2b3a57;border-color:#46587c}
+@media (max-width:350px){.ph{padding-left:14px!important;padding-right:48px!important}.ph .pf-x{right:2px}}
