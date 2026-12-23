@@ -93,8 +93,60 @@ function sendEmail(){
 
 // ── CONFIRM DIALOG
 let dlgNoCb=null;
+// ── AVISOS: todos los carteles de la app se arman acá (ícono, título, texto y notas).
+// Los textos se escriben igual que siempre: la primera línea o frase es el título, y un renglón
+// que empieza con ⚠️ o ℹ️ sale como nota. Los emojis del texto se cambian por los íconos de la app.
+const AV_EMOJI=/^\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u;
+const AV_ICONOS=[ // [cuándo, ícono, tono]
+  [/^¿(borrar|eliminar|quitar|cancelar tu)/i,'trash','rojo'],[/no se envi|bloqueado|no visitado|no visitada|sin subir|sin enviar/i,'alert','ambar'],
+  [/^¡listo!|^(planilla|visita) guardada|listos?$/i,'check-circle','verde'],[/drive|copia de seguridad|restaurar/i,'cloud',''],[/\bpro\b|suscripci/i,'star',''],
+  [/ubicaci|dónde estás/i,'pin',''],[/ruta|navegar/i,'nav',''],[/dupla/i,'pair',''],[/equipo|jefe/i,'users',''],
+  [/planilla/i,'file',''],[/jornada|historial|día/i,'clock',''],[/lista|puntos|archivo/i,'list',''],[/duda/i,'chat','']
+];
+function partirAviso(msg){
+  let s=String(msg==null?'':msg).trim();
+  const alerta=/^⚠/.test(s);s=s.replace(AV_EMOJI,'');
+  let tit=s,resto='';
+  const n=s.indexOf('\n');if(n>0){tit=s.slice(0,n).trim();resto=s.slice(n).trim();}
+  if(tit.length>70||!resto){ // una sola tirada de texto: el título es la primera frase
+    const re=/[?.!](?=\s+\S)/g;let m;
+    while((m=re.exec(tit))){
+      const a=tit.slice(0,m.index+1),abre=(a.match(/[«(]/g)||[]).length,cierra=(a.match(/[»)]/g)||[]).length;
+      if(a.length>=12&&abre===cierra&&(m[0]!=='.'||/[\p{L}\d»)]{3}\.$/u.test(a))){resto=(tit.slice(m.index+1).trim()+(resto?'\n\n'+resto:''));tit=a;break;}
+    }
+  }
+  return {tit:tit.replace(/([^.])\.$/,'$1'),partes:resto?resto.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean):[],alerta};
+}
+function pintarAviso(cont,msg){
+  const {tit,partes,alerta}=partirAviso(msg);
+  const regla=AV_ICONOS.find(r=>r[0].test(tit))||AV_ICONOS.find(r=>r[0].test(partes[0]||''))||[0,'info',''];
+  const ico=alerta?'alert':regla[1],tono=alerta?'ambar':regla[2];
+  cont.textContent='';
+  const nodo=(cls,txt)=>{const e=document.createElement('div');e.className=cls;if(txt!=null)e.textContent=txt;cont.appendChild(e);return e;};
+  nodo('av-ico '+tono).innerHTML='<svg class="ico" aria-hidden="true"><use href="#i-'+ico+'"/></svg>';
+  nodo('av-tit',tit);
+  partes.forEach(p=>{
+    const nota=/^[⚠ℹ]/.test(p);
+    nodo(nota?'av-nota'+(p[0]==='⚠'?' ambar':''):'av-tx',p.split('\n').map(l=>l.replace(AV_EMOJI,'')).join('\n'));
+  });
+  return tono;
+}
+// Llegada o próxima parada: a quién visitar, bien grande, para leerlo de un vistazo en la calle.
+function avisoParada(p,titulo,dist){
+  mostrarDlgEnvio(titulo,[{txt:'Abrir la planilla',cls:'ba',fn:()=>openPl(p.id)},{txt:'Después',cls:'bd'}]);
+  const cont=document.getElementById('envioMsg'),rub=rubroDePunto(p);
+  cont.classList.add('parada');
+  cont.innerHTML='<div class="av-pin" aria-hidden="true"><i></i><i></i><svg viewBox="-160 -160 320 430"><path d="M0 -150C-83 -150 -150 -83 -150 0C-150 95 -45 170 0 262C45 170 150 95 150 0C150 -83 83 -150 0 -150Z" fill="#ffc531"/><circle r="56" fill="#1741bd"/></svg></div>'
+    +'<div class="av-sobre"></div><div class="av-tit"></div><div class="av-dir"></div>';
+  cont.querySelector('.av-sobre').textContent=titulo+(dist?' · a '+dist:'');
+  cont.querySelector('.av-tit').textContent=p.nombre||p.dir||'';
+  cont.querySelector('.av-dir').textContent=[p.nombre?p.dir:'',p.localidad].filter(Boolean).join(' · ');
+  if(rub){const e=document.createElement('span');e.className='av-rub';e.textContent=rub;cont.appendChild(e);}
+  if(p.obs){const e=document.createElement('div');e.className='av-nota';e.textContent=p.obs;cont.appendChild(e);}
+}
 function confirm2(msg,cb,cbNo){
-  document.getElementById('dlgMsg').textContent=msg;
+  const tono=pintarAviso(document.getElementById('dlgMsg'),msg);
+  const si=document.getElementById('dlgSi');if(si) si.classList.toggle('peligro',tono==='rojo');
   dlgCb=cb;dlgNoCb=cbNo||null;document.getElementById('dlg').classList.add('show');
 }
 function dlgOk(){const f=dlgCb;dlgNoCb=null;closeDlg();if(f)f();}

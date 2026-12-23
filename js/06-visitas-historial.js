@@ -122,58 +122,51 @@ function markDone(id){
 }
 
 // ── HISTORIAL
-// visitas verificadas de una jornada (hechas + cerradas), también en las guardadas con versiones anteriores
-function verificadasDe(h){
-  const vs=Object.values((h&&h.visits)||{});
-  return vs.length?vs.filter(v=>v&&v.done&&!v.noVisitado).length:((h&&h.hechos)||0);
+// Visitas verificadas de una jornada (hechas + cerradas), también en las guardadas con versiones anteriores.
+// No cuenta las que mandó el compañero de dupla sobre puntos que no son de esa jornada: son repetidas de otra anterior.
+function visitasDeJornada(h){
+  const ids=new Set(((h&&h.puntos)||[]).map(p=>String(p.id)));
+  return Object.entries((h&&h.visits)||{}).filter(([id,v])=>v&&v.done&&!v.noVisitado&&(!v.remoto||ids.has(String(id))));
 }
+function verificadasDe(h){
+  return Object.keys((h&&h.visits)||{}).length?visitasDeJornada(h).length:((h&&h.hechos)||0);
+}
+const fechaDeVisita=(v,h)=>repFecha((v.planilla&&v.planilla.fecha)||v.fecha||(h&&h.fecha));
+const diaLargo=d=>{const t=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}).replace(',','');return t.charAt(0).toUpperCase()+t.slice(1);};
+const diaCorto=d=>d.getDate()+'/'+(d.getMonth()+1);
+const nVis=n=>n+(n===1?' visita':' visitas');
 function renderH(){
   if(typeof renderReporte==='function') renderReporte();
-  const hlist=document.getElementById('hlist');
-  const hEmpty=document.getElementById('hEmpty');
-  const btnBH=document.getElementById('btnBorrarHist');
-  if(!historial.length){hEmpty.style.display='block';hlist.innerHTML='';btnBH.style.display='none';return;}
-  hEmpty.style.display='none';btnBH.style.display='';
-  const totH=historial.reduce((a,h)=>a+verificadasDe(h),0),totP=historial.reduce((a,h)=>a+(h.total||0),0);
-  const irr=historial.reduce((a,h)=>a+Object.values(h.visits||{}).filter(v=>v&&v.planilla&&((v.planilla.chC||[]).some(Boolean)||(v.planilla.chV||[]).some(Boolean))).length,0);
-  const resumen=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
-    ${[[historial.length,'jornadas'],[totH,'visitas hechas'],[(totH/historial.length).toFixed(1),'por jornada'],[totP?Math.round(totH/totP*100)+'%':'–','cumplimiento']].map(([n,t])=>`<div class="sc" style="padding:9px 4px;cursor:default"><div style="font-size:17px;font-weight:800">${n}</div><div style="font-size:12px;color:var(--text-mute);margin-top:2px">${t}</div></div>`).join('')}
-  </div>${irr?`<div style="font-size:12px;color:var(--text-mute);margin:-4px 0 12px;text-align:center">⚠️ ${irr} visita${irr>1?'s':''} con irregularidades marcadas</div>`:''}`;
-  hlist.innerHTML=resumen+historial.map((h,i)=>{
-    const open=histOpenIdx===i;
-    const rows=(h.puntos||[]).map(p=>{
-      const v=h.visits&&h.visits[p.id]||{};
-      const pl=v.planilla;
-      const irregs=irregsDe(pl);
-      const icEst=v.noVisitado||visitaCerrada(pl)?'🔴':(v.done?'✅':'⏳');
-      return `<div style="padding:7px 10px;background:var(--bg-2);border-radius:8px;margin-bottom:4px;border:1px solid var(--line)">
-        <div style="display:flex;gap:6px">
-          <span>${icEst}</span>
-          <div style="flex:1">
-            <div style="font-size:12px;font-weight:700">${escapeHtml(p.nombre)}</div>
-            <div style="font-size:12px;color:var(--text-mute)">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
-            ${irregs.length?`<div style="font-size:12px;color:#f59e0b;margin-top:2px">⚠️ ${escapeHtml(irregs.join(', '))}</div>`:''}
-            ${pl&&pl.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute);margin-top:1px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}
-          </div>
-        </div>
-      </div>`;
+  const hlist=document.getElementById('hlist'),hEmpty=document.getElementById('hEmpty'),btnBH=document.getElementById('btnBorrarHist');
+  hEmpty.style.display=historial.length?'none':'block';btnBH.style.display=historial.length?'':'none';
+  // la jornada de ahora todavía no está en el historial: se muestra aparte para que no parezca perdida
+  const enRuta=puntos.filter(p=>sel.has(p.id)),hechas=enRuta.filter(p=>['ok','cerrado'].includes(estadoVisita(p.id))).length;
+  const curso=hechas&&!(typeof esEjemplo==='function'&&esEjemplo())?`<div class="hi-curso"><span class="hi-pt" aria-hidden="true"></span><div><b>Jornada en curso</b><small>${hechas} de ${nVis(enRuta.length)}. Se guarda acá cuando toques «Finalizar jornada».</small></div></div>`:'';
+  if(!historial.length){hlist.innerHTML=curso;return;}
+  hlist.innerHTML=curso+`<div class="hi-sub">Jornadas guardadas <span>${historial.length}</span></div>`+historial.map((h,i)=>{
+    const open=histOpenIdx===i,vis=visitasDeJornada(h),n=verificadasDe(h),f=repFecha(h.fecha)||new Date();
+    // una jornada puede juntar varios días si no se finalizó antes
+    const dias=[...new Set(vis.map(([,v])=>+(fechaDeVisita(v,h)||f)))].sort((a,b)=>a-b);
+    const varios=dias.length>1?`Hechas en ${dias.length} días, del ${diaCorto(new Date(dias[0]))} al ${diaCorto(new Date(dias[dias.length-1]))}`:(dias.length&&dias[0]!==+f?'Hechas el '+diaCorto(new Date(dias[0])):'');
+    const rows=!open?'':(h.puntos||[]).map(p=>{
+      const v=h.visits&&h.visits[p.id]||{},pl=v.planilla,irregs=irregsDe(pl);
+      const est=v.noVisitado||visitaCerrada(pl)?['ban','rojo',v.noVisitado?'No visitada':'Cerrado']:(v.done?['check','verde','Hecha']:['clock','','Pendiente']);
+      const cuando=v.done?fechaDeVisita(v,h):null;
+      return `<div class="hi-v"><span class="hi-e ${est[1]}">${IC(est[0],'vertical-align:0')}</span><div>
+          <b>${escapeHtml(p.nombre||p.dir)}</b><small>${escapeHtml(p.dir)}</small>
+          <small>${est[2]}${cuando?' · '+diaCorto(cuando)+(pl&&pl.hora?' '+escapeHtml(pl.hora):''):''}</small>
+          ${irregs.length?`<small class="hi-irr">${escapeHtml(irregs.join(', '))}</small>`:''}
+          ${pl&&pl.obs?`<small class="obs-corta">${escapeHtml(pl.obs)}</small>`:''}</div></div>`;
     }).join('');
-    return `<div>
-      <div class="hrow" onclick="toggleHist(${i})">
-        <div style="flex:1">
-          <div style="font-size:13px;font-weight:700">📅 ${escapeHtml(h.fecha)} · ${escapeHtml(h.hora)}</div>
-          <div style="font-size:12px;color:var(--text-mute);margin-top:2px">${verificadasDe(h)}/${escapeHtml(String(h.total??''))} verificados</div>
-        </div>
-        <span class="bdg gr">${verificadasDe(h)} hechos</span>
-        <span style="font-size:12px;color:var(--text-mute)">${open?'▲':'▼'}</span>
-      </div>
-      ${open?`<div style="margin-bottom:8px;padding-left:8px;border-left:2px solid rgba(59,130,246,.3)">
-        ${rows}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-          <button class="sm sma" style="font-size:12px" onclick="reabrirJornada(${i})">📂 Volver a abrir esta jornada</button>
-          <button class="sm smr" style="font-size:12px" onclick="borrarJornada(${i})"><svg class="ico" style="vertical-align:-2px"><use href="#i-trash"/></svg> Borrar</button>
-        </div>
-      </div>`:''}
+    return `<div class="hi-j${open?' ab':''}">
+      <button type="button" class="hi-c" aria-expanded="${open}" onclick="toggleHist(${i})">
+        <span class="hi-f" aria-hidden="true"><b>${f.getDate()}</b>${f.toLocaleDateString('es-AR',{month:'short'}).replace('.','')}</span>
+        <span class="hi-t"><b>${diaLargo(f)}</b><small>${n} de ${nVis(+h.total||n)}${h.hora?' · guardada '+escapeHtml(h.hora):''}</small>${varios?`<small class="hi-dias">${varios}</small>`:''}</span>
+        <svg class="ico hi-fl" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </button>
+      ${open?`<div class="hi-d">${rows}
+        <button type="button" class="btn ba" onclick="reabrirJornada(${i})">Volver a abrir esta jornada</button>
+        <button type="button" class="du-sal" onclick="borrarJornada(${i})">Borrar esta jornada</button></div>`:''}
     </div>`;
   }).join('');
 }

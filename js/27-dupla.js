@@ -1,11 +1,11 @@
 // Trabajar en dupla: dos personas comparten la misma jornada.
-//  🚗 Navegante: arma la ruta en el mapa y avisa cuál es la siguiente parada.
-//  🚶 Verificador: baja y completa la planilla; cada visita se ve al instante en el celu del navegante.
+//  Navegante: arma la ruta en el mapa y avisa cuál es la siguiente parada.
+//  Verificador: baja y completa la planilla; cada visita se ve al instante en el celu del navegante.
 const SK_DUPLA='sube:dupla',SK_DPVISTO='sube:dpactual',SK_DPQUITAR='sube:dpquitar';
 const dupla=()=>lsGet(SK_DUPLA)||null;
 const dpBase=()=>lsGet('sube:srv')||SERVIDOR_URL;
 const dpEsNavegante=()=>{const d=dupla();return !!d&&d.rol==='navegante';};
-let _dpEs=null,_dpUltimo='',_dpPush=null,_dpPoll=null;
+let _dpHtml='',_dpEs=null,_dpUltimo='',_dpPush=null,_dpPoll=null;
 
 async function dpApi(metodo,ruta,cuerpo){
   const d=dupla();if(!d) throw new Error('Sin dupla');
@@ -22,8 +22,6 @@ const dpNombre=()=>((typeof perfil==='function'&&perfil().nombre)||'').trim()||'
 async function dpCrear(){
   if(typeof esPro==='function'&&!esPro()){
     if(typeof abrirModalPlan==='function') abrirModalPlan('dupla');
-    const box=document.getElementById('dpBox');
-    if(box&&!dupla()) box.innerHTML='<div class="dp-t">Modo Dupla es del plan Pro</div><div style="font-size:13px;color:var(--text-soft);margin:6px 0 12px">Con el plan Gratis no podés compartir la jornada en vivo.</div><button class="btn ba" type="button" onclick="abrirModalPlan(\'dupla\')">Ver Gratis vs Pro</button>';
     return;
   }
   try{
@@ -45,8 +43,6 @@ async function dpCrear(){
   }catch(e){
     const msg=e.message==='Failed to fetch'||e.name==='AbortError'?'No hay conexión con el servidor':e.message;
     showToast(msg,true);
-    const box=document.getElementById('dpBox');
-    if(box&&!dupla()) box.innerHTML='<div class="dp-t">No pude crear la dupla</div><div style="font-size:13px;color:var(--text-soft);margin:6px 0 12px">'+escapeHtml(msg)+'. Revisá tu internet y probá de nuevo.</div><button class="btn ba" onclick="dpPintarDlg();dpCrear()">Reintentar</button>';
   }
 }
 async function dpUnirse(){
@@ -76,12 +72,12 @@ function dpSalir(){
 }
 async function dpCambiarRol(rol){
   const d=dupla();if(!d||d.rol===rol) return;
-  try{await dpApi('POST','/api/dupla/rol',{rol});d.rol=rol;if(d.companero)d.companero.rol=rol==='navegante'?'verificador':'navegante';lsSet(SK_DUPLA,d);dpPintarDlg();_dpUltimo='';showToast(rol==='navegante'?'Ahora navegás vos 🚗':'Ahora bajás vos a completar 🚶');}
+  try{await dpApi('POST','/api/dupla/rol',{rol});d.rol=rol;if(d.companero)d.companero.rol=rol==='navegante'?'verificador':'navegante';lsSet(SK_DUPLA,d);dpPintarDlg();_dpUltimo='';showToast(rol==='navegante'?'Ahora manejás vos':'Ahora bajás vos a completar');}
   catch(e){showToast(e.message,true);}
 }
 function dpCompartir(){
   const d=dupla();if(!d) return;
-  const t='Trabajemos en dupla en LogiMap. Abrí la app, entrá a tu perfil → Trabajar en dupla y escribí este código: '+d.codigo;
+  const t='Trabajemos en dupla en LogiMap. Entrá a https://app.logimap.app/app/ , tocá tu perfil → Trabajar en dupla y escribí este código: '+d.codigo;
   if(navigator.share) navigator.share({title:'Dupla en LogiMap',text:t}).catch(()=>{});
   else navigator.clipboard&&navigator.clipboard.writeText(d.codigo).then(()=>showToast('Código copiado ✓'));
 }
@@ -90,25 +86,60 @@ function dpCompartir(){
 function dpAbrir(){
   document.getElementById('perfilDlg').classList.remove('show');
   document.getElementById('dpDlg').classList.add('show');
-  if(!dupla()) dpCrear();else{dpPintarDlg();dpPull();}
+  _dpHtml='';dpPintarDlg();if(dupla()) dpPull();
 }
 function dpCerrar(){document.getElementById('dpDlg').classList.remove('show');}
 // la foto del compañero llega del servidor: solo se usa si es una imagen data: en base64 (lo que arma
 // dpMiniatura). Esos caracteres no pueden cerrar un atributo, así que ya validada es segura en HTML.
 const dpFotoOk=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+// Tiene tres momentos: empezar (invitar o escribir un código), esperando al compañero y trabajando juntos.
+// Se vuelve a pintar solo si algo cambió, para no borrar lo que se está escribiendo.
+const dpIco=n=>`<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const dpCorto=n=>String(n||'').trim().split(/\s+/)[0]||'Tu compañero';
+const dpCasilla=()=>`<div class="du-cas"><input id="dpCod" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código de tu compañero" placeholder="ABC123" onkeydown="if(event.key==='Enter')dpUnirse()"><button type="button" class="btn ba" onclick="dpUnirse()">Conectar</button></div>`;
+function dpEnLinea(c){
+  const min=c&&c.visto?(Date.now()-c.visto)/60000:null;
+  if(min===null) return ['',''];
+  if(min<1.5) return ['on','Con la app abierta'];
+  return ['',min<60?'Activo hace '+Math.round(min)+' min':min<1440?'Activo hace '+Math.round(min/60)+' h':'Activo hace más de un día'];
+}
 function dpPintarDlg(){
   const box=document.getElementById('dpBox');if(!box) return;
-  const d=dupla();
-  if(!d){box.innerHTML='<div class="dp-t">Creando tu dupla…</div>';return;}
-  const c=d.companero,av=c&&dpFotoOk(c.foto)?`<img src="${c.foto}" alt="">`:escapeHtml((c&&c.nombre||'?').slice(0,1).toUpperCase());
-  box.innerHTML=`
-    <div class="dp-cod"><small>Tu código</small><b>${escapeHtml(d.codigo)}</b><button class="sm sma" onclick="dpCompartir()"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg> Mandar</button></div>
-    <div class="dp-comp">${c?`<span class="dp-av">${av}</span><div><b>${escapeHtml(c.nombre)}</b><small>${c.rol==='navegante'?'Navegante':'Verificador'}</small></div>`:'<div class="dp-esp">Esperando a tu compañero…<small>Que escriba este código en su app, en Perfil → Trabajar en dupla.</small></div>'}</div>
-    <div class="dp-t">Mi rol</div>
-    <div class="dp-roles"><button class="${d.rol==='navegante'?'on':''}" onclick="dpCambiarRol('navegante')"><svg class="ico" aria-hidden="true"><use href="#i-nav"/></svg>Navegante<small>Mapa y ruta</small></button><button class="${d.rol==='verificador'?'on':''}" onclick="dpCambiarRol('verificador')"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Verificador<small>Baja y completa</small></button></div>
-    <div class="dp-t" style="margin-top:12px">¿Tu compañero ya tiene un código?</div>
-    <div style="display:flex;gap:6px"><input id="dpCod" maxlength="6" autocapitalize="characters" placeholder="ABC123" style="flex:1;min-width:0;text-align:center;letter-spacing:.15em;font-weight:800;text-transform:uppercase"><button class="sm sma" onclick="dpUnirse()">Conectar</button></div>
-    <button class="btn bd" style="margin-top:12px" onclick="dpSalir()">Salir de la dupla</button>`;
+  const d=dupla(),c=d&&d.companero;let html;
+  if(!d){
+    const pro=typeof esPro!=='function'||esPro();
+    html=`<div class="du-ini"><span class="du-aro">${dpIco('pair')}</span><p>Dos celulares, <b>una misma jornada</b>. Uno maneja y arma la ruta; el otro baja y completa las planillas. Los dos ven todo al momento.</p></div>
+      <button type="button" class="btn ba du-gr" onclick="dpCrear()">Invitar a mi compañero${pro?'':' <span class="du-pro">Pro</span>'}</button>
+      <div class="du-o"><span>¿Te invitaron?</span></div>
+      <p class="du-ay">Escribí el código que te mandó tu compañero.</p>${dpCasilla()}`;
+  }else if(!c){
+    html=`<div class="du-cod"><small>Tu código</small><b>${escapeHtml(d.codigo)}</b><button type="button" class="btn ba du-gr" onclick="dpCompartir()">${dpIco('upload')} Mandar a mi compañero</button></div>
+      <div class="du-esp"><i aria-hidden="true"></i><div><b>Esperando a tu compañero…</b><small>Tiene que escribir este código en su app: Perfil → Trabajar en dupla.</small></div></div>
+      <div class="du-o"><span>¿O te mandaron uno a vos?</span></div>${dpCasilla()}
+      <button type="button" class="du-sal" onclick="dpSalir()">Cancelar la dupla</button>`;
+  }else{
+    const [on,txt]=dpEnLinea(c),ids=[...sel],hechas=ids.filter(id=>visits[id]&&visits[id].done).length,nom=escapeHtml(dpCorto(c.nombre));
+    const rol=(r,ico,tit,sub)=>`<button type="button" class="${d.rol===r?'on':''}" aria-pressed="${d.rol===r}" onclick="dpCambiarRol('${r}')"><span class="du-ri">${dpIco(ico)}</span><span class="du-rt"><b>${tit}</b><small>${sub}</small></span><em>${d.rol===r?'Vos':nom}</em></button>`;
+    html=`<div class="du-par"><div class="du-fotos"><span class="du-av" id="duYo"></span><i aria-hidden="true">${dpIco('check')}</i><span class="du-av" id="duEl"></span></div>
+        <b>Trabajás con ${escapeHtml(c.nombre)}</b>${txt?`<small class="${on}">${txt}</small>`:''}</div>
+      ${ids.length?`<div class="du-av-hoy"><div><span>Hoy, entre los dos</span><b>${hechas} de ${ids.length} visitas</b></div><div class="du-barra"><i style="width:${Math.round(hechas/ids.length*100)}%"></i></div></div>`:''}
+      <div class="du-sub">Quién hace qué</div>
+      <div class="du-roles">${rol('navegante','nav','Navegante','Maneja y arma la ruta')}${rol('verificador','list','Verificador','Baja y completa la planilla')}</div>
+      <p class="du-ay">Tocá el otro rol para cambiar de lugar.</p>
+      <button type="button" class="du-sal" onclick="dpSalir()">Salir de la dupla</button>`;
+  }
+  if(html===_dpHtml&&box.firstChild) return;
+  const antes=document.getElementById('dpCod'),txtCod=antes?antes.value:'',foco=antes&&document.activeElement===antes;
+  _dpHtml=html;box.innerHTML=html;
+  const cod=document.getElementById('dpCod');if(cod&&txtCod){cod.value=txtCod;if(foco) cod.focus();}
+  if(c){dpPonerFoto('duYo',(typeof perfil==='function'&&perfil().foto)||'',dpNombre());dpPonerFoto('duEl',dpFotoOk(c.foto)?c.foto:'',c.nombre);}
+}
+// la foto se asigna como propiedad, nunca dentro de HTML
+function dpPonerFoto(id,foto,nombre){
+  const e=document.getElementById(id);if(!e) return;
+  const letra=()=>{e.textContent=(String(nombre||'').trim()||'?').slice(0,1).toUpperCase();};
+  if(!foto){letra();return;}
+  const i=document.createElement('img');i.alt='';i.onerror=letra;i.src=foto;e.replaceChildren(i);
 }
 // foto del compañero al lado de la tuya, arriba
 function dpPintarCabecera(){
@@ -147,9 +178,11 @@ async function dpPull(forzar){
   const d=dupla();if(!d||!navigator.onLine) return;
   try{
     const r=await dpApi('GET','/api/dupla');
-    d.rol=r.yo.rol||d.rol;d.companero=r.companero;eqDuplaAvisar();
+    const antes=d.companero;d.rol=r.yo.rol||d.rol;d.companero=r.companero;eqDuplaAvisar();
+    if(!antes&&r.companero) showToast(dpCorto(r.companero.nombre)+' ya está en tu dupla ✓');
+    else if(antes&&!r.companero) showToast(dpCorto(antes.nombre)+' salió de la dupla');
     const visSrv=(r.estado&&r.estado.visitas)||{};
-    const faltanLoc=d.rol==='navegante'&&Object.keys(visSrv).some(id=>!(visits[id]&&visits[id].done));
+    const faltanLoc=d.rol==='navegante'&&Object.keys(visSrv).some(id=>!(visits[id]&&visits[id].done)&&puntos.some(p=>String(p.id)===id));
     const nueva=forzar||r.version>(d.version||0)||faltanLoc;
     lsSet(SK_DUPLA,d);dpPintarCabecera();if(document.getElementById('dpDlg').classList.contains('show')) dpPintarDlg();
     if(nueva){d.version=r.version;lsSet(SK_DUPLA,d);dpAplicar(r.estado);}
@@ -161,7 +194,13 @@ async function dpPull(forzar){
         try{await dpApi('POST','/api/dupla/estado',{quitarVisita:qid});q=q.slice(1);lsSet(SK_DPQUITAR,q);}
         catch(e){break;}
       }
-      const pend=Object.entries(visits).filter(([id,v])=>v&&v.done&&!v.remoto&&!visSrv[id]).slice(0,30);
+      // Se mandan solo las que nunca llegaron. Si ya había llegado y ahora falta, es que el navegante cerró
+      // el día: volver a mandarla la contaría otra vez con la fecha de hoy.
+      let marcada=false;
+      Object.keys(visSrv).forEach(id=>{const v=visits[id];if(v&&v.done&&!v.remoto&&v.enDupla!==d.codigo){v.enDupla=d.codigo;marcada=true;}});
+      if(marcada) guardarVisits();
+      const ayer=new Date();ayer.setHours(0,0,0,0);ayer.setDate(ayer.getDate()-1);
+      const pend=Object.entries(visits).filter(([id,v])=>v&&v.done&&!v.remoto&&!visSrv[id]&&v.enDupla!==d.codigo&&(fechaDeVisita(v)||new Date())>=ayer).slice(0,30);
       for(const [id] of pend){
         if(!navigator.onLine) break;
         await dpReportarVisita(id);
@@ -182,11 +221,13 @@ function dpAplicar(est){
   }
   // el navegante ve en su mapa lo que va completando el verificador
   if(d.rol==='navegante'&&est.visitas){
+    const mios=new Set(puntos.map(p=>String(p.id)));
     Object.entries(est.visitas).forEach(([id,v])=>{
+      if(!mios.has(id)) return; // de un punto que ya se cerró: no se vuelve a sumar
       if(!visits[id]||!visits[id].done){const f=new Date(v.ts);visits[id]={done:true,remoto:true,planilla:{fecha:f.toLocaleDateString('es-AR'),hora:f.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}),cierra:v.estado==='cerrado',por:v.por||'',irr:!!v.irr}};cambio=true;eqReportarRemota(id,v);}
       else if(visits[id].remoto&&visits[id].planilla&&visits[id].planilla.cierra!==(v.estado==='cerrado')){visits[id].planilla.cierra=v.estado==='cerrado';cambio=true;}
     });
-    Object.keys(visits).forEach(id=>{if(visits[id]&&visits[id].remoto&&!est.visitas[id]){delete visits[id];cambio=true;}});
+    Object.keys(visits).forEach(id=>{if(visits[id]&&visits[id].remoto&&(!est.visitas[id]||!mios.has(id))){delete visits[id];cambio=true;}});
     if(cambio) guardarVisits();
   }
   if(cambio){renderP();renderV();updStats();if(typeof mapa!=='undefined'&&mapa&&typeof renderMapa==='function') renderMapa(true);if(typeof proxActualizar==='function') proxActualizar();}
@@ -201,8 +242,7 @@ function dpAplicar(est){
       if(typeof proxSonar==='function') proxSonar();
       try{if(navigator.vibrate)navigator.vibrate([120,70,120]);}catch(e){}
       if(typeof enviarNotif==='function') enviarNotif('Próxima parada: '+(p.nombre||p.dir),p.dir+(p.localidad?' · '+p.localidad:''),'dupla-'+p.id,p.id);
-      const txt=typeof textoParada==='function'?textoParada(p,'Próxima parada'):('Próxima parada\n\n'+(p.nombre||p.dir)+'\n'+p.dir+(p.localidad?' · '+p.localidad:''));
-      mostrarDlgEnvio(txt,[{txt:'Abrir la planilla',cls:'ba',fn:()=>openPl(p.id)},{txt:'Después',cls:'bd'}]);
+      avisoParada(p,'Próxima parada');
     }
   }
 }
@@ -235,7 +275,7 @@ async function dpAvisarParada(id){
 async function dpAvisarParadaAuto(id,nombre,dist,rubro){
   try{
     await dpApi('POST','/api/dupla/estado',{actual:id});
-    showToast('📍 Llegando a '+(nombre||id)+(rubro?' · '+rubro:'')+(dist!=null?' ('+fmtDist(dist)+')':'')+' · avisé a tu compañero');
+    showToast('Llegando a '+(nombre||id)+(rubro?' · '+rubro:'')+(dist!=null?' ('+fmtDist(dist)+')':'')+' · avisé a tu compañero');
   }catch(e){}
 }
 // el verificador informa cada visita hecha (o la deshace)
@@ -249,12 +289,14 @@ async function dpReportarVisita(id){
       const est=(v.noVisitado||visitaCerrada(v.planilla))?'cerrado':'ok';
       const irr=!!(v.planilla&&typeof irregsDe==='function'&&irregsDe(v.planilla).length>0);
       await dpApi('POST','/api/dupla/estado',{visita:{id:sid,estado:est,irr,nombre:p.nombre||p.dir||''}});
+      if(visits[id]===v){v.enDupla=d.codigo;guardarVisits();}
     }else{
       await dpApi('POST','/api/dupla/estado',{quitarVisita:sid});
       sacarDeCola();
     }
   }catch(e){
-    if(!(v&&v.done)){
+    if(v&&v.done) delete v.enDupla; // no llegó: se reintenta
+    else{
       const q=lsGet(SK_DPQUITAR)||[];
       if(!q.includes(sid)){q.push(sid);lsSet(SK_DPQUITAR,q);}
     }

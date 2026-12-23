@@ -227,14 +227,15 @@ function cerrarDia(){
   const hechos=puntos.filter(p=>estadoVisita(p.id)==='ok'); // los verdes
   if(!hechos.length){showToast('No hay visitas hechas (verdes) para cerrar',true);return;}
   const quedan=puntos.length-hechos.length;
+  const guardar=puntos.filter(p=>sel.has(p.id)||hechos.includes(p)); // también las hechas que no estaban en la ruta
   confirm2('¿Cerrar el día? '+(hechos.length===1?'La visita hecha (verde) sale':'Las '+hechos.length+' visitas hechas (verdes) salen')+' del mapa y se guarda'+(hechos.length===1?'':'n')+' en el historial. '+(quedan?'Quedan '+quedan+' punto'+(quedan===1?'':'s')+' (sin visitar o cerrados).':'No queda ningún punto.'),function(){
     // el Excel del día queda en Drive antes de limpiar
     try{const fx=generarExcelJornada();if(drv.connected)subirExcelADrive(fx).then(()=>emailEmpresa()?compartirDiaConEmpresa(true):0).catch(e=>console.warn('excel del día:',e));}catch(e){console.warn(e);}
     const entrada={
       fecha:hoy(),hora:ahora(),
-      puntos:enRuta,
-      visits:visitsSinFotos(visits), // el historial no guarda fotos (ya se enviaron a Drive)
-      total:enRuta.length,
+      puntos:guardar,
+      visits:visitsSinFotos(Object.fromEntries(visitasDeJornada({puntos:guardar,visits}))), // sin fotos (ya se enviaron a Drive)
+      total:guardar.length,
       hechos:hechos.length,
     };
     historial=[entrada,...historial].slice(0,MAX_HISTORIAL);

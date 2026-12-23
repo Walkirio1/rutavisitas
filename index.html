@@ -331,13 +331,11 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 
   <!-- TAB 3: HISTORIAL -->
   <div class="cnt pnl" id="t3">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
-      <span class="stit" style="margin:0">Historial de jornadas</span>
-      <button class="sm smr" id="btnBorrarHist" style="display:none" onclick="borrarHistorial()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-trash"/></svg> Borrar todo</button>
-    </div>
+    <div class="hi-tit">Historial</div>
     <div id="hReporte"></div>
     <div id="hlist"></div>
     <div class="empty" id="hEmpty"><span class="ei"><svg class="ico" style="vertical-align:-2px"><use href="#i-clock"/></svg></span><p>Tocá «Finalizar jornada» en Visitas o Mapa<br/>para guardar tus jornadas acá y volver a abrirlas cuando quieras.</p></div>
+    <button type="button" class="du-sal" id="btnBorrarHist" style="display:none" onclick="borrarHistorial()">Borrar todo el historial</button>
   </div>
 
   <!-- TAB 4: PLANILLAS GUARDADAS -->
@@ -475,9 +473,9 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <!-- CONFIRM DIALOG -->
 <div class="dlg" id="dlg">
   <div class="dlgw">
-    <p id="dlgMsg" style="font-size:13px;line-height:1.6;margin-bottom:16px"></p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button class="btn br" onclick="dlgOk()">Sí, confirmar</button>
+    <div id="dlgMsg" class="av"></div>
+    <div class="av-btns">
+      <button class="btn ba" id="dlgSi" onclick="dlgOk()">Sí, confirmar</button>
       <button class="btn bd" onclick="dlgNo()">Cancelar</button>
     </div>
   </div>
@@ -747,9 +745,8 @@ setTimeout(go,2500);})();</script>
 </div>
 <div class="dlg alto" id="dpDlg" onclick="if(event.target===this)dpCerrar()">
   <div class="dlgw" style="max-width:380px">
-    <div style="font-weight:800;font-size:17px;margin-bottom:10px;text-align:center">Trabajar en dupla</div>
+    <div class="du-cab"><b>Trabajar en dupla</b><button type="button" class="pf-x" aria-label="Cerrar" onclick="dpCerrar()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div id="dpBox"></div>
-    <button class="btn bd" style="margin-top:10px" onclick="dpCerrar()">Cerrar</button>
   </div>
 </div>
 <div class="dlg alto" id="instGuiaDlg" onclick="if(event.target===this)instGuiaCerrar()">
@@ -764,8 +761,8 @@ setTimeout(go,2500);})();</script>
 <div class="ig-flecha" id="instGuiaFlecha" style="display:none"><span>Compartir</span>⬇️</div>
 <div class="dlg" id="envioDlg">
   <div class="dlgw">
-    <p id="envioMsg" style="font-size:13px;line-height:1.6;margin-bottom:16px;white-space:pre-line"></p>
-    <div id="envioBtns" style="display:grid;gap:8px"></div>
+    <div id="envioMsg" class="av"></div>
+    <div id="envioBtns" class="av-btns"></div>
   </div>
 </div>
 
@@ -777,10 +774,9 @@ setTimeout(go,2500);})();</script>
 </div>
 <div class="dlg alto" id="updDlg" style="z-index:99999">
   <div class="dlgw" style="max-width:360px;text-align:center">
-    <div style="font-size:32px;margin-bottom:6px">🔄</div>
-    <div style="font-weight:800;font-size:17px;margin-bottom:6px">Nueva actualización disponible</div>
-    <div id="updMsg" style="font-size:13px;color:var(--text-soft);line-height:1.5;margin-bottom:14px;white-space:pre-line"></div>
-    <button class="btn ba" onclick="actualizarAhora()">Actualizar ahora</button>
+    <div class="av"><div class="av-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></div>
+      <div class="av-tit">Hay una versión nueva</div><div class="av-tx" id="updMsg"></div></div>
+    <div class="av-btns"><button class="btn ba" onclick="actualizarAhora()">Actualizar ahora</button></div>
   </div>
 </div>
 </body>

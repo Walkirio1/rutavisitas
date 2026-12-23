@@ -74,41 +74,49 @@ async function sellarFoto(dataUrl,punto){
 
 // ── Reportes
 let _repPer='hoy';
-function repFecha(s){const m=String(s||'').match(/(\d+)\/(\d+)\/(\d+)/);return m?new Date(+m[3],+m[2]-1,+m[1]):null;}
+function repFecha(s){const m=String(s||'').match(/(\d+)\/(\d+)\/(\d+)/);return m?new Date(+m[3]<100?2000+ +m[3]:+m[3],+m[2]-1,+m[1]):null;}
+// Todas las visitas, cada una una sola vez: el mismo punto en el mismo día no se repite aunque esté en
+// varias jornadas (se volvió a abrir, o la mandó también el compañero de dupla).
 function repRegistros(){
-  const out=[];
-  Object.entries(visits).forEach(([id,v])=>{if(v&&v.done&&!v.noVisitado) out.push({id,p:puntos.find(x=>x.id===id)||{},pl:v.planilla||{fecha:v.fecha||hoy()}});}); // también las marcadas hechas sin abrir la planilla
-  historial.forEach(h=>Object.entries(h.visits||{}).forEach(([id,v])=>{if(v&&v.done&&!v.noVisitado) out.push({id,p:(h.puntos||[]).find(x=>x.id===id)||{},pl:v.planilla||{fecha:v.fecha||h.fecha}});}));
-  return out;
+  const out=new Map();
+  const sumar=(h,id,v)=>{
+    const p=(h.puntos||[]).find(x=>String(x.id)===String(id));
+    const f=fechaDeVisita(v,h),k=id+'|'+(f?+f:''),ya=out.get(k);
+    if(!ya||(ya.remoto&&!v.remoto)) out.set(k,{id,p:p||{},pl:v.planilla||{fecha:v.fecha||h.fecha},remoto:!!v.remoto,f});
+  };
+  [{puntos,visits,fecha:hoy()},...historial].forEach(h=>visitasDeJornada(h).forEach(([id,v])=>sumar(h,id,v)));
+  return [...out.values()];
 }
 function repDatos(per){
-  const dias={hoy:1,semana:7,mes:30}[per]||1,hasta=new Date();hasta.setHours(23,59,59,999);
+  const dias={hoy:1,semana:7,mes:30,todo:36500}[per]||1,hasta=new Date();hasta.setHours(23,59,59,999);
   const desde=new Date();desde.setHours(0,0,0,0);desde.setDate(desde.getDate()-(dias-1));
-  const r=repRegistros().filter(x=>{const d=repFecha(x.pl.fecha);return d&&d>=desde&&d<=hasta;});
-  const cerr=r.filter(x=>visitaCerrada(x.pl)).length,irr=r.filter(x=>irregsDe(x.pl).length).length;
+  const todas=repRegistros(),r=todas.filter(x=>x.f&&x.f>=desde&&x.f<=hasta);
+  const pd=new Map();r.forEach(x=>pd.set(+x.f,(pd.get(+x.f)||0)+1));
+  const porDia=[...pd].sort((a,b)=>b[0]-a[0]).map(([t,n])=>({d:new Date(t),n}));
+  let ultima=null;todas.forEach(x=>{if(x.f&&(!ultima||x.f>ultima)) ultima=x.f;});const nUltima=ultima?todas.filter(x=>+x.f===+ultima).length:0;
+  const cerr=r.filter(x=>visitaCerrada(x.pl)).length,irr=r.filter(x=>x.pl.irr||irregsDe(x.pl).length).length;
   const conGps=r.filter(x=>x.pl.gps).length,enLocal=r.filter(x=>x.pl.dist!=null&&x.pl.dist<=150).length;
   const durs=r.map(x=>x.pl.durMin).filter(n=>n>0),prom=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):null;
   const loc={};r.forEach(x=>{const k=x.p.localidad||'Sin localidad';loc[k]=(loc[k]||0)+1;});
-  return {n:r.length,ok:r.length-cerr,cerr,irr,conGps,enLocal,prom,loc:Object.entries(loc).sort((a,b)=>b[1]-a[1]).slice(0,5),dias};
+  return {n:r.length,ok:r.length-cerr,cerr,irr,conGps,enLocal,prom,loc:Object.entries(loc).sort((a,b)=>b[1]-a[1]).slice(0,5),dias,porDia,ultima,nUltima};
 }
 function repTexto(per){
-  const d=repDatos(per),tit={hoy:'hoy',semana:'últimos 7 días',mes:'últimos 30 días'}[per];
+  const d=repDatos(per),tit={hoy:'hoy',semana:'últimos 7 días',mes:'últimos 30 días',todo:'todo el historial'}[per];
   return `📋 Resumen (${tit})\n✅ Visitas hechas: ${d.n}\n🔴 Cerrados / no atendidos: ${d.cerr}\n⚠️ Con irregularidades: ${d.irr}${d.conGps?`\n📍 Con ubicación: ${d.conGps} (${Math.round(d.enLocal/d.conGps*100)}% en el local)`:''}${d.prom?`\n⏱️ Tiempo promedio por visita: ${d.prom} min`:''}${d.loc.length?'\n🏘️ '+d.loc.map(([k,n])=>k+' '+n).join(' · '):''}`;
 }
 function renderReporte(){
   const box=document.getElementById('hReporte');if(!box) return;
   const d=repDatos(_repPer);
-  box.innerHTML=`<div class="rep">
-    <div class="rep-per">${[['hoy','Hoy'],['semana','7 días'],['mes','30 días']].map(([k,n])=>`<button class="${_repPer===k?'on':''}" onclick="_repPer='${k}';renderReporte()">${n}</button>`).join('')}</div>
-    <div class="rep-g">
-      <div><b>${d.n}</b><span>visitas hechas</span></div>
-      <div><b>${d.cerr}</b><span>cerrados</span></div>
-      <div><b>${d.irr}</b><span>con irregularidades</span></div>
-      <div><b>${d.conGps?Math.round(d.enLocal/d.conGps*100)+'%':'–'}</b><span>verificadas en el local</span></div>
-    </div>
-    ${d.prom?`<div class="rep-l">⏱️ ${d.prom} min por visita en promedio</div>`:''}
-    ${d.loc.length?`<div class="rep-l">🏘️ ${d.loc.map(([k,n])=>escapeHtml(k)+' <b>'+n+'</b>').join(' · ')}</div>`:''}
-    ${d.n?`<button class="sm sma" style="margin-top:8px" onclick="repCompartir()">📤 Compartir resumen</button>`:'<div class="rep-l">Todavía no hay visitas en este período.</div>'}
+  const max=Math.max(1,...d.porDia.map(x=>x.n)),dato=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`;
+  const cual={hoy:'hoy',semana:'en los últimos 7 días',mes:'en los últimos 30 días',todo:'en total'}[_repPer];
+  box.innerHTML=`<div class="hi-res">
+    <div class="hi-per">${[['hoy','Hoy'],['semana','7 días'],['mes','30 días'],['todo','Todo']].map(([k,n])=>`<button type="button" class="${_repPer===k?'on':''}" aria-pressed="${_repPer===k}" onclick="_repPer='${k}';renderReporte()">${n}</button>`).join('')}</div>
+    <div class="hi-n"><b>${d.n}</b><span>${d.n===1?'visita hecha':'visitas hechas'} ${cual}</span></div>
+    ${!d.n?(d.ultima?`<p class="hi-ult">Tu último día fue el <b>${diaLargo(d.ultima).toLowerCase()}</b>, con ${nVis(d.nUltima)}.</p>`:'<p class="hi-ult">Cuando hagas tu primera visita, la vas a ver acá.</p>'):''}
+    ${d.n?`<div class="hi-g">${dato(d.cerr,d.cerr===1?'cerrado':'cerrados')}${dato(d.irr,'con problemas')}${dato(d.conGps?Math.round(d.enLocal/d.conGps*100)+'%':'–','en el local')}${dato(d.prom?d.prom+' min':'–','por visita')}</div>`:''}
+    ${_repPer!=='hoy'&&d.porDia.length?`<div class="hi-dd">${d.porDia.slice(0,10).map(x=>`<div><span>${x.d.toLocaleDateString('es-AR',{weekday:'short'}).replace('.','')} ${diaCorto(x.d)}</span><i><em style="width:${Math.max(4,Math.round(x.n/max*100))}%"></em></i><b>${x.n}</b></div>`).join('')}${d.porDia.length>10?`<small>y ${d.porDia.length-10} ${d.porDia.length===11?'día':'días'} más</small>`:''}</div>`:''}
+    ${d.n&&d.loc.length>1?`<p class="hi-ult">${d.loc.map(([k,n])=>escapeHtml(k)+' <b>'+n+'</b>').join(' · ')}</p>`:''}
+    ${d.n?`<button type="button" class="btn bd" onclick="repCompartir()">${IC('upload')} Compartir resumen</button>`:''}
   </div>`;
 }
 async function repCompartir(){
@@ -158,14 +166,6 @@ function rubroDePunto(p){
   const t=String((p&&p.tipo)||'').trim();
   if(r&&t&&r.toLowerCase()!==t.toLowerCase()) return r+' · '+t;
   return r||t;
-}
-function textoParada(p,titulo){
-  const rub=rubroDePunto(p);
-  const lineas=[titulo,'',(p&& (p.nombre||p.dir))||''];
-  if(rub) lineas.push('🏪 '+rub);
-  lineas.push('📍 '+((p&&p.dir)||'')+(p&&p.localidad?' · '+p.localidad:''));
-  if(p&&p.obs) lineas.push('📝 '+p.obs);
-  return lineas.join('\n');
 }
 
 // ── Aviso automático al acercarse (≤160 m) a un punto de la ruta
@@ -338,10 +338,7 @@ function proxEvaluar(lat,lng,acc,heading){
   proxSonar();
   try{if(navigator.vibrate)navigator.vibrate([180,80,180]);}catch(e){}
   if(typeof enviarNotif==='function') enviarNotif('📍 Estás llegando: '+(mejor.p.nombre||mejor.p.dir),'A '+fmtDist(mejor.d)+(mejor.p.dir&&mejor.p.nombre?' · '+mejor.p.dir:''),'prox-'+mejor.p.id,mejor.p.id);
-  mostrarDlgEnvio(
-    textoParada(mejor.p,'📍 Estás llegando (a '+fmtDist(mejor.d)+')'),
-    [{txt:'Abrir la planilla',cls:'ba',fn:()=>openPl(mejor.p.id)},{txt:'Después',cls:'bd'}]
-  );
+  avisoParada(mejor.p,'Estás llegando',fmtDist(mejor.d));
 }
 
 function proxVigilarPermiso(){

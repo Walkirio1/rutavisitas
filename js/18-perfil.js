@@ -44,10 +44,9 @@ function openPerfil(){
   document.getElementById('perfilEmpresa').value=p.emailEmpresa||'';
   renderPerfilEquipo();document.getElementById('optUbi').checked=ubiOn();document.getElementById('optSello').checked=selloOn();const op=document.getElementById('optProx');if(op)op.checked=proxOn();const on=document.getElementById('optNotif');if(on)on.checked=typeof notifOn==='function'&&notifOn();contadorSync();proSync();
   document.getElementById('perfilEnviarEmp').style.display=(conn&&p.emailEmpresa)?'':'none';
-  const hechasHoy=Object.values(visits).filter(v=>v&&v.done).length;
-  const totHist=historial.reduce((a,h)=>a+verificadasDe(h),0);
+  const hechasHoy=repDatos('hoy').n;
   document.getElementById('perfilStats').innerHTML=
-    `<div><b>${hechasHoy}</b><span>hechas hoy</span></div><div><b>${historial.length}</b><span>jornadas</span></div><div><b>${totHist+hechasHoy}</b><span>en total</span></div>`;
+    `<div><b>${hechasHoy}</b><span>hechas hoy</span></div><div><b>${historial.length}</b><span>jornadas</span></div><div><b>${repRegistros().length}</b><span>en total</span></div>`;
   document.getElementById('perfilInf').innerHTML=
     pendientesEnvio().length?IC('alert')+' '+(pendientesEnvio().length===1?'Hay 1 visita':'Hay '+pendientesEnvio().length+' visitas')+' sin enviar a Drive':'';
   const pla=nombrePlanillaActiva();document.getElementById('perfilPla').textContent=pla.charAt(0).toUpperCase()+pla.slice(1);

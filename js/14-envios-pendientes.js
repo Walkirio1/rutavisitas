@@ -44,11 +44,11 @@ function renderPendientes(){
 
 // Cuadro con botones (envío fallido, archivos listos...)
 function mostrarDlgEnvio(msg,botones){
-  document.getElementById('envioMsg').textContent=msg;
+  const caja=document.getElementById('envioMsg');caja.classList.remove('parada');pintarAviso(caja,msg);
   const cont=document.getElementById('envioBtns');cont.innerHTML='';
   botones.forEach(b=>{
     const el=document.createElement('button');
-    el.className='btn '+(b.cls||'bd');el.textContent=b.txt;
+    el.className='btn '+(b.cls||'bd');el.textContent=String(b.txt).replace(AV_EMOJI,'');
     el.addEventListener('click',()=>{document.getElementById('envioDlg').classList.remove('show');if(b.fn)b.fn();});
     cont.appendChild(el);
   });
