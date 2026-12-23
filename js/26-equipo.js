@@ -52,7 +52,7 @@ function eqSalir(){
 }
 function renderPerfilEquipo(){
   const box=document.getElementById('perfilEq');if(!box) return;
-  const e=equipo(),d=typeof dupla==='function'?dupla():null;
+  const e=equipo(),d=typeof duplaTotal==='function'?duplaTotal():null;
   const ic=n=>`<svg class="ico pf-ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const bt=(n,t)=>`<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg> ${t}`;
   let h='<div class="popc-t">Trabajo en grupo</div><div style="display:grid;gap:8px">';
@@ -64,7 +64,7 @@ function renderPerfilEquipo(){
   else h+=`<button class="sm smh" onclick="eqMostrarInvitacion()">${bt('users','Unirme al equipo')}</button>
     <div id="eqInvBox" style="display:none"><input type="text" id="eqInv" placeholder="Pegá la invitación" autocomplete="off" style="width:100%"><button class="sm sma" style="margin-top:6px;width:100%" onclick="eqUnirseDesdeCampo()">Unirme</button></div>`;
   // DUPLA (se puede tener junto con el equipo)
-  h+=d?`<button class="sm sma" onclick="dpAbrir()">${bt('pair','Mi dupla'+(d.companero?' con '+escapeHtml(d.companero.nombre):' (esperando compañero)'))}</button>`
+  h+=d?`<button class="sm sma" onclick="dpAbrir()">${bt('pair','Mi dupla'+(dpPausa()?' (en pausa)':d.companero?' con '+escapeHtml(d.companero.nombre):' (esperando compañero)'))}</button>`
       :`<button class="sm smh" onclick="dpAbrir()">${bt('pair','Trabajar en dupla')}</button>`;
   if(e) h+=`<button class="sm smh" onclick="eqSalir()">${bt('logout','Salir del equipo')}</button>`;
   box.innerHTML=h+'</div>';

@@ -82,8 +82,8 @@ function perfilEliminarCuenta(){
   closePerfil();
   confirm2('¿Eliminar tu cuenta de LogiMap? Se borran de nuestro servidor tu correo, tu nombre y tu plan (si tenés Pro, lo perdés). No se puede deshacer.\n\nTus visitas de este celular y tus archivos de Drive no se tocan.',async function(){
     try{
-      const d=typeof dupla==='function'&&dupla();
-      if(d){await eqApi('POST','/api/dupla/salir',{},{api:d.api,token:d.token}).catch(()=>{});lsDel(SK_DUPLA);lsDel(SK_DPVISTO);}
+      const d=typeof duplaTotal==='function'&&duplaTotal();
+      if(d){await eqApi('POST','/api/dupla/salir',{},{api:d.api,token:d.token}).catch(()=>{});lsDel(SK_DUPLA);lsDel(SK_DPVISTO);lsDel(SK_DPPAUSA);}
       await eliminarCuentaServidor();await olvidarMiPlanilla();
       disconnectDrive();[SK_MODO,SK_SES_APP,SK_PLAN_INFO,SK_PERFIL].forEach(lsDel);
       alert('Tu cuenta de LogiMap quedó eliminada.');

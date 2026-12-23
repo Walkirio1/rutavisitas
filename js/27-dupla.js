@@ -2,7 +2,12 @@
 //  Navegante: arma la ruta en el mapa y avisa cuál es la siguiente parada.
 //  Verificador: baja y completa la planilla; cada visita se ve al instante en el celu del navegante.
 const SK_DUPLA='sube:dupla',SK_DPVISTO='sube:dpactual',SK_DPQUITAR='sube:dpquitar';
-const dupla=()=>lsGet(SK_DUPLA)||null;
+// "Hoy trabajo solo": la dupla queda en pausa. Para el resto de la app es como no estar en dupla (dupla() da null);
+// duplaTotal() la devuelve siempre, para la pantalla de la dupla y para poder volver sin código.
+const SK_DPPAUSA='sube:dppausa';
+const duplaTotal=()=>lsGet(SK_DUPLA)||null;
+const dpPausa=()=>duplaTotal()&&lsGet(SK_DPPAUSA)||null;
+const dupla=()=>dpPausa()?null:duplaTotal();
 const dpBase=()=>lsGet('sube:srv')||SERVIDOR_URL;
 const dpEsNavegante=()=>{const d=dupla();return !!d&&d.rol==='navegante';};
 let _dpHtml='',_dpEs=null,_dpUltimo='',_dpPush=null,_dpPoll=null;
@@ -37,7 +42,7 @@ async function dpCrear(){
       throw new Error(j.error||'El modo Dupla es del plan Pro');
     }
     if(!r.ok) throw new Error(j.error||'No se pudo crear la dupla');
-    lsSet(SK_DUPLA,{api:dpBase(),token:j.token,codigo:j.codigo,rol:j.rol,companero:null,version:0});
+    lsDel(SK_DPPAUSA);lsSet(SK_DUPLA,{api:dpBase(),token:j.token,codigo:j.codigo,rol:j.rol,companero:null,version:0});
     if(_dpEs){_dpEs.close();_dpEs=null;}
     dpArrancar();dpPintarDlg();dpPintarCabecera();
   }catch(e){
@@ -53,7 +58,7 @@ async function dpUnirse(){
     const r=await eqApi('POST','/api/unirse',{codigo:cod,nombre:dpNombre(),foto:await dpMiniatura()},{api:dpBase()});
     if(r.tipo!=='dupla'){showToast('Ese código no es de una dupla',true);return;}
     if(vieja){try{await dpApi('POST','/api/dupla/salir',{});}catch(e){}}
-    lsSet(SK_DUPLA,{api:dpBase(),token:r.token,codigo:cod,rol:r.rol,companero:r.companero,version:0});
+    lsDel(SK_DPPAUSA);lsSet(SK_DUPLA,{api:dpBase(),token:r.token,codigo:cod,rol:r.rol,companero:r.companero,version:0});
     if(_dpEs){_dpEs.close();_dpEs=null;} // se escucha la dupla nueva, no la que se dejó
     _dpUltimo='';dpArrancar();dpPintarDlg();dpPintarCabecera();showToast('Conectado con '+(r.companero?r.companero.nombre:'tu compañero')+' ✓');
     dpPull(true);
@@ -62,13 +67,68 @@ async function dpUnirse(){
 function dpSalir(){
   dpCerrar(); // se cierra la pantalla de la dupla para que se vea la confirmación
   confirm2('¿Salir de la dupla? Dejan de compartir la jornada. Lo que ya tenés en tu celular se queda.',()=>{
-    const d=dupla();
+    const d=duplaTotal();
     // primero se sale acá, sin esperar al servidor
-    if(_dpEs){_dpEs.close();_dpEs=null;}clearInterval(_dpPush);_dpPush=null;clearInterval(_dpPoll);_dpPoll=null;
-    lsDel(SK_DUPLA);lsDel(SK_DPVISTO);eqDuplaAvisar();dpPintarDlg();dpPintarCabecera();if(typeof renderPerfilEquipo==='function')renderPerfilEquipo();
+    dpFrenar();
+    lsDel(SK_DUPLA);lsDel(SK_DPPAUSA);lsDel(SK_DPVISTO);eqDuplaAvisar();dpPintarDlg();dpPintarCabecera();if(typeof renderPerfilEquipo==='function')renderPerfilEquipo();
     showToast('Saliste de la dupla');
     if(d) eqApi('POST','/api/dupla/salir',{},{api:d.api,token:d.token}).catch(()=>{}); // avisar al servidor, si se puede
   });
+}
+function dpFrenar(){if(_dpEs){_dpEs.close();_dpEs=null;}clearInterval(_dpPush);_dpPush=null;clearInterval(_dpPoll);_dpPoll=null;}
+
+// ── Hoy trabajo solo (pausa) y volver
+function dpRefrescar(){dpPintarDlg();dpPintarCabecera();eqDuplaAvisar();if(typeof renderPerfilEquipo==='function') renderPerfilEquipo();renderP();renderV();updStats();if(typeof proxActualizar==='function') proxActualizar();}
+function dpPausar(){
+  const d=dupla();if(!d) return;
+  dpFrenar();lsSet(SK_DPPAUSA,{dia:hoy()});
+  dpRefrescar();showToast('Hoy trabajás solo. La dupla queda en pausa ✓');
+}
+let _dpVolviendo=false;
+async function dpVolver(seguro){
+  const d=duplaTotal(),pa=dpPausa();if(!d||!pa||_dpVolviendo) return;
+  if(!navigator.onLine){showToast('Para volver a la dupla necesitás internet',true);return;}
+  const api=(m,r,c)=>eqApi(m,r,c,{api:d.api,token:d.token});
+  _dpVolviendo=true;
+  try{
+    const r=await api('GET','/api/dupla'),rol=r.yo.rol||d.rol,nom=dpCorto(r.companero&&r.companero.nombre);
+    if(rol==='verificador'&&r.companero){
+      // la ruta la pone el navegante: lo que se hizo solo no se puede perder al recibirla
+      const suyos=new Set(((r.estado&&r.estado.puntos)||[]).map(p=>String(p.id)));
+      const hechas=Object.keys(visits).filter(id=>visits[id]&&visits[id].done&&!visits[id].remoto&&!suyos.has(String(id))).length;
+      if(hechas){
+        dpCerrar();
+        mostrarDlgEnvio('Antes de volver, finalizá tu jornada\n\nHiciste '+hechas+(hechas===1?' visita':' visitas')+' por tu cuenta. Al volver recibís la ruta de '+nom+', así que primero hay que guardarlas en el historial.',[
+          {txt:'Finalizar mi jornada',cls:'ba',fn:()=>finalizarJornada()},{txt:'Seguir solo por ahora',cls:'bd'}]);
+        return;
+      }
+      if(!seguro&&puntos.some(p=>!suyos.has(String(p.id)))){
+        dpCerrar();
+        mostrarDlgEnvio('¿Volver a la dupla?\n\nTu lista de puntos se cambia por la de '+nom+'.',[{txt:'Volver con '+nom,cls:'ba',fn:()=>dpVolver(true)},{txt:'Seguir solo',cls:'bd'}]);
+        return;
+      }
+    }
+    if(rol==='navegante'){
+      // si cerró el día estando solo, en el servidor quedó la jornada vieja: se limpia para que no vuelva a contarse
+      if(pa.fin) await api('POST','/api/dupla/estado',{reiniciar:true,puntos:[],sel:[],orden:[]});
+      else for(const id of pa.quitar||[]) await api('POST','/api/dupla/estado',{quitarVisita:id});
+    }
+    const act=duplaTotal();if(!act||act.token!==d.token) return;
+    act.rol=rol;act.companero=r.companero;lsSet(SK_DUPLA,act);lsDel(SK_DPPAUSA);_dpUltimo='';
+    dpArrancar();if(rol==='navegante') await dpEmpujar();
+    await dpPull(true);dpRefrescar();
+    showToast(r.companero?'De nuevo en dupla con '+nom+' ✓':'Tu compañero salió de la dupla',!r.companero);
+  }catch(e){showToast(e.message==='Failed to fetch'||e.name==='AbortError'?'No hay conexión con el servidor':e.message,true);}
+  finally{_dpVolviendo=false;}
+}
+// al otro día se pregunta una vez, sin volver solo: podría cambiarle la ruta a alguno de los dos
+function dpPreguntarDia(){
+  const pa=dpPausa(),d=duplaTotal();
+  if(!pa||pa.dia===hoy()||document.hidden||document.querySelector('.ov.show,.dlg.show,.firma-full.show,#tutDlg.on')) return;
+  const nom=dpCorto(d.companero&&d.companero.nombre);
+  mostrarDlgEnvio('¿Hoy trabajás con '+nom+'?\n\nLa última vez saliste solo y la dupla quedó en pausa.',[
+    {txt:'Sí, con '+nom,cls:'ba',fn:()=>dpVolver()},
+    {txt:'Hoy también solo',cls:'bd',fn:()=>{const p=dpPausa();if(p) lsSet(SK_DPPAUSA,{...p,dia:hoy()});}}]);
 }
 async function dpCambiarRol(rol){
   const d=dupla();if(!d||d.rol===rol) return;
@@ -105,8 +165,15 @@ function dpEnLinea(c){
 }
 function dpPintarDlg(){
   const box=document.getElementById('dpBox');if(!box) return;
-  const d=dupla(),c=d&&d.companero;let html;
-  if(!d){
+  const d=duplaTotal(),c=d&&d.companero;let html;
+  if(dpPausa()){
+    const nom=escapeHtml(dpCorto(c&&c.nombre));
+    html=`<div class="du-par du-pau"><div class="du-fotos"><span class="du-av" id="duYo"></span></div>
+        <b>Hoy trabajás solo</b><p>Armás tu ruta y completás tus planillas. ${nom} no ve lo que hacés ni te cambia la ruta.</p></div>
+      <button type="button" class="btn ba du-gr" onclick="dpVolver()">${dpIco('pair')} Volver con ${nom}</button>
+      <p class="du-ay">No hace falta el código.</p>
+      <button type="button" class="du-sal" onclick="dpSalir()">Salir de la dupla</button>`;
+  }else if(!d){
     const pro=typeof esPro!=='function'||esPro();
     html=`<div class="du-ini"><span class="du-aro">${dpIco('pair')}</span><p>Dos celulares, <b>una misma jornada</b>. Uno maneja y arma la ruta; el otro baja y completa las planillas. Los dos ven todo al momento.</p></div>
       <button type="button" class="btn ba du-gr" onclick="dpCrear()">Invitar a mi compañero${pro?'':' <span class="du-pro">Pro</span>'}</button>
@@ -126,6 +193,8 @@ function dpPintarDlg(){
       <div class="du-sub">Quién hace qué</div>
       <div class="du-roles">${rol('navegante','nav','Navegante','Maneja y arma la ruta')}${rol('verificador','list','Verificador','Baja y completa la planilla')}</div>
       <p class="du-ay">Tocá el otro rol para cambiar de lugar.</p>
+      <button type="button" class="btn bd du-gr du-solo" onclick="dpPausar()">Hoy trabajo solo</button>
+      <p class="du-ay">Pausa la dupla. Después vuelven sin código.</p>
       <button type="button" class="du-sal" onclick="dpSalir()">Salir de la dupla</button>`;
   }
   if(html===_dpHtml&&box.firstChild) return;
@@ -144,8 +213,9 @@ function dpPonerFoto(id,foto,nombre){
 // foto del compañero al lado de la tuya, arriba
 function dpPintarCabecera(){
   const b=document.getElementById('dupBtn');if(!b) return;
-  const d=dupla();
+  const d=duplaTotal(),pau=!!dpPausa();
   if(!d){b.style.display='none';return;}
+  b.classList.toggle('pau',pau);b.setAttribute('aria-label',pau?'Dupla en pausa':'Mi dupla');
   b.style.display='';const c=d.companero;
   b.classList.toggle('esp',!c);
   // la foto la carga el compañero: se asigna como propiedad, nunca dentro de HTML, y solo si es válida
@@ -185,7 +255,7 @@ async function dpPull(forzar){
     const faltanLoc=d.rol==='navegante'&&Object.keys(visSrv).some(id=>!(visits[id]&&visits[id].done)&&puntos.some(p=>String(p.id)===id));
     const nueva=forzar||r.version>(d.version||0)||faltanLoc;
     lsSet(SK_DUPLA,d);dpPintarCabecera();if(document.getElementById('dpDlg').classList.contains('show')) dpPintarDlg();
-    if(nueva){d.version=r.version;lsSet(SK_DUPLA,d);dpAplicar(r.estado);}
+    if(nueva){d.version=r.version;lsSet(SK_DUPLA,d);dpAplicar(r.estado);if(document.getElementById('dpDlg').classList.contains('show')) dpPintarDlg();}
     if(d.rol==='verificador'){
       let q=(lsGet(SK_DPQUITAR)||[]).map(String);
       while(q.length){
@@ -257,6 +327,7 @@ async function dpEmpujar(){
 }
 // reinicia las visitas compartidas de la dupla (y si es navegante, opcionalmente vacía la ruta en el servidor)
 async function dpReiniciar(conRuta){
+  const pa=dpPausa();if(pa){lsSet(SK_DPPAUSA,{...pa,fin:true});return;}
   const d=dupla();if(!d||!navigator.onLine) return;
   const body={reiniciar:true};
   if(conRuta&&d.rol==='navegante'){body.puntos=[];body.sel=[];body.orden=[];_dpUltimo='';}
@@ -264,6 +335,7 @@ async function dpReiniciar(conRuta){
 }
 // quita de la dupla las visitas cerradas o huérfanas sin borrar las demás que sigan activas
 async function dpLimpiarVisitas(ids){
+  const pa=dpPausa();if(pa){lsSet(SK_DPPAUSA,{...pa,quitar:[...new Set([...(pa.quitar||[]),...ids.map(String)])]});return;}
   const d=dupla();if(!d||!navigator.onLine) return;
   if(!Object.keys(visits).length){await dpReiniciar(false);return;}
   for(const id of ids){try{await dpApi('POST','/api/dupla/estado',{quitarVisita:String(id)});}catch(e){}}
@@ -281,6 +353,8 @@ async function dpAvisarParadaAuto(id,nombre,dist,rubro){
 }
 // el verificador informa cada visita hecha (o la deshace)
 async function dpReportarVisita(id){
+  const tot=duplaTotal();
+  if(dpPausa()&&tot.rol==='verificador'&&!(visits[id]&&visits[id].done)){const q=lsGet(SK_DPQUITAR)||[];if(!q.includes(String(id))) lsSet(SK_DPQUITAR,[...q,String(id)]);} // se deshizo en pausa: se avisa al volver
   const d=dupla();if(!d||d.rol!=='verificador') return;
   const sid=String(id),v=visits[id],p=puntos.find(x=>String(x.id)===sid)||{};
   const sacarDeCola=()=>{const q=(lsGet(SK_DPQUITAR)||[]).filter(x=>String(x)!==sid);if(q.length)lsSet(SK_DPQUITAR,q);else lsDel(SK_DPQUITAR);};
@@ -307,5 +381,6 @@ function dpIniciar(){
   dpPintarCabecera();
   if(dupla()){dpArrancar();setTimeout(()=>dpPull(true),1500);}
   window.addEventListener('online',()=>setTimeout(()=>{dpAbrirSSE();dpPull(true);},1500));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) dpPull();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){dpPull();setTimeout(dpPreguntarDia,900);}});
+  setTimeout(dpPreguntarDia,2500);
 }
