@@ -1,49 +1,99 @@
-// Guía rápida: 5 pantallas, se puede saltar. Sale sola la primera vez y queda en Ajustes → "Cómo se usa".
+// Guía de un minuto: recorre la app de verdad y va iluminando cada botón, con una frase por paso.
+// Sale sola la primera vez (con 5 comercios de ejemplo, si no hay nada cargado) y queda en Ajustes → «Cómo se usa».
 const SK_TUT='sube:tut';
 const TUT_PASOS=[
-  {ic:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',t:'Cargá tus puntos',d:'Importá tu Excel (ID, nombre, dirección y localidad), pegá una lista o sacale foto a una. Se ubican solos en el mapa. Todo queda guardado en tu celular y anda sin internet.'},
-  {ic:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',t:'Armá tu ruta',d:'En el Mapa tocá los puntos que vas a visitar (quedan en azul). Con «Dónde arranco» elegís la salida. «Ruta completa» los ordena y abre Google Maps.'},
-  {ic:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',t:'Hacé la visita',d:'En Visitas abrí un punto, completá la planilla, sacá las fotos y pedí la firma con el dedo. Al guardar, el PDF sale solo.'},
-  {ic:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',t:'Mandá el informe',d:'En Informe compartí todo por WhatsApp o mail, con los PDF y las fotos, o bajá el Excel del día.'},
-  {ic:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/></svg>',t:'Usá la planilla de tu empresa',d:'En Ajustes cargá el PDF de tu empresa: la app detecta los campos y lo completa por vos en cada visita.'}
+  {tab:0,en:'#btnAgregar',t:'Cargá tus lugares',d:'Con un Excel, con una foto de la lista o escribiéndolos. La app los ubica sola en el mapa.'},
+  {tab:0,en:'#plist [onclick*="toggleSel"]',t:'Elegí los de hoy',d:'Los que están «En ruta» son los que vas a visitar. Tocá el botón para sumar o sacar uno.'},
+  {tab:2,en:'#mapa',t:'Miralos en el mapa',d:'Cada pin es un lugar. Tocalo para que te marque el camino o para abrir su planilla.'},
+  {tab:1,en:'#t1 .v-sig',t:'Salí a la calle',d:'«Siguiente punto» te lleva al que tenés más cerca.'},
+  {tab:1,en:'#vlist [onclick*="openPl"].sm, #t1 [onclick*="openPl"].sm',t:'Completá la visita',d:'Tildás, sacás la foto y firman con el dedo. Al guardar, el PDF se arma solo.'},
+  {tab:1,en:'#t1 button[onclick="finalizarJornada()"]',t:'Cerrá el día',d:'Queda todo en el Historial y la app lista para mañana.'},
+  {tab:1,en:'.tab-cfg',t:'Y acá, lo demás',d:'La planilla de tu empresa, tu Google Drive, el informe para tu jefe y esta guía.'}
 ];
-let _tutI=0;
+let _tutI=-1,_tutEj=false,_tutEsp=0;
 function tutCss(){
   if(document.getElementById('tutCss')) return;
   const s=document.createElement('style');s.id='tutCss';
-  s.textContent=`#tutDlg{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;padding:16px;background:var(--overlay,rgba(4,8,18,.88))}
-#tutDlg.on{display:flex}
-#tutDlg .tc{width:100%;max-width:380px;background:var(--glass,#0e1830);border:1px solid var(--line-2,rgba(255,255,255,.12));border-radius:22px;padding:26px 22px 18px;text-align:center;color:var(--text,#eaf0fb);box-shadow:var(--shadow-deep,0 20px 50px rgba(0,0,0,.6))}
-#tutDlg .ti{line-height:0;margin-bottom:14px;color:rgb(var(--acc,29,78,216))}
-#tutDlg .tt{font-size:20px;font-weight:800;margin-bottom:8px}
-#tutDlg .td{font-size:15px;line-height:1.5;color:var(--text-soft,#b4c0d8);min-height:96px}
-#tutDlg .tp{display:flex;gap:6px;justify-content:center;margin:14px 0}
-#tutDlg .tp i{width:8px;height:8px;border-radius:50%;background:rgba(150,170,210,.35)}
-#tutDlg .tp i.a{background:rgb(var(--acc,59,130,246));width:22px;border-radius:5px}
-#tutDlg .tb{display:flex;gap:8px}
-#tutDlg .tb button{flex:1;padding:13px 10px;border-radius:14px;border:0;font-weight:700;font-size:15px;cursor:pointer}
-#tutDlg .tn{background:#2563eb;color:#fff}
-#tutDlg .ts{background:transparent;color:var(--text-mute,#7f8fae)}`;
+  s.textContent=`#tutDlg{position:fixed;inset:0;z-index:9500;display:none;overflow:hidden;font-family:'IBM Plex Sans',system-ui,sans-serif}
+#tutDlg.on{display:block}
+#tutLuz{position:absolute;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 6px #2563eb,0 0 0 200vmax rgba(8,14,28,.66);transition:left .28s,top .28s,width .28s,height .28s}
+#tutDlg.solo #tutLuz{left:50%!important;top:50%!important;width:0!important;height:0!important;box-shadow:0 0 0 200vmax rgba(8,14,28,.72)}
+#tutCaja{position:absolute;left:14px;right:14px;max-width:420px;margin:0 auto;background:var(--bg-1,#fff);color:var(--text,#0f172a);border-radius:20px;padding:18px 18px 14px;box-shadow:0 18px 44px -12px rgba(0,0,0,.55);transition:top .28s}
+#tutDlg.solo #tutCaja{top:50%!important;transform:translateY(-50%);text-align:center;padding:26px 20px 18px}
+#tutCaja h3{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:-.2px}
+#tutCaja p{margin:0;font-size:16px;line-height:1.45;color:var(--text-soft,#475569)}
+#tutCaja .tu-ic{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;display:block}
+#tutCaja .tu-p{display:flex;gap:5px;margin:14px 0 12px}#tutCaja .tu-p i{flex:1;height:4px;border-radius:3px;background:var(--line,#dbe3ef)}#tutCaja .tu-p i.a{background:#2563eb}
+#tutCaja .tu-b{display:flex;gap:8px;align-items:center}#tutCaja .tu-b .btn{margin:0;flex:1;min-height:50px}
+#tutCaja .tu-s{border:0;background:none;color:var(--text-mute,#64748b);font:600 15px 'IBM Plex Sans',system-ui,sans-serif;min-height:48px;padding:0 14px;cursor:pointer}
+#tutDlg.solo .tu-b{flex-direction:column;margin-top:18px}#tutDlg.solo .tu-b>*{width:100%;flex:none}
+@media (prefers-reduced-motion:reduce){#tutLuz,#tutCaja{transition:none}}`;
   document.head.appendChild(s);
 }
-function tutPintar(){
-  const p=TUT_PASOS[_tutI],ult=_tutI===TUT_PASOS.length-1,d=document.getElementById('tutDlg');
-  d.innerHTML=`<div class="tc" role="dialog" aria-label="Cómo se usa LogiMap"><div class="ti">${p.ic}</div><div class="tt">${p.t}</div><div class="td">${p.d}</div>
-  <div class="tp">${TUT_PASOS.map((_,i)=>`<i class="${i===_tutI?'a':''}"></i>`).join('')}</div>
-  <div class="tb">${ult?'':'<button class="ts" onclick="tutCerrar()">Saltar</button>'}<button class="tn" onclick="tutSig()">${ult?'¡Listo, a trabajar!':'Siguiente'}</button></div></div>`;
+const tutVisible=q=>[...document.querySelectorAll(q)].find(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&e.offsetParent!==null;})||null;
+function tutCaja(html,solo){
+  const d=document.getElementById('tutDlg'),c=document.getElementById('tutCaja');
+  d.classList.toggle('solo',!!solo);c.innerHTML=html;
+  const b=c.querySelector('.btn');if(b) try{b.focus({preventScroll:true});}catch(e){}
 }
 function tutAbrir(){
-  tutCss();let d=document.getElementById('tutDlg');
-  if(!d){d=document.createElement('div');d.id='tutDlg';document.body.appendChild(d);}
-  _tutI=0;tutPintar();d.classList.add('on');
+  tutCss();closeCfg();
+  let d=document.getElementById('tutDlg');
+  if(!d){
+    d=document.createElement('div');d.id='tutDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Cómo se usa LogiMap');
+    d.innerHTML='<div id="tutLuz"></div><div id="tutCaja" aria-live="polite"></div>';document.body.appendChild(d);
+    d.addEventListener('click',e=>{ // tocar lo iluminado también avanza
+      if(_tutI<0||e.target.closest('#tutCaja')) return;
+      const r=document.getElementById('tutLuz').getBoundingClientRect();
+      if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) tutSig();
+    });
+    d.addEventListener('keydown',e=>{if(e.key==='Escape') tutCerrar();});
+    window.addEventListener('resize',()=>{if(_tutI>=0&&d.classList.contains('on')) tutUbicar();});
+  }
+  _tutI=-1;_tutEj=false;d.classList.add('on');
+  tutCaja(`<img class="tu-ic" src="icons/icon-192.png" alt=""><h3>Te muestro LogiMap en un minuto</h3><p>${puntos.length?'Son 7 pasos cortos, sobre tus propios puntos.':'Son 7 pasos cortos, con 5 comercios inventados para que veas cómo queda.'}</p>
+    <div class="tu-b"><button class="btn ba" onclick="tutSig()">Empezar</button><button class="tu-s" onclick="tutCerrar()">Ahora no</button></div>`,true);
 }
-function tutSig(){if(_tutI>=TUT_PASOS.length-1) return tutCerrar();_tutI++;tutPintar();}
-function tutCerrar(){lsSet(SK_TUT,1);const d=document.getElementById('tutDlg');if(d) d.classList.remove('on');}
+function tutSig(d=1){
+  if(_tutI<0&&d>0&&!puntos.length&&!Object.keys(visits).length&&!(typeof dupla==='function'&&dupla())){verEjemplo(true);_tutEj=esEjemplo();}
+  _tutI+=d;
+  if(_tutI<0) return tutAbrir();
+  if(_tutI>=TUT_PASOS.length) return tutFin();
+  const p=TUT_PASOS[_tutI],ult=_tutI===TUT_PASOS.length-1;
+  if(_tabPos!==p.tab) showTab(p.tab);
+  tutCaja(`<h3>${p.t}</h3><p>${p.d}</p><div class="tu-p" aria-label="Paso ${_tutI+1} de ${TUT_PASOS.length}">${TUT_PASOS.map((_,i)=>`<i class="${i<=_tutI?'a':''}"></i>`).join('')}</div>
+    <div class="tu-b"><button class="tu-s" onclick="${_tutI?'tutSig(-1)':'tutCerrar()'}">${_tutI?'Atrás':'Saltar'}</button><button class="btn ba" onclick="tutSig()">${ult?'Listo':'Siguiente'}</button></div>`);
+  const e=tutVisible(p.en);if(e&&p.en!=='#mapa') e.scrollIntoView({block:'center'});
+  tutUbicar();clearTimeout(_tutEsp);_tutEsp=setTimeout(tutUbicar,350); // la pantalla termina de acomodarse
+}
+// La luz va sobre el botón y el cartel donde haya más lugar: abajo o arriba
+function tutUbicar(){
+  if(_tutI<0||_tutI>=TUT_PASOS.length) return;
+  const p=TUT_PASOS[_tutI],luz=document.getElementById('tutLuz'),caja=document.getElementById('tutCaja'),H=innerHeight,e=tutVisible(p.en),ch=caja.offsetHeight;
+  if(!e){luz.style.cssText='left:50%;top:0;width:0;height:0';caja.style.top=Math.max(12,(H-ch)/2)+'px';return;}
+  const r=e.getBoundingClientRect(),m=6,mapa=p.en==='#mapa';
+  const x=Math.max(6,r.left-m),y=Math.max(6,r.top-m),w=Math.min(innerWidth-6,r.right+m)-x;let h=r.bottom+m-y;
+  if(mapa) h=Math.min(h,H-ch-y-40); // el mapa ocupa todo: se ilumina la parte de arriba
+  luz.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${Math.max(40,h)}px`;
+  const abajo=y+h+18;caja.style.top=(abajo+ch<=H-10?abajo:Math.max(10,y-ch-18))+'px';
+}
+function tutFin(){
+  _tutI=TUT_PASOS.length;lsSet(SK_TUT,1);
+  if(!esEjemplo()){tutCerrar();showToast('¡Listo! La guía queda en Ajustes');return;}
+  tutCaja(`<img class="tu-ic" src="icons/icon-192.png" alt=""><h3>¡Eso es todo!</h3><p>Ahora cargá tus lugares, o quedate un rato probando con el ejemplo: no se guarda nada.</p>
+    <div class="tu-b"><button class="btn ba" onclick="tutCerrar();quitarEjemplo(true);showTab(0)">Cargar mis lugares</button><button class="tu-s" onclick="tutCerrar();showTab(2)">Seguir con el ejemplo</button></div>`,true);
+}
+function tutCerrar(){
+  lsSet(SK_TUT,1);clearTimeout(_tutEsp);
+  const d=document.getElementById('tutDlg');if(d) d.classList.remove('on');
+  if(_tutEj&&_tutI<TUT_PASOS.length){quitarEjemplo(true);showTab(0);} // se saltó la guía: el ejemplo que puso se va con ella
+  _tutI=-1;_tutEj=false;
+}
 // la primera vez: cuando ya entró a la app (no mientras se ve la pantalla de entrada)
 (function(){
   if(lsGet(SK_TUT)) return;
   const t=setInterval(()=>{
     const g=document.getElementById('gate');
-    if(lsGet(SK_MODO)&&(!g||!g.classList.contains('show'))){clearInterval(t);setTimeout(()=>{if(!lsGet(SK_TUT)) tutAbrir();},900);}
-  },1200);
+    if(lsGet(SK_MODO)&&(!g||!g.classList.contains('show'))&&!document.querySelector('.dlg.show,.ov.show')){clearInterval(t);setTimeout(()=>{if(!lsGet(SK_TUT)) tutAbrir();},700);}
+  },800);
 })();

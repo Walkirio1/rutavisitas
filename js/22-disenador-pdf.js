@@ -92,7 +92,7 @@ function dsMas(tit,html){
 }
 function dsMasCerrar(){document.getElementById('dsMas').classList.remove('show');}
 // Se tocó un lugar vacío: ¿qué va ahí?
-const DS_OPC=[['tilde','☑','Casilla para tildar','Se marca con una X'],['texto','Aa','Texto','Lo escribís en la visita'],['numero','123','Número','Cantidad, importe…'],['fecha','31','Fecha','La elegís en la visita'],['auto','⚡','Se completa solo','Dirección, local, fecha u hora de la visita'],['firma','✍','Firma','Con el dedo en la pantalla'],['foto','▣','Foto','La foto de la visita, adentro de la planilla'],['suma','Σ','Total','Suma sola los números o los puntos']];
+const DS_OPC=[['tilde',IC('check'),'Casilla para tildar','Se marca con una X'],['texto','Aa','Texto','Lo escribís en la visita'],['numero','123','Número','Cantidad, importe…'],['fecha','31','Fecha','La elegís en la visita'],['auto',IC('refresh'),'Se completa solo','Dirección, local, fecha u hora de la visita'],['firma',IC('edit'),'Firma','Con el dedo en la pantalla'],['foto',IC('camera'),'Foto','La foto de la visita, adentro de la planilla'],['suma','Σ','Total','Suma sola los números o los puntos']];
 let _dsP=null;
 function dsDonde(p){
   _dsP=p;_ds.punto={x:p.x,y:p.y,pag:_ds.pag};pintarMarcas();

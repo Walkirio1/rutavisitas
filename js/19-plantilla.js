@@ -160,7 +160,7 @@ function peMasCerrar(){document.getElementById('peMas').classList.remove('show')
 const peFila=(ic,n,d,fn,on)=>`<button class="pe-o${on?' on':''}" onclick="${fn}"><i>${ic}</i><span><b>${escapeHtml(n)}</b>${d?`<small>${escapeHtml(d)}</small>`:''}</span></button>`;
 function peHojaAgregar(){peMas('¿Qué querés agregar?',PE_TIPOS.map(([k,ic,n,d])=>peFila(ic,n,d,`peAgregar('${k}')`)).join(''));}
 function peHojaFoto(){peMas('Foto de la visita',Object.entries(PE_FOTO).map(([k,n])=>peFila(_plEd.foto===k?'✓':'',n,'',`peCambiar(e=>{e.foto='${k}'});peMasCerrar()`,_plEd.foto===k)).join(''));}
-function peHojaModelos(){peMas('Elegí un modelo',MODELOS_PLANILLA.map((m,i)=>peFila('▤',m.n,m.d,`peModelo(${i})`)).join('')+'<div class="pe-ayuda">Reemplaza lo que tenés en la hoja. Si te arrepentís, tocá Deshacer.</div>');}
+function peHojaModelos(){peMas('Elegí un modelo',MODELOS_PLANILLA.map((m,i)=>peFila(IC('file'),m.n,m.d,`peModelo(${i})`)).join('')+'<div class="pe-ayuda">Reemplaza lo que tenés en la hoja. Si te arrepentís, tocá Deshacer.</div>');}
 function peModelo(i){
   peMasCerrar();const t=peClon(MODELOS_PLANILLA[i].t);t.campos.forEach(c=>{c.id=c.id||idCampoNuevo();c.obligatorio=!!c.obligatorio;});
   peCambiar(()=>{_plEd=t;});document.getElementById('peCuerpo').scrollTop=0;

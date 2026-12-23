@@ -75,7 +75,7 @@ function renderV(){
         <div class="vnum ${v.done?'vd':'vp'}">${i}</div>
         <div class="vb">
           <div class="va">${escapeHtml(p.nombre)}${!p.lat?' <span class="geo-tag err" style="vertical-align:middle"><svg class="ico" style="vertical-align:-2px"><use href="#i-alert"/></svg> Sin mapa</span>':''}</div>
-          <div class="vid2">${IC("pin")} ${escapeHtml(p.dir)} · ID: ${escapeHtml(p.id)}</div>
+          <div class="vid2">${IC("pin")} ${escapeHtml(p.dir)}${idVisible(p.id)?' · ID: '+escapeHtml(p.id):''}</div>
           ${p.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute)">${escapeHtml(p.obs)}</div>`:''}
           ${pl&&!v.noVisitado?`<div style="font-size:12px;color:#10b981;margin-top:4px">${IC("file")} ${irregs.length||'Sin'} irregularidad${irregs.length!==1?'es':''}${irregs.length?': '+escapeHtml(irregs.join(', ')):''}</div>`:''}
           ${pl&&pl.obs?`<div class="obs-corta" style="font-size:12px;color:var(--text-mute);margin-top:2px">${IC("edit")} ${escapeHtml(pl.obs)}</div>`:''}

@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070d1b">
+<script>
+(function(){var ya=0;addEventListener('error',function(e){
+  var t=e.target;if(ya||!t||t.tagName!=='SCRIPT'||!t.src||t.src.indexOf(location.origin)) return;ya=1;
+  var n=0;try{n=+sessionStorage.getItem('sube:rein')||0;sessionStorage.setItem('sube:rein',n+1);}catch(x){n=9;}
+  if(n<2) setTimeout(function(){location.reload();},900+n*1800);
+  else addEventListener('load',function(){document.body.innerHTML='<div style="font:17px system-ui;padding:18vh 28px;text-align:center;color:#334155"><b style="font-size:21px;color:#0f172a">No se pudo abrir del todo</b><p>Parece que la señal está floja. Tus datos están guardados.</p><button style="font:600 17px system-ui;padding:14px 26px;border:0;border-radius:14px;background:#2563eb;color:#fff" onclick="sessionStorage.removeItem(\'sube:rein\');location.reload()">Probar de nuevo</button></div>';});
+},true);})();
+</script>
 <script>(function(){try{var m=localStorage.getItem('sube:modo');if(m==='"google"'||m==='google')document.documentElement.classList.add('logged');}catch(e){}})();</script>
 <script>(function(){try{var t=JSON.parse(localStorage.getItem('sube:tema')||'"claro"');var d=t==='oscuro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -642,9 +650,9 @@ setTimeout(go,2500);})();</script>
   </div>
 </div>
 <div class="dlg alto" id="plVistaDlg" onclick="if(event.target===this)plVistaCerrar()">
-  <div class="dlgw" style="max-width:430px;max-height:92vh;overflow-y:auto;text-align:center">
-    <div style="font-weight:800;font-size:15px;margin-bottom:2px">Vista previa</div>
-    <div class="pled-nota" style="margin-bottom:8px">Con datos de ejemplo. El plan gratis lleva el logo de LogiMap como marca de agua; el plan Pro sale sin marca.</div>
+  <div class="dlgw cu" style="max-width:430px;max-height:92vh;overflow-y:auto">
+    <div class="cu-h"><b>Vista previa</b><button type="button" class="pf-x" aria-label="Cerrar" onclick="plVistaCerrar()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p style="margin-bottom:12px">Con datos de ejemplo. En Gratis lleva el logo de LogiMap de fondo; en Pro sale sin marca.</p>
     <div id="plVistaBox"></div>
     <button class="btn bd" style="margin-top:10px" onclick="plVistaCerrar()">Cerrar</button>
   </div>
@@ -717,8 +725,8 @@ setTimeout(go,2500);})();</script>
   <div class="mmas" id="dsMas" onclick="if(event.target===this)dsMasCerrar()"><div class="mmas-c" id="dsMasC"></div></div>
 </div>
 <div class="dlg alto" id="dsEdDlg">
-  <div class="dlgw" style="max-width:360px;max-height:90vh;overflow-y:auto">
-    <div style="font-weight:800;font-size:15px;margin-bottom:8px" id="dsEdTit">Campo</div>
+  <div class="dlgw cu" style="max-width:380px;max-height:90vh;overflow-y:auto">
+    <div class="cu-h"><b id="dsEdTit">Campo</b><button type="button" class="pf-x" aria-label="Cerrar" onclick="dsEdCancelar()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div id="dsEdTipoBox" style="margin-bottom:8px"><label class="pllb">¿Qué es?</label><select class="pli" id="dsEdTipo" onchange="dsEdTipoCambia(this.value)"></select></div>
     <div id="dsEdNomBox"><label class="pllb">Nombre (como lo ve quien completa)</label><input class="pli" id="dsEdNom" type="text"></div>
     <div id="dsEdAuto" style="display:none"><label class="pllb">Se completa solo con</label><select class="pli" id="dsEdFuente"></select></div>
@@ -737,7 +745,6 @@ setTimeout(go,2500);})();</script>
     <div style="display:grid;gap:8px;margin-top:12px">
       <button class="btn ba" onclick="dsEdGuardar()">Listo</button>
       <button class="btn bd" onclick="dsEdBorrar()"><svg class="ico" aria-hidden="true" style="vertical-align:-3px;"><use href="#i-trash"/></svg> Borrar este campo</button>
-      <button class="btn bd" onclick="dsEdCancelar()">Cancelar</button>
     </div>
   </div>
 </div>

@@ -203,8 +203,8 @@ function finalizarJornada(ignorarPendientes){
   }
   const hechos=puntos.filter(p=>estadoVisita(p.id)==='ok').length;
   const cerrados=puntos.filter(p=>{const e=estadoVisita(p.id);return e==='cerrado'||e==='no';}).length;
-  const pend=Math.max(0,puntos.length-hechos-cerrados);
-  const resumen=hechos+' hecha'+(hechos===1?'':'s')+(cerrados?' · '+cerrados+' cerrada'+(cerrados===1?'':'s'):'')+(pend?' · '+pend+' pendiente'+(pend===1?'':'s'):'')+' (total: '+puntos.length+' punto'+(puntos.length===1?'':'s')+').';
+  const enRuta=puntos.filter(p=>sel.has(p.id)),pend=(enRuta.length?enRuta:puntos).filter(p=>!estadoVisita(p.id)||estadoVisita(p.id)==='pendiente').length;
+  const resumen=hechos+' hecha'+(hechos===1?'':'s')+(cerrados?' · '+cerrados+' cerrada'+(cerrados===1?'':'s'):'')+(pend?' · '+pend+' pendiente'+(pend===1?'':'s'):'')+' (de '+puntos.length+' punto'+(puntos.length===1?'':'s')+' cargado'+(puntos.length===1?'':'s')+').';
   const sinPl=visitasSinPlanilla().length;
   confirm2('¿Finalizar la jornada actual?\n\n'+resumen+(sinPl?'\n\n⚠️ '+sinPl+(sinPl===1?' está marcada como hecha sin planilla: no tiene PDF.':' están marcadas como hechas sin planilla: no tienen PDF.'):'')+'\n\nSe guarda completa en el Historial (la podés volver a abrir cuando quieras) y la app queda limpia para la próxima jornada.',function(){
     try{const fx=generarExcelJornada();if(typeof drv!=='undefined'&&drv.connected)subirExcelADrive(fx).then(()=>emailEmpresa()?compartirDiaConEmpresa(true):0).catch(e=>console.warn('excel del día:',e));}catch(e){console.warn(e);}

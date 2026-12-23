@@ -103,9 +103,9 @@ function renderP(){
     const noSel = puntos.filter(p=>!sel.has(p.id)).length;
     const siSel = puntos.length - noSel;
     btnAdd.style.display = noSel>0 ? '' : 'none';
-    btnAdd.innerHTML = noSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Cargar todas a la ruta' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Cargar ${noSel} restantes`;
+    btnAdd.innerHTML = noSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar todos a la ruta' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-plus"/></svg> Sumar ${noSel===1?'el que falta':'los '+noSel+' que faltan'}`;
     btnRem.style.display = siSel>0 ? '' : 'none';
-    btnRem.innerHTML = siSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar todas' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar ${siSel} de la ruta`;
+    btnRem.innerHTML = siSel===puntos.length ? '<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar todos' : `<svg class="ico" style="vertical-align:-2px"><use href="#i-minus"/></svg> Quitar ${siSel}`;
   }else{
     bulk.style.display='none';
   }
@@ -132,7 +132,7 @@ function renderP(){
       <div class="pb">
         <div class="pno">${escapeHtml(p.nombre)}</div>
         <div class="pd">${IC("pin")} ${escapeHtml(p.dir)}</div>
-        <div class="pid">ID: ${escapeHtml(p.id)}</div>
+        ${idVisible(p.id)?`<div class="pid">ID: ${escapeHtml(p.id)}</div>`:''}
         ${p.obs?`<div class="pobs">${IC("info")} ${escapeHtml(p.obs)}</div>`:''}
         <span class="ptag ${(p.tipo||'').includes('Venta')?'tv':'tr'}">${escapeHtml(p.tipo)}</span>
         ${geoBadge}

@@ -211,7 +211,7 @@ function renderMapa(noFit){
       ${p.listaNombre?`<div class="popup-id" style="color:var(--text-soft);font-weight:700">${IC('folder')} ${escapeHtml(p.listaNombre)}</div>`:''}
       ${rub?`<div class="popup-id" style="color:var(--text-soft);font-weight:600">${escapeHtml(rub)}</div>`:''}
       <div class="popup-dir">${escapeHtml(p.dir)}</div>
-      <div class="popup-id">ID: ${escapeHtml(p.id)}${p.localidad?' · '+escapeHtml(p.localidad):''}</div>
+      <div class="popup-id">${escapeHtml([idVisible(p.id)?'ID: '+p.id:'',p.localidad].filter(Boolean).join(' · '))}</div>
       <a href="${gmUrl}" target="_blank" rel="noopener" class="popup-btn gm"><svg class="ico" style="vertical-align:-2px"><use href="#i-nav"/></svg> Ir con ${NAV_APPS[appNav()].nombre}</a>
       <button class="popup-btn" style="margin-top:5px" data-id="${escapeHtml(p.id)}" onclick="verCamino(this.dataset.id)">${IC('map')} Ver el camino acá</button>
       <button class="popup-btn" style="margin-top:5px;background:${esInicio?'#f97316':''};color:${esInicio?'#fff':''}" data-id="${escapeHtml(p.id)}" onclick="fijarInicio(this.dataset.id)">${IC('flag')} ${esInicio?'Arrancás acá (quitar)':'Arrancar desde acá'}</button>

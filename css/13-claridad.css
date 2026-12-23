@@ -351,3 +351,18 @@
 .tj textarea.pli{min-height:84px;resize:vertical;line-height:1.4}
 .tj .sc-av{background:color-mix(in srgb,var(--text-mute) 11%,transparent);color:var(--text);min-height:46px;display:flex;align-items:center;font-size:15px;padding:8px 12px}
 .sc-auto{opacity:1}
+/* visita: la misma cabecera clara que el resto de las ventanas */
+.plh,:root[data-theme] .plh{background:var(--bg-1)!important;border-bottom:1px solid var(--line)!important}
+.plh .pll,:root[data-theme] .plh .pll{color:var(--text)!important;font-family:'IBM Plex Sans',system-ui,sans-serif!important;font-weight:700!important;font-size:20px!important;letter-spacing:-.2px!important}
+.plh .plsub{color:var(--text-mute)!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important}
+.pl-close-x,:root[data-theme] .pl-close-x{background:none!important;border:0!important;box-shadow:none!important;color:var(--text)!important}
+/* dónde va la firma */
+#pfDlg{background:var(--bg-2)}#pfDlg .firma-tit{font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:700;color:var(--text)}#pfDlg .firma-sub{color:var(--text-soft);font-size:14.5px;line-height:1.4}
+#pfDlg .pf-nav{color:var(--text);font-size:14px}#pfDlg .pf-scroll{background:var(--bg-3,#cfd8e6)}
+/* armador de planillas: cambiar un campo */
+#dsEdDlg .pllb{display:block;font-family:'IBM Plex Sans',system-ui,sans-serif!important;font-size:14px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:var(--text-soft)!important;margin-bottom:6px}
+#dsEdDlg .ds-chk{font-size:15px}.pe-o i .ico{width:19px;height:19px}.pe-o small{font-size:13.5px}
+/* lista de puntos: las acciones en un renglón */
+#bulkActions{flex-wrap:nowrap;gap:7px}#bulkActions .sm{flex:1 1 auto;justify-content:center;white-space:nowrap;min-height:44px;padding:0 10px;font-size:14px}#bulkActions #btnLimpiar{margin-left:0;flex:0 0 auto}
+.stit,.sl,.cfg-ds,.popc-t,.plsub,.pid,.tab{font-size:13px!important}
+.oferta.con-banda #planNota{padding-right:44px}

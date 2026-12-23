@@ -6,16 +6,16 @@ const EJEMPLO=[
   ['Librería Punto y Coma','Entre Ríos 645','Librería',-32.9441,-60.6408],['Farmacia del Parque','Mitre 910','Farmacia',-32.9486,-60.6393],
   ['Panadería La Espiga','Santa Fe 1530','Panadería',-32.945,-60.6428]];
 const esEjemplo=()=>puntos.length>0&&puntos.every(p=>String(p.id).startsWith('EJEMPLO-'));
-function verEjemplo(){
+function verEjemplo(callado){ // callado: lo pone la guía
   if(puntos.length||Object.keys(visits).length){showToast('Ya tenés puntos cargados');return;}
   puntos=EJEMPLO.map(([nombre,dir,tipo,lat,lng],i)=>({id:'EJEMPLO-'+(i+1),nombre,dir,localidad:'Rosario',tipo,obs:'',lat,lng,geoErr:null}));
   sel=new Set(puntos.map(p=>p.id));
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);
   renderP();renderV();updStats();
   if(mapa) renderMapa(true);
-  showTab(2);
+  if(!callado) showTab(2);
   let n=0;const t=setInterval(()=>{if(mapa&&_tabPos===2){clearInterval(t);setTimeout(()=>{if(esEjemplo()) centrarEnPuntos();},700);}else if(++n>40) clearInterval(t);},200); // el mapa abre donde está la persona: se lo lleva a los comercios
-  showToast('Son 5 comercios inventados. Probá tocar uno');
+  if(!callado) showToast('Son 5 comercios inventados. Probá tocar uno');
 }
 // Saca solo el ejemplo. No toca Drive ni la dupla: ahí puede haber una jornada de verdad.
 function quitarEjemplo(callado){

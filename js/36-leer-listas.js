@@ -174,7 +174,7 @@ function importXL(input){
 function abrirCarga(imp){
   _imp={...imp,elegidas:null,r:imp.hojas[imp.i].r};
   const r=_imp.r,falta=r.nuevos.some(n=>!n.localidad);
-  if(!puntos.length&&!falta&&!r.adivinado&&_imp.hojas.length===1){aplicarCarga('sumar');return;} // está todo claro: se carga directo
+  if((!puntos.length||esEjemplo())&&!falta&&!r.adivinado&&_imp.hojas.length===1){aplicarCarga('sumar');return;} // está todo claro: se carga directo
   pintarCarga();document.getElementById('impDlg').classList.add('show');
 }
 function cerrarCarga(){const d=document.getElementById('impDlg');if(d) d.classList.remove('show');_imp=null;}

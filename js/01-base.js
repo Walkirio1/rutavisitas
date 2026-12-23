@@ -15,6 +15,7 @@ const SK_ORDEN='sube:orden';
 const IC=(n,st)=>'<svg class="ico" aria-hidden="true" style="vertical-align:-3px;'+(st||'')+'"><use href="#i-'+n+'"/></svg>';
 // ── Datos sanos: lo guardado puede venir de una copia dañada, de otro celular o de una versión vieja.
 // Todo lo que entra pasa por acá: lo que no se entiende se descarta y la app siempre abre.
+const idVisible=id=>/^EJEMPLO-/.test(id)?'':String(id); // el código de los puntos de ejemplo no se muestra
 const esObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const soloObj=a=>Array.isArray(a)?a.filter(esObj):[];
 const enTexto=v=>v==null||typeof v==='object'?'':String(v);
