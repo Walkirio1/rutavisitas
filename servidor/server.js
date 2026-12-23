@@ -380,7 +380,7 @@ const CSP=[
   "connect-src 'self' data: blob: https://app.logimap.app https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://content.googleapis.com https://apis.google.com https://apis.datos.gob.ar https://ws.rosario.gob.ar https://nominatim.openstreetmap.org https://tile.openstreetmap.org https://cdn.jsdelivr.net",
   "frame-src 'self' blob: https://accounts.google.com https://content.googleapis.com https://apis.google.com",
   "object-src 'none'","base-uri 'none'","form-action 'self'","frame-ancestors 'self'"].join('; ');
-const PERMISOS='geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), midi=()';
+const PERMISOS='geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), serial=(), bluetooth=(), midi=()';
 const servidor=http.createServer(async(req,res)=>{
   try{
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('Strict-Transport-Security','max-age=15552000');

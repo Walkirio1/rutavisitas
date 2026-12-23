@@ -370,3 +370,25 @@
 :root[data-theme="dark"] select.pli{background-color:var(--bg-2)!important;color:var(--text)!important;border-color:var(--line-2)!important;color-scheme:dark}
 :root[data-theme="dark"] input[type=checkbox]:not(:checked){background:#2b3a57;border-color:#46587c}
 @media (max-width:350px){.ph{padding-left:14px!important;padding-right:48px!important}.ph .pf-x{right:2px}}
+
+/* Lista por voz */
+.dic-abrir{display:flex;align-items:center;gap:13px;width:100%;margin:0 0 14px;padding:14px;border:1px solid rgba(37,99,235,.35);border-radius:14px;background:rgba(37,99,235,.08);color:var(--text);text-align:left;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.dic-abrir>span:first-child{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#2563eb;color:#fff}.dic-abrir .ico{width:24px;height:24px}
+.dic-abrir b{display:block;font-size:16.5px;font-weight:600}.dic-abrir small{display:block;margin-top:2px;font-size:14px;color:var(--text-soft)}
+.dic-mic{position:relative;display:grid;place-items:center;width:104px;height:104px;margin:14px auto 16px;border:0;border-radius:50%;background:#2563eb;color:#fff;cursor:pointer}.dic-mic .ico{width:46px;height:46px}
+.dic-mic.on{background:#dc2626}.dic-mic.on::before{content:"";position:absolute;inset:0;border-radius:50%;background:#dc2626;opacity:.35;z-index:-1;animation:dicOnda 1.5s ease-out infinite}
+.dic-mic{isolation:isolate}@keyframes dicOnda{to{transform:scale(1.45);opacity:0}}@media (prefers-reduced-motion:reduce){.dic-mic.on::before{animation:none;transform:scale(1.15)}}
+.cu p.dic-est{text-align:center;font-size:16px}
+.dic-ej{margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--bg-3);font-size:15px;line-height:1.5;color:var(--text)}.dic-ej small{display:block;margin-bottom:3px;font-size:13px;color:var(--text-soft)}
+.dic-txt{max-height:32vh;margin:0 0 14px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg-1)}.dic-txt>div{padding:9px 14px;border-bottom:1px solid var(--line);font-size:15.5px;overflow-wrap:anywhere}.dic-txt>div:last-child{border-bottom:0}.dic-txt b{font-weight:600}.dic-txt small{display:block;font-size:14px;color:var(--text-soft)}
+.dic .av-nota{margin:0 0 14px}.dic .av-nota[hidden],.dic [hidden]{display:none}.dic p .ico{width:18px;height:18px;vertical-align:-3px}
+.dic textarea{display:block;width:100%;margin-bottom:14px;padding:12px;border:1px solid var(--line-2);border-radius:14px;background:var(--bg-1);color:var(--text);font:400 16px/1.5 'IBM Plex Sans',system-ui,sans-serif;resize:vertical}
+.dic>.btn.ba{width:100%}.dic .btn:disabled{opacity:.45}
+.dic-otro{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#1d4ed8;font:500 15px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}:root[data-theme="dark"] .dic-otro{color:#a9c1ff}
+.dic-l{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg-1)}
+.dic-f{display:flex;align-items:center;gap:10px;padding:8px 4px 8px 12px;border-bottom:1px solid var(--line)}.dic-f:last-child{border-bottom:0}.dic-f.mal{background:rgba(247,144,9,.14)}
+.dic-f>i{flex:none;min-width:20px;font-style:normal;font-size:14px;color:var(--text-soft);text-align:right}.dic-f>div{flex:1;min-width:0}
+:root .cu .dic-f input[type=text]{min-height:32px;margin:0;padding:3px 6px;border:0!important;border-radius:8px;background:none!important;box-shadow:none!important;color:var(--text)}.dic-f>div{display:flex;flex-direction:column}.dic-f .dic-n:placeholder-shown{order:1;font-size:15px!important}.dic-f small{order:2}:root .cu .dic-f input[type=text]:focus{background:var(--bg-3)!important;outline:2px solid #2563eb}.dic-f .dic-n::placeholder{color:var(--text-soft);opacity:.8;font-weight:400}
+.cu .dic-f .dic-d{font-weight:600}.cu .dic-f .dic-n{font-weight:600}.cu .dic-f .dic-n:not(:placeholder-shown)+.dic-d{font-weight:400;color:var(--text-soft)}.dic-f small{display:block;padding:0 6px;font-size:13.5px;color:var(--text-soft)}.dic-f small.r{color:#b45309;font-weight:500}:root[data-theme="dark"] .dic-f small.r{color:#fdb022}
+.dic-f>button{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text-soft);cursor:pointer}.dic-f>button .ico{width:20px;height:20px}
+#dicDlg.quieto,#dicDlg.quieto .dlgw{animation:none!important;transition:none!important}

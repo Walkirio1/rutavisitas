@@ -130,6 +130,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
 <symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a1.5 1.5 0 013 0v5m0 0V4a1.5 1.5 0 013 0v6m0 0V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L4 14a1.6 1.6 0 012.6-1.8L9 15"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></symbol>
 </defs></svg>
 <div class="app">
@@ -274,6 +275,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
       <button class="sm sma" type="button" id="btnAgregar" aria-expanded="false" aria-controls="agregarBox" onclick="agregarAbrir()"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar</button>
     </div>
     <div id="agregarBox">
+    <button type="button" class="dic-abrir" id="btnDictar" onclick="dictarLista()"><span><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg></span><span><b>Dictá tu lista</b><small>Decí las direcciones y la app la arma</small></span></button>
     <span class="stit">Importar Excel o lista</span>
     <label class="uz">
       <input type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.tsv,text/csv,text/plain" onchange="importXL(this)"/>
@@ -536,6 +538,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <script src="js/34-primeros-pasos.js"></script>
 <script src="js/35-pago.js"></script>
 <script src="js/36-leer-listas.js"></script>
+<script src="js/37-dictado.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}

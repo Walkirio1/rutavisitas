@@ -234,19 +234,24 @@ function ocrArmarRuta(){
   if(!loc){showToast('Escribí la localidad de estas direcciones',true);document.getElementById('ocrLoc').focus();return;}
   const r=parsearFilasExcel(filasDeTexto(lineas.join('\n')));
   if(!r.nuevos.some(n=>pareceDir(n.dir))){showToast('No encontré direcciones en ese texto',true);return;}
+  if(cargarEnRuta(r,loc)) ocrCerrar();
+}
+// suma los lugares leídos (de una foto, escritos o dictados) y los pone en la ruta
+function cargarEnRuta(r,loc){
   quitarEjemplo(true);
   // mismo límite que al importar un Excel: se cargan las que entran y se avisa
   const max=topePuntosRuta(),lugar=Math.max(0,max-(esPro()?sel.size:Math.max(puntos.length,sel.size))),corto=r.nuevos.length>lugar;
-  if(!lugar){hayLugarEnRuta()&&showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);return;}
+  if(!lugar){hayLugarEnRuta()&&showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);return false;}
   if(corto) r.nuevos=r.nuevos.slice(0,lugar);
   lsSet('sube:ultloc',loc);
   r.nuevos.forEach(n=>{if(!n.localidad) n.localidad=loc;});
   const nuevos=sumarLugares(r,'sumar').lista;
   nuevos.forEach(n=>sel.add(n.id));
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);
-  agregarAbrir(false);ocrCerrar();renderP();updStats();
+  agregarAbrir(false);renderP();updStats();
   showToast((nuevos.length===1?'1 dirección cargada':nuevos.length+' direcciones cargadas')+' y en la ruta ✓'+(corto?' · tu plan llega hasta '+max:''));
   if(corto&&typeof abrirModalPlan==='function') setTimeout(()=>abrirModalPlan('puntos'),350);
   setTimeout(()=>geocodificarTodos(true),400);
   triggerAutosave();
+  return true;
 }
