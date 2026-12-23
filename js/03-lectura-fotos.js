@@ -68,26 +68,104 @@ function cargarTesseract(){
   });
   return _tessP;
 }
-// achica y mejora el contraste (gris + auto-niveles) para que lea mejor
-async function prepararFotoOCR(file){
+// Deja la foto lista para leer: empareja la luz (sombras), la endereza y borra las líneas de las tablas, que no dejan leer nada
+async function prepararFotoOCR(file,giro=0){
   const url=URL.createObjectURL(file);
   try{
-    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
-    const m=2200,r=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
-    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
-    const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
-    const d=x.getImageData(0,0,c.width,c.height),a=d.data;
-    const h=new Uint32Array(256);
-    for(let i=0;i<a.length;i+=4){const g=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)|0;a[i]=a[i+1]=a[i+2]=g;h[g]++;}
-    const tot=c.width*c.height;let lo=0,hi=255,ac=0;
-    for(let i=0;i<256;i++){ac+=h[i];if(ac>tot*.02){lo=i;break;}}
-    ac=0;for(let i=255;i>=0;i--){ac+=h[i];if(ac>tot*.2){hi=i;break;}}
-    if(hi<=lo+10){lo=0;hi=255;}
-    const k=255/(hi-lo);
-    for(let i=0;i<a.length;i+=4){const v=Math.max(0,Math.min(255,(a[i]-lo)*k));a[i]=a[i+1]=a[i+2]=v;}
-    x.putImageData(d,0,0);
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('no pude abrir esa foto'));i.src=url;});
+    const m=2200,r=Math.min(2,m/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*r),h=Math.round(img.naturalHeight*r);
+    const pintar=ang=>{
+      const deRo=giro%180!==0,c=document.createElement('canvas');c.width=deRo?h:w;c.height=deRo?w:h;
+      const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      x.translate(c.width/2,c.height/2);x.rotate((giro+ang)*Math.PI/180);x.drawImage(img,-w/2,-h/2,w,h);x.setTransform(1,0,0,1,0,0);
+      return [c,x];
+    };
+    let [c,x]=pintar(0),g=emparejarLuz(x,c.width,c.height);
+    const ang=anguloTexto(g,c.width,c.height);
+    if(Math.abs(ang)>.25){[c,x]=pintar(ang);g=emparejarLuz(x,c.width,c.height);}
+    const cols=borrarLineas(g,c.width,c.height);
+    const d=x.createImageData(c.width,c.height);
+    for(let i=0,j=0;i<g.length;i++,j+=4){d.data[j]=d.data[j+1]=d.data[j+2]=g[i];d.data[j+3]=255;}
+    x.putImageData(d,0,0);c.columnas=cols;let tinta=0;for(let i=0;i<g.length;i+=7) if(g[i]<110) tinta++;c.vacia=tinta*7<g.length*.0004;
     return c;
   }finally{URL.revokeObjectURL(url);}
+}
+// cada punto se compara con el promedio de alrededor: el papel queda blanco aunque tenga sombra
+function emparejarLuz(x,w,h){
+  const a=x.getImageData(0,0,w,h).data,g=new Uint8ClampedArray(w*h),S=new Float64Array((w+1)*(h+1)),R=Math.round(Math.max(w,h)/45);
+  for(let y=0,p=0;y<h;y++){let f=0;for(let i=0;i<w;i++,p++){const v=(a[p*4]*.3+a[p*4+1]*.59+a[p*4+2]*.11)|0;g[p]=v;f+=v;S[(y+1)*(w+1)+i+1]=S[y*(w+1)+i+1]+f;}}
+  const o=new Uint8ClampedArray(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(let i=0;i<w;i++){
+    const x0=Math.max(0,i-R),x1=Math.min(w,i+R+1),m=(S[y1*(w+1)+x1]-S[y0*(w+1)+x1]-S[y1*(w+1)+x0]+S[y0*(w+1)+x0])/((y1-y0)*(x1-x0));
+    const q=g[y*w+i]/(m||1);o[y*w+i]=q>.88||m<45?255:q<.45?0:(q-.45)/.43*255;
+  }}
+  return o;
+}
+// inclinación de los renglones: se prueba cada ángulo y gana el que mejor separa renglón de espacio
+function anguloTexto(g,w,h){
+  const p=Math.max(1,Math.round(w/700)),xs=[],ys=[];
+  for(let y=0;y<h;y+=p) for(let x=0;x<w;x+=p) if(g[y*w+x]<110){xs.push(x-w/2);ys.push(y-h/2);}
+  if(xs.length<200) return 0;
+  const punt=a=>{const t=Math.tan(a*Math.PI/180),b=new Float32Array(Math.ceil(h*1.6/p)+4);for(let i=0;i<xs.length;i++){const k=Math.round((ys[i]+xs[i]*t+h*.8)/p);if(k>=0&&k<b.length)b[k]++;}let s=0;for(let i=1;i<b.length;i++){const d=b[i]-b[i-1];s+=d*d;}return s;};
+  let mejor=0,mp=punt(0)*1.02;
+  for(let a=-9;a<=9;a+=.5){const v=punt(a);if(v>mp){mp=v;mejor=a;}}
+  for(const a of [mejor-.25,mejor+.25]){const v=punt(a);if(v>mp){mp=v;mejor=a;}}
+  return mejor;
+}
+// borra rayas largas (horizontales y verticales) y devuelve dónde estaban las verticales: son las columnas
+function borrarLineas(g,w,h){
+  const n=v=>v<150,quitar=[],LH=Math.round(w*.07),LV=Math.round(h*.055),cu=new Uint32Array(w);
+  for(let y=0;y<h;y++){let ini=-1,hue=0;for(let x=0;x<=w;x++){if(x<w&&n(g[y*w+x])){if(ini<0)ini=x;hue=0;}else if(ini>=0&&(++hue>3||x===w)){if(x-hue-ini>LH)quitar.push([ini,y,x-hue+1,y+1]);ini=-1;hue=0;}}}
+  for(let x=0;x<w;x++){let ini=-1,hue=0;for(let y=0;y<=h;y++){if(y<h&&n(g[y*w+x])){if(ini<0)ini=y;hue=0;}else if(ini>=0&&(++hue>3||y===h)){if(y-hue-ini>LV){quitar.push([x,ini,x+1,y-hue+1]);cu[x]+=y-hue-ini;}ini=-1;hue=0;}}}
+  for(const [x0,y0,x1,y1] of quitar){const vert=x1-x0===1;for(let y=Math.max(0,y0-(vert?0:1));y<Math.min(h,y1+(vert?0:1));y++)for(let x=Math.max(0,x0-(vert?1:0));x<Math.min(w,x1+(vert?1:0));x++)g[y*w+x]=255;}
+  const cols=[];for(let x=0;x<w;x++) if(cu[x]>h*.2&&(!cols.length||x-cols[cols.length-1]>w*.02)) cols.push(x);
+  return cols;
+}
+// Palabras sueltas con su lugar → renglones; un hueco grande (o la línea de la tabla) separa una columna de otra
+function renglonesDeOCR(words,cols){
+  const p=(words||[]).filter(q=>q.confidence>25&&/[\p{L}\d#°]|^[-–—;]$/u.test(q.text)).map(q=>({t:q.text.replace(/[|_[\]{}]/g,''),x0:q.bbox.x0,x1:q.bbox.x1,y:(q.bbox.y0+q.bbox.y1)/2,h:q.bbox.y1-q.bbox.y0})).filter(q=>q.t);
+  if(!p.length) return [];
+  const alto=p.filter(q=>/[\p{L}\d]/u.test(q.t)).map(q=>q.h).sort((a,b)=>a-b)[p.length>>1]||p[0].h,ren=[];
+  p.sort((a,b)=>a.y-b.y);
+  for(const q of p){const r=ren.find(k=>Math.abs(k.y-q.y)<alto*.6);if(r){r.p.push(q);r.y+=(q.y-r.y)/r.p.length;}else ren.push({y:q.y,p:[q]});}
+  ren.sort((a,b)=>a.y-b.y);
+  const enCol=x=>{let i=0;while(i<cols.length&&cols[i]<x) i++;return i;},tabla=cols.length>=2;
+  return ren.map(r=>{
+    r.p.sort((a,b)=>a.x0-b.x0);let s='';
+    r.p.forEach((q,i)=>{const a=r.p[i-1];if(a){if(tabla){for(let k=enCol((a.x0+a.x1)/2);k<enCol((q.x0+q.x1)/2);k++) s+=' ;';}else if(q.x0-a.x1>alto*1.7) s+=' ;';s+=' ';}else if(tabla) for(let k=Math.max(1,enCol((q.x0+q.x1)/2));k>1;k--) s+='; ';s+=q.t;});
+    return s;
+  });
+}
+// confusiones típicas del lector: "l452" → "1452", "q de Julio" → "9 de Julio"
+function corregirOCR(l){
+  return l.replace(/(\s)[agq](?=\d{2,3}(?:\s*bis)?(?:\s*;|$))/g,'$19').replace(/(^|[\s;])[qg](?= de (?:julio|agosto|septiembre|diciembre)\b)/gi,'$19')
+    .replace(/(^|[\s;])[Il|](?=º? de (?:mayo|enero)\b)/g,'$11')
+    .replace(/(^|\s)(?=[\dOoIlSB]*\d[\dOoIlSB]*\d|[OoIlSB]?\d{2})([\dOoIlSB]{3,5})(?=\s|;|$)/g,(m,a,n)=>a+n.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5').replace(/B/g,'8'));
+}
+async function leerFotoOCR(file){
+  let worker;
+  try{
+    worker=await Tesseract.createWorker('spa',1,{logger:m=>{
+      if(m.status==='recognizing text') ocrEstado('Leyendo la lista… '+Math.round(m.progress*100)+'%',.2+m.progress*.8);
+      else if(/loading|initializ/.test(m.status||'')) ocrEstado('Preparando el lector…',.1);
+    }});
+    await worker.setParameters({tessedit_pageseg_mode:'11',user_defined_dpi:'200'});
+    let mejor=null;
+    for(const giro of [0,90,270,180]){ // si no se entiende, puede estar girada
+      const c=await prepararFotoOCR(file,giro),d=(await worker.recognize(c)).data;
+      const lineas=limpiarLineasOCR(renglonesDeOCR(d.words,c.columnas).join('\n')).map(corregirOCR);
+      const n=lineas.filter(l=>l.split(';').some(x=>pareceDir(x))).length,letras=(d.words||[]).filter(q=>q.confidence>70&&q.text.length>3).length;
+      if(!mejor||n>mejor.n||(n===mejor.n&&letras>mejor.letras)) mejor={n,letras,lineas};
+      if(mejor.n>=2||c.vacia) break;
+    }
+    // numeración de los renglones (aunque se haya perdido el punto) y manchas que no son parte de la lista
+    let l=mejor.lineas.map((t,i)=>{const m=t.match(/^(\d{1,3})[.)]?\s+(?=[A-ZÁÉÍÓÚÑ])/);return m&&Math.abs(m[1]-i-1)<=2?t.slice(m[0].length):t;});
+    const conDir=t=>t.split(/;|\s[-–—]\s/).some(x=>pareceDir(x));
+    if(mejor.n>=2&&mejor.n>=l.length*.4) l=l.filter(t=>conDir(t)||t.split(';').filter(tipoCol).length>=2);
+    const filas=l.map(t=>t.split(';').map(x=>x.trim())),nc=Math.max(0,...filas.map(f=>f.length)); // columnas que quedaron vacías (el borde de la hoja)
+    const util=Array.from({length:nc},(_,c)=>filas.filter(f=>f[c]).length>Math.max(1,filas.length*.15)||filas.length<3&&filas.some(f=>f[c]));
+    return filas.map(f=>f.filter((_,c)=>util[c]).join(' ; ').replace(/(\s*;)+\s*$/,'')).filter(Boolean);
+  }finally{if(worker) try{await worker.terminate();}catch(e){}}
 }
 function ocrEstado(msg,pct){
   const e=document.getElementById('ocrEst');if(e)e.textContent=msg;
@@ -132,16 +210,9 @@ async function ocrArchivo(input){
       }
     }
     ocrEstado('Preparando la foto…',.03);
-    const canvas=await prepararFotoOCR(file);
     ocrEstado('Cargando el lector (la primera vez baja unos 10 MB)…',.06);
     await cargarTesseract();
-    const worker=await Tesseract.createWorker('spa',1,{logger:m=>{
-      if(m.status==='recognizing text') ocrEstado('Leyendo la lista… '+Math.round(m.progress*100)+'%',.2+m.progress*.8);
-      else if(/loading|initializ/.test(m.status||'')) ocrEstado('Preparando el lector…',.1);
-    }});
-    const r=await worker.recognize(canvas);
-    try{await worker.terminate();}catch(e){}
-    txt.value=limpiarLineasOCR(r.data.text||'').join('\n');
+    txt.value=(await leerFotoOCR(file)).join('\n');
     ocrEstado(txt.value?'Listo. Revisá el texto y corregí lo que haga falta.':'No se pudo leer texto. Probá con otra foto más derecha y con buena luz.',1);
   }catch(e){
     console.error('ocr:',e);
@@ -153,7 +224,7 @@ function limpiarLineasOCR(t){
   return t.split(/\r?\n/).map(l=>l
       .replace(/^[\s\-–—•*·|_\[\]()]+/,'')           // viñetas
       .replace(/^\d{1,3}\s*[.)\-:]\s+(?=\D)/,'')    // numeración "1. " / "2) "
-      .replace(/[|_]+/g,' ').replace(/\s+/g,' ').trim())
+      .replace(/[|_]+/g,' ').replace(/(\s*;)+\s*$/,'').replace(/\s+/g,' ').trim())
     .filter(l=>l.length>=5&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(l));
 }
 function ocrArmarRuta(){
@@ -161,26 +232,20 @@ function ocrArmarRuta(){
   if(!lineas.length){showToast('No hay direcciones para cargar',true);return;}
   const loc=document.getElementById('ocrLoc').value.trim();
   if(!loc){showToast('Escribí la localidad de estas direcciones',true);document.getElementById('ocrLoc').focus();return;}
+  const r=parsearFilasExcel(filasDeTexto(lineas.join('\n')));
+  if(!r.nuevos.some(n=>pareceDir(n.dir))){showToast('No encontré direcciones en ese texto',true);return;}
   quitarEjemplo(true);
   // mismo límite que al importar un Excel: se cargan las que entran y se avisa
-  const max=topePuntosRuta(),lugar=Math.max(0,max-(esPro()?sel.size:Math.max(puntos.length,sel.size))),corto=lineas.length>lugar;
+  const max=topePuntosRuta(),lugar=Math.max(0,max-(esPro()?sel.size:Math.max(puntos.length,sel.size))),corto=r.nuevos.length>lugar;
   if(!lugar){hayLugarEnRuta()&&showToast(nombrePlan()+' permite hasta '+max+' puntos por día',true);return;}
-  if(corto) lineas=lineas.slice(0,lugar);
+  if(corto) r.nuevos=r.nuevos.slice(0,lugar);
   lsSet('sube:ultloc',loc);
-  const base=Date.now().toString(36).toUpperCase(),usados=new Set(puntos.map(p=>p.id));
-  const nuevos=lineas.map((l,i)=>{
-    let id='F'+base+'-'+String(i+1).padStart(2,'0'),nombre='',dir=l;
-    const pt=l.split(/\s*[;\t|]\s*/).filter(Boolean);
-    if(pt.length>=3){id=pt[0];nombre=pt[1];dir=pt.slice(2).join(' ');}
-    else if(pt.length===2){nombre=pt[0];dir=pt[1];}
-    return {id:usados.has(id)?id+'b':id,nombre:nombre||dir,dir,localidad:loc,tipo:'',obs:'',lat:null,lng:null,geoErr:null};
-  });
-  if(!puntos.length&&Object.keys(visits).length&&typeof limpiarVisitasHuerfanas==='function') limpiarVisitasHuerfanas();
-  puntos=[...puntos,...nuevos];
+  r.nuevos.forEach(n=>{if(!n.localidad) n.localidad=loc;});
+  const nuevos=sumarLugares(r,'sumar').lista;
   nuevos.forEach(n=>sel.add(n.id));
   lsSet(SK.puntos,puntos);lsSet(SK.sel,[...sel]);
-  ocrCerrar();renderP();updStats();
-  showToast(nuevos.length+' direcciones cargadas y en la ruta ✓'+(corto?' · tu plan llega hasta '+max:''));
+  agregarAbrir(false);ocrCerrar();renderP();updStats();
+  showToast((nuevos.length===1?'1 dirección cargada':nuevos.length+' direcciones cargadas')+' y en la ruta ✓'+(corto?' · tu plan llega hasta '+max:''));
   if(corto&&typeof abrirModalPlan==='function') setTimeout(()=>abrirModalPlan('puntos'),350);
   setTimeout(()=>geocodificarTodos(true),400);
   triggerAutosave();

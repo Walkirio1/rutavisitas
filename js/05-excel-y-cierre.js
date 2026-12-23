@@ -67,11 +67,12 @@ function filasJornadaExcel(){
   const ex=lsGet('sube:excel');
   let aoa=(ex&&ex.aoa&&ex.aoa.length>1)?ex.aoa.map(r=>r.slice()):[['Ubicación ID','Ubicación','Dirección','Localidad','Tipo Centro'],...puntos.map(p=>[p.id,p.nombre,p.dir,p.localidad,p.tipo])];
   const cab=aoa[0].map(h=>String(h==null?'':h));
-  let cId=cab.findIndex(h=>/^(ubicaci[oó]n\s*id|id)$/i.test(h.trim()));if(cId<0)cId=0;
-  const cNom=cab.findIndex(h=>/^(ubicaci[oó]n|nombre)$/i.test(h.trim()));
-  const cDir=cab.findIndex(h=>/^direcci[oó]n$/i.test(h.trim()));
-  const cLoc=cab.findIndex(h=>/^localidad$/i.test(h.trim()));
-  const cTip=cab.findIndex(h=>/^tipo centro$/i.test(h.trim()));
+  const q=(ex&&ex.aoa&&ex.aoa.length>1&&ex.cols)||{},col=(k,rx)=>q[k]>=0?q[k]:cab.findIndex(h=>rx.test(h.trim()));
+  let cId=q.id>=0?q.id:cab.findIndex(h=>/^(ubicaci[oó]n\s*id|id)$/i.test(h.trim()));if(cId<0)cId=0;
+  const cNom=col('nom',/^(ubicaci[oó]n|nombre)$/i);
+  const cDir=col('dir',/^direcci[oó]n$/i);
+  const cLoc=col('loc',/^localidad$/i);
+  const cTip=col('tipo',/^tipo centro$/i);
   // puntos que se cargaron después y no estaban en el Excel original
   const ya=new Set(aoa.slice(1).map(r=>String(r[cId])));
   puntos.forEach(p=>{if(!ya.has(String(p.id))){const r=new Array(cab.length).fill('');r[cId]=p.id;if(cNom>=0)r[cNom]=p.nombre;if(cDir>=0)r[cDir]=p.dir;if(cLoc>=0)r[cLoc]=p.localidad;if(cTip>=0)r[cTip]=p.tipo;aoa.push(r);}});

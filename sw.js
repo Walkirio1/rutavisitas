@@ -63,6 +63,7 @@ const PRECACHE = [
   './js/33-camino.js',
   './js/34-primeros-pasos.js',
   './js/35-pago.js',
+  './js/36-leer-listas.js',
   './js/99-arranque.js'
 ];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

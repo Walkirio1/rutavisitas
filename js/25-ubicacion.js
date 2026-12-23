@@ -149,7 +149,7 @@ function rubroDesdeExcel(id){
   if(_rubExcelTs!==ex.ts||!_rubExcelMap){
     _rubExcelTs=ex.ts;_rubExcelMap=new Map();
     const cab=(ex.aoa[0]||[]).map(h=>String(h==null?'':h).trim());
-    let cId=cab.findIndex(h=>/^(ubicaci[oó]n\s*id|id)$/i.test(h));if(cId<0) cId=0;
+    let cId=ex.cols&&ex.cols.id>=0?ex.cols.id:cab.findIndex(h=>/^(ubicaci[oó]n\s*id|id)$/i.test(h));if(cId<0) cId=0;
     const cRub=cab.findIndex(h=>_RX_RUBRO.test(h));
     if(cRub>=0){
       for(let i=1;i<ex.aoa.length;i++){

@@ -332,3 +332,15 @@
 #ov .plbt{min-height:50px;border-radius:14px!important;font:600 16px 'IBM Plex Sans',system-ui,sans-serif!important;box-shadow:none!important}#ov .plbt.plgo,#ov .plbt.plgo:hover{background:#2358d8!important}
 #ov .plbt.plcl{background:var(--bg-1)!important}
 #ov .plbt::before,#ov .plbt::after{display:none!important}
+
+/* CARGAR UNA LISTA (v129) */
+#impDlg .dlgw{max-height:calc(100dvh - 40px);overflow:auto}
+#impDlg label{display:block;margin:14px 0 6px;font-size:14px;font-weight:500;color:var(--text-soft);text-transform:none;letter-spacing:0}
+#impDlg select,#impDlg input[type=text]{width:100%;min-height:48px;font-size:16px;border-radius:12px}
+.cu p.im-a{margin:-4px 0 12px;font-size:14px;overflow-wrap:anywhere}
+.im-l{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg-1)}
+.im-l>div{padding:10px 14px;border-bottom:1px solid var(--line)}.im-l>div:last-child{border-bottom:0}
+.im-l b{display:block;font-size:15.5px;font-weight:600;color:var(--text);overflow-wrap:anywhere}.im-l small{display:block;font-size:14px;color:var(--text-soft);overflow-wrap:anywhere}.im-l small:empty{display:none}
+.im-l em{display:block;padding:9px 14px;font-style:normal;font-size:14px;color:var(--text-soft)}
+.im-c{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 14px}.im-c summary{padding:13px 0;font-size:14.5px;font-weight:500;color:var(--text);cursor:pointer}.im-c[open]{padding-bottom:14px}.im-c label:first-of-type{margin-top:0!important}
+#impDlg .cu-b{margin-top:16px}

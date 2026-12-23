@@ -20,7 +20,11 @@ const esUtil=toks=>esFecha(toks)||toks.some(t=>t.length>=4&&!NOMBRES.has(t)&&!GE
 
 // "dr:pedro medrano 2870" → {calle:'dr pedro medrano', altura:'2870', bis:false}
 function partirDireccion(dir){
-  const t=sinAcentos(dir).toLowerCase().replace(/[.:;,()\/\\-]/g,' ').replace(/\bs\s*n\b/g,' ').replace(/\s+/g,' ').trim();
+  let t=sinAcentos(dir).toLowerCase().replace(/[.:;,()\/\\-]/g,' ').replace(/\bs\s*n\b/g,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/(\s\d{1,6}(?:\s*bis)?\s+)\d{1,2}\s*[°º]\s*[a-z\d]{0,2}$/,'$1').replace(/[°º*#]/g,' ').replace(/\b(n|nro|num|numero)\s*(?=\d)/g,' ').replace(/\s+/g,' ').trim();
+  // "pellegrini 1250 piso 3 dpto b", "san lorenzo 1055 local 4", "… 1350 esq corrientes": lo que sigue a la altura no se busca
+  const c=t.match(/^(.*?[a-z].*?\s\d{1,6}(?:\s*bis)?)\s+(?:piso|pb|p b|planta|pta|\d{1,2}\s*(?:piso|er|do|to)|dto|dpto|depto|departamento|local|loc|of|ofic|oficina|casa|torre|timbre|esq|esquina|entre|e|y|galeria|puesto|stand|barrio|frente|fondo|interior|int|unidad|uf|lote|mz|manzana|[a-d])\b.*$/);
+  if(c) t=c[1];
   // el "bis" se guarda aparte: "alberdi 763 bis", "alberdi 763bis" y "alberdi bis 763" son lo mismo
   const b=t.match(/^(.*\D)\s*(\d{1,6})\s*bis\b/)||t.match(/^(.*\D)\s+bis\s+(\d{1,6})$/);
   if(b) return {calle:b[1].trim(),altura:b[2],bis:true};

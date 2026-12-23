@@ -268,7 +268,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
     <div id="agregarBox">
     <span class="stit">Importar Excel o lista</span>
     <label class="uz">
-      <input type="file" accept=".xlsx,.xls,.csv" onchange="importXL(this)"/>
+      <input type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.tsv,text/csv,text/plain" onchange="importXL(this)"/>
       <div style="margin-bottom:6px"><svg class="ico" style="vertical-align:-3px;width:26px;height:26px;color:rgb(var(--acc))"><use href="#i-file"/></svg></div>
       <div class="uz-t">Subir Excel o CSV con tus lugares o direcciones</div>
     </label>
@@ -527,6 +527,7 @@ window.addEventListener('load',function(){if(!window._falto){window._appLista=1;
 <script src="js/33-camino.js"></script>
 <script src="js/34-primeros-pasos.js"></script>
 <script src="js/35-pago.js"></script>
+<script src="js/36-leer-listas.js"></script>
 <script src="js/99-arranque.js"></script>
 
 <script>(function(){var g=document.getElementById('gate');function go(){if(g&&!g.classList.contains('go'))g.classList.add('go');}
