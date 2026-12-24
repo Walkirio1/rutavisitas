@@ -93,7 +93,11 @@ function prepararMapa(){
   markersLayer = grupoMapa();
   mapa.on('zoomend',marcarTapados);
   mapa.on('zoomend',vehZoom);
-  mapa.on('dragstart',()=>{_seguirAuto=false;_mapaArrastrado=true;});
+  mapa.on('dragstart',e=>{
+    const t=e&&e.originalEvent&&e.originalEvent.touches;if(t&&t.length>1) return; // agrandar con dos dedos no es irse a otro lado
+    if(_seguirAuto) _segSolto=Date.now();
+    _seguirAuto=false;_mapaArrastrado=true;pintarSeguir();
+  });
   miUbicLayer = grupoMapa();
   pintarCamino();
   pintarBrujula();

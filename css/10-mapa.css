@@ -44,6 +44,8 @@
 #mapa .maplibregl-ctrl-bottom-right{z-index:2;left:0}
 #mapa .maplibregl-ctrl-attrib{float:none;margin:0;padding:1px 6px;font-size:12px;line-height:16px;text-align:center;white-space:nowrap;overflow:hidden}
 #btnBrujula.on{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb,0 4px 14px -4px rgba(15,23,42,.4)}
+/* el mapa no te está siguiendo: un toque acá y vuelve */
+#btnYo.falta{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
 #mapaAguja{transition:none;will-change:transform}
 .globo-gl .popup-btn{min-height:42px;background:var(--bg-1);color:var(--text)!important;border:1px solid var(--line-2);box-shadow:none;font-size:14px;font-weight:600;text-shadow:none}
 .globo-gl .popup-btn.gm{background:#2563eb;border-color:#2563eb;color:#fff!important}

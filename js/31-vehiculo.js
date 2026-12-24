@@ -126,7 +126,7 @@ function vehCamara(){
   return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:_camino?150:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:_camino?150:0,left:0,right:0}};
 }
 function vehSeguir(ahora){ // devuelve true si todavía le falta girar
-  if(!mapa.moderno||!_seguirAuto||mapa.gesto) return false;
+  if(!mapa.moderno||!_seguirAuto||mapa.gesto||mapa.dedos) return false; // con un dedo apoyado la cámara espera: si no, corta el gesto
   if(ahora<mapa.camHasta) return true;
   const dt=Math.min(200,ahora-_camT);if(dt<28) return true; // 30 cuadros por segundo alcanzan y cuidan la batería
   _camT=ahora;
@@ -154,10 +154,37 @@ function vehPaso(){
 }
 function vehAndar(){if(!_vehCuadro) _vehCuadro=requestAnimationFrame(vehPaso);}
 function soltarVehiculo(){if(_vehCuadro) cancelAnimationFrame(_vehCuadro);_vehCuadro=0;_autoMarker=null;_autoCirculo=null;_veh=null;_camRumbo=null;}
+// ¿Hacia dónde va? Lo que dice el GPS del celular, salvo que no cierre con lo que se movió de verdad.
+// El iPhone, parado o en los primeros metros, a veces manda 0 (el norte justo): eso no es un dato
+function vehRumboDe(heading,m,lat,lng){
+  const hecho=m>8?calcularRumbo(_veh.ancla.lat,_veh.ancla.lng,lat,lng):null;
+  if(!Number.isFinite(heading)||(heading===0&&(hecho===null||Math.abs(vehGiro(0,hecho))>12))) return hecho;
+  return m>12&&Math.abs(vehGiro(heading,hecho))>60?hecho:heading;
+}
+// ── VOLVER A SEGUIRTE: si tocaste el mapa, un punto o miraste el camino, el mapa se queda quieto; cuando seguís viaje vuelve solo
+let _segP=null,_segSolto=0; // desde cuándo y dónde dejó de seguirte · último arrastre con un dedo
+function pintarSeguir(){const b=document.getElementById('btnYo');if(b) b.classList.toggle('falta',!!_veh&&!_seguirAuto);}
+function seguirme(){
+  if(!mapa||!_veh||!_autoMarker) return false;
+  _seguirAuto=true;_mapaArrastrado=false;_segP=null;mapa.closePopup();
+  const a=_veh.a||_veh,z=mapa.getZoom();mapa.setView([a.lat,a.lng],z>=15.5?z:17);pintarSeguir();vehAndar();return true;
+}
+function vehRetomar(lat,lng,acc){
+  if(_seguirAuto||ubicando!==null){_segP=null;return;}
+  if(!_segP){_segP={t:Date.now(),lat,lng};return;}
+  if((acc||0)>60||mapa.gesto||Date.now()-_segP.t<8000||document.hidden||_tabPos!==2||document.querySelector('.ov.show,.dlg.show,.firma-full.show')) return;
+  if(distM(_segP.lat,_segP.lng,lat,lng)>(document.querySelector('.maplibregl-popup,.leaflet-popup')?80:Math.max(25,(acc||0)*1.5))) seguirme(); // con un punto abierto espera más
+}
+document.getElementById('mapa').addEventListener('touchstart',()=>{_segP=null;},{passive:true,capture:true}); // cada toque empieza la espera de nuevo
 function vehMover(lat,lng,acc,heading){
+  vehMoverA(lat,lng,acc,heading);
+  if(mapa&&_veh&&_autoMarker){vehRetomar(lat,lng,acc);pintarSeguir();}
+}
+function vehMoverA(lat,lng,acc,heading){
   const ahora=Date.now(),radio=Math.max(15,Math.min(acc||25,120));
   const puesto=_veh&&_autoMarker&&miUbicLayer.hasLayer(_autoMarker);
   if(!puesto){
+    if(heading===0) heading=null;
     if(_vehCuadro){cancelAnimationFrame(_vehCuadro);_vehCuadro=0;}
     const r=Number.isFinite(heading)?heading:(_veh?_veh.rumbo:0);
     _veh={lat,lng,rumbo:r,conRumbo:Number.isFinite(heading)||!!(_veh&&_veh.conRumbo),ancla:{lat,lng},ts:ahora,a:null};
@@ -174,8 +201,8 @@ function vehMover(lat,lng,acc,heading){
   const m=distM(_veh.ancla.lat,_veh.ancla.lng,lat,lng);
   // parado, el GPS igual baila unos metros: ni se mueve ni gira hasta alejarse de verdad
   if(m<Math.max(4,Math.min(15,(acc||0)*.25))) return;
-  const rumbo=Number.isFinite(heading)?heading:(m>8?calcularRumbo(_veh.ancla.lat,_veh.ancla.lng,lat,lng):(_veh.a?_veh.a.rumbo:_veh.rumbo));
-  _veh.ancla={lat,lng};if(Number.isFinite(heading)||m>8) _veh.conRumbo=true;
+  const va=vehRumboDe(heading,m,lat,lng),rumbo=va===null?(_veh.a?_veh.a.rumbo:_veh.rumbo):va;
+  _veh.ancla={lat,lng};if(va!==null) _veh.conRumbo=true;
   const salto=m>400||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(salto){
     Object.assign(_veh,{lat,lng,rumbo,a:null});vehPintar();

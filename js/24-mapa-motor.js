@@ -113,7 +113,7 @@ class MarcaGL{
 }
 class MapaGL{
   constructor(id){
-    this.moderno=true;this.el=document.getElementById(id);this.oyen={};this.gesto=false;this.camHasta=0;
+    this.moderno=true;this.el=document.getElementById(id);this.oyen={};this.gesto=false;this.camHasta=0;this.dedos=0;
     this.gl=new maplibregl.Map({container:this.el,style:estiloMapa(),center:[-60.6505,-32.9442],zoom:11,maxZoom:20,maxPitch:60,fadeDuration:120,attributionControl:false,
       canvasContextAttributes:{antialias:false,powerPreference:'default'},
       locale:{'NavigationControl.ZoomIn':'Acercar','NavigationControl.ZoomOut':'Alejar','Popup.Close':'Cerrar','AttributionControl.ToggleAttribution':'Ver de dónde sale el mapa','Map.Title':'Mapa','Marker.Title':'Punto en el mapa'},
@@ -127,6 +127,10 @@ class MapaGL{
     ['dragstart','zoomstart','rotatestart','pitchstart'].forEach(ev=>g.on(ev,e=>{if(e.originalEvent){this.gesto=true;if(ev==='dragstart') avisar('dragstart',e);}}));
     g.on('moveend',()=>{if(this.gesto&&!g.isMoving()) this.gesto=false;this.ordenar();this.pedirAlturas();});
     g.on('rotate',()=>this.brujula());
+    // el segundo dedo suele llegar un instante después del primero: era para agrandar, no para arrastrar
+    this.el.addEventListener('touchstart',e=>{this.dedos=e.touches.length;if(e.touches.length>1&&Date.now()-_segSolto<500){_seguirAuto=true;_mapaArrastrado=false;pintarSeguir();}},{passive:true});
+    const soltar=e=>{this.dedos=e.touches.length;if(!this.dedos) setTimeout(()=>{if(mapa!==this||this.dedos) return;if(this.gesto&&!g.isMoving()) this.gesto=false;if(_seguirAuto) vehAndar();},400);};
+    this.el.addEventListener('touchend',soltar,{passive:true});this.el.addEventListener('touchcancel',soltar,{passive:true});
     g.on('move',()=>vehPintar3d());
     g.on('style.load',()=>{this._alt=0;this.pedirAlturas();if(mapa===this) pintarCamino();});
     g.on('error',e=>{if(e&&e.sourceId==='m') this.fallas=(this.fallas||0)+1;});

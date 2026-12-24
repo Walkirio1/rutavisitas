@@ -341,6 +341,8 @@ function centrarEnMiUbicacion(){
   if(!navigator.geolocation||!window.isSecureContext){
     showToast('Este navegador no permite ubicación. Abrí la app en Chrome o Safari (no desde WhatsApp)',true);return;
   }
+  // si el GPS ya viene andando se usa ese lugar: el que guarda el celular puede tener un minuto de atraso
+  if(typeof _ubi!=='undefined'&&_ubi&&Date.now()-_ubi.ts<8000&&seguirme()){showToast('Siguiendo tu ubicación en tiempo real ✓');return;}
   showToast('Buscando tu ubicación...');
   const ok=pos=>{
     const la=pos.coords.latitude,lo=pos.coords.longitude,ac=pos.coords.accuracy,hd=pos.coords.heading;
