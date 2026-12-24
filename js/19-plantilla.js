@@ -443,6 +443,7 @@ function guardarCuentaPlan(cuenta){
   lsSet(SK_PLAN_INFO,{...prev,...cuenta,limites:cuenta.limites||prev.limites||null});
 }
 function proSync(){
+  if(typeof renderPerfilBtn==='function') renderPerfilBtn();
   const p=planActual();
   const d=diasRestantesPlan();
   const c=cuentaPlan();

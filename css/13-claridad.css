@@ -410,3 +410,10 @@
 .du-solo{margin-top:14px!important}.du-pau p{margin:8px 6px 0!important;font-size:15.5px;line-height:1.5;color:var(--text-soft)}
 #dupBtn.pau{position:relative;overflow:visible}#dupBtn.pau>*{filter:grayscale(1);opacity:.5}
 #dupBtn.pau::after{content:'';position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;border:2px solid var(--bg-1);background:linear-gradient(90deg,transparent 4px,#fff 4px 6px,transparent 6px 8px,#fff 8px 10px,transparent 10px) center/14px 7px no-repeat,#475467}
+/* Aro dorado de Pro alrededor de la foto: un brillo lo recorre al abrir y después queda quieto, para no gastar batería */
+.perfil-btn.pro,:root[data-theme] .perfil-btn.pro{border:0!important;background:none!important;padding:4.5px!important}
+.perfil-btn.pro::before,.pf-foto.pro::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#a86a08,#f6c453 16%,#fff3c4 25%,#f0b429 36%,#b8790e 52%,#f3bd3f 68%,#ffe9a3 77%,#d9951a 88%,#a86a08);--g:2.5px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--g) - .5px),#000 calc(100% - var(--g)));mask:radial-gradient(farthest-side,transparent calc(100% - var(--g) - .5px),#000 calc(100% - var(--g)));animation:aroPro 2.2s cubic-bezier(.3,.1,.2,1) both;pointer-events:none}
+.pf-foto.pro::before{inset:-6px;--g:3.5px}
+.pf-foto.pro{margin:6px}
+@keyframes aroPro{from{transform:rotate(-540deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.perfil-btn.pro::before,.pf-foto.pro::before{animation:none}}

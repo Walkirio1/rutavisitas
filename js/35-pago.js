@@ -66,21 +66,22 @@ async function irAPagar(){
     pagoError(e.message);
   }finally{b.disabled=false;b.textContent='Pagar con Mercado Pago';}
 }
-// al volver de Mercado Pago se pregunta si el pago ya entró
-let _pagoMirando=false;
-async function pagoAlVolver(){
+// al volver de Mercado Pago se pregunta si el pago ya entró, y se insiste un par de minutos: a veces tarda en confirmarse
+let _pagoMirando=false,_pagoT=null;
+function pagoAlVolver(){clearTimeout(_pagoT);pagoMirar(0);}
+async function pagoMirar(n){
   const t=lsGet(SK_PAGOYENDO);if(!t||_pagoMirando||document.hidden||!navigator.onLine) return;
   if(Date.now()-t>3*86400000){lsDel(SK_PAGOYENDO);return;}
   _pagoMirando=true;
   try{
     await traerPago();
     if(_pago&&_pago.suscripcion){
-      const antes=planHastaMs(cuentaPlan());await refrescarPlanServidor(false);
-      cerrarPago();
-      if(esPro()&&planHastaMs(cuentaPlan())>antes){lsDel(SK_PAGOYENDO);pintarPrecio();showToast('¡Listo! Ya tenés LogiMap Pro ✓');}
-      else showToast('Mercado Pago está confirmando tu pago. Te activamos Pro apenas entre.');
+      await refrescarPlanServidor(false);cerrarPago();
+      if(cuentaPlan().suscripto){lsDel(SK_PAGOYENDO);pintarPrecio();showToast('¡Listo! Ya tenés LogiMap Pro ✓');return;}
+      if(!n) showToast('Mercado Pago está confirmando tu pago. Te activamos Pro apenas entre.');
     }
   }finally{_pagoMirando=false;}
+  if(n<20) _pagoT=setTimeout(()=>pagoMirar(n+1),n<10?4000:10000);
 }
 function cancelarSuscripcion(){
   cerrarModalPlan();

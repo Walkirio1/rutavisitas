@@ -28,7 +28,10 @@ CREATE TABLE IF NOT EXISTS pagos(id TEXT PRIMARY KEY,mp_id TEXT NOT NULL,cuenta_
   // trae de Mercado Pago el estado y los cobros de una suscripción
   const revisar=async s=>{
     const p=await mp('GET','/preapproval/'+encodeURIComponent(s.mp_id));
-    const lista=(await mp('GET','/authorized_payments/search?preapproval_id='+encodeURIComponent(s.mp_id))).results||[];
+    const lista=[]; // Mercado Pago entrega los cobros de a 15 como mucho
+    for(let q,l;!q||(l.length&&lista.length<((q.paging||{}).total||0)&&lista.length<600);){
+      q=await mp('GET','/authorized_payments/search?preapproval_id='+encodeURIComponent(s.mp_id)+'&limit=15&offset='+lista.length);l=q.results||[];lista.push(...l);
+    }
     db.exec('BEGIN');
     try{
       for(const a of lista){
@@ -56,7 +59,9 @@ CREATE TABLE IF NOT EXISTS pagos(id TEXT PRIMARY KEY,mp_id TEXT NOT NULL,cuenta_
   const enCurso=new Map();
   const revisarUna=s=>{if(!enCurso.has(s.mp_id)) enCurso.set(s.mp_id,revisar(s).finally(()=>enCurso.delete(s.mp_id)));return enCurso.get(s.mp_id);};
   const abiertas=id=>todos("SELECT * FROM suscripciones WHERE cuenta_id=? AND estado<>'cancelled' ORDER BY creado DESC",id);
-  const alDia=async(id,ya)=>{if(!TOKEN) return;for(const s of abiertas(id)) if(ya||Date.now()-s.revisado>60000) await revisarUna(s).catch(e=>console.error('pago:',e.message));};
+  // recién salió a pagar: se pregunta seguido, para que vea su Pro apenas vuelve
+  const reciente=s=>!s.primer_pago&&Date.now()-s.creado<3600000;
+  const alDia=async(id,ya)=>{if(!TOKEN) return;for(const s of abiertas(id)) if(ya||Date.now()-s.revisado>(reciente(s)?2500:60000)) await revisarUna(s).catch(e=>console.error('pago:',e.message));};
   const repaso=async()=>{
     if(!TOKEN) return;
     // las canceladas se miran unos días más, por si hubo un cobro o una devolución a último momento
@@ -64,6 +69,8 @@ CREATE TABLE IF NOT EXISTS pagos(id TEXT PRIMARY KEY,mp_id TEXT NOT NULL,cuenta_
       await revisarUna(s).catch(e=>console.error('pago:',e.message));
   };
   setInterval(repaso,Number(process.env.MP_REPASO)||3600000);
+  // y si pagó pero no volvió a abrir la app, igual se le activa en un minuto
+  setInterval(async()=>{if(TOKEN) for(const s of todos("SELECT * FROM suscripciones WHERE primer_pago IS NULL AND estado<>'cancelled' AND creado>?",Date.now()-3600000)) await revisarUna(s).catch(e=>console.error('pago:',e.message));},Number(process.env.MP_SEGUIDO)||60000);
   const vigente=id=>ult("SELECT * FROM suscripciones WHERE cuenta_id=? AND estado IN('authorized','paused') ORDER BY creado DESC",id);
   const cancelar=async s=>{await mp('PUT','/preapproval/'+encodeURIComponent(s.mp_id),{status:'cancelled'});run("UPDATE suscripciones SET estado='cancelled' WHERE mp_id=?",s.mp_id);};
   const FALLA=[502,{error:'Mercado Pago no respondió. Probá de nuevo en un rato; no se te cobró nada.'}];

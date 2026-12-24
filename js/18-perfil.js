@@ -12,6 +12,9 @@ function renderPerfilBtn(){
   const b=document.getElementById('perfilBtn');if(!b) return;
   pintarAvatar(b.querySelector('.pav'),perfil());
   b.classList.toggle('off',!drv.connected);
+  // aro dorado alrededor de la foto para quien tiene Pro
+  const pro=esPro();for(const e of [b,document.querySelector('.pf-foto')]) if(e) e.classList.toggle('pro',pro);
+  b.setAttribute('aria-label',pro?'Mi perfil, con LogiMap Pro':'Mi perfil');
   const pend=pendientesEnvio().length,d=b.querySelector('.pdot');
   d.textContent=pend||'';d.style.display=pend?'flex':'none';
 }
