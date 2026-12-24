@@ -1,18 +1,19 @@
 // Prueba del cobro con un Mercado Pago de mentira: node servidor/test_pagos.js
 const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),{spawn}=require('child_process'),assert=require('assert/strict'),{DatabaseSync}=require('node:sqlite');
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pagos-')),DB=path.join(temp,'t.db'),DIA=86400000;
-let yo='ana@example.com',n=0,caido=false;const subs={},cobros={},pedidos=[];
+let yo='ana@example.com',n=0,caido=false;const subs={},cobros={},pedidos=[],devueltos=new Set() /* como el de verdad: la lista de cobros no se entera de la devolución */;
 const mock=http.createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{
   const u=new URL(q.url,'http://x'),ok=(o,c=200)=>{r.writeHead(c,{'content-type':'application/json'});r.end(JSON.stringify(o));};
   if(u.pathname==='/tokeninfo') return ok({aud:'cli'});if(u.pathname==='/userinfo') return ok({email:yo,name:'X',email_verified:true});
   if(caido) return ok({message:'caido'},500);if(q.headers.authorization!=='Bearer TEST') return ok({},401);
   if(u.pathname==='/authorized_payments/search') {const l=cobros[u.searchParams.get('preapproval_id')]||[],d=+u.searchParams.get('offset')||0;return ok({paging:{total:l.length},results:l.slice(d,d+Math.min(15,+u.searchParams.get('limit')||12))});}
+  if(u.pathname.startsWith('/v1/payments/')){const id=u.pathname.split('/')[3],x=Object.values(cobros).flat().find(c=>String(c.payment.id)===id);return x?ok({id,status:devueltos.has(id)?'refunded':x.payment.status}):ok({},404);}
   if(q.method==='POST'){const p=JSON.parse(b),id='s'+(++n);pedidos.push(p);subs[id]={id,...p};return ok({...subs[id],init_point:'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id='+id},201);}
   const s=subs[u.pathname.split('/')[2]];if(!s) return ok({},404);if(q.method==='PUT') Object.assign(s,JSON.parse(b));ok(s);
 });});
 (async()=>{
   await new Promise(r=>mock.listen(0,'127.0.0.1',r));const mu='http://127.0.0.1:'+mock.address().port,hijos=[];
-  const abrir=async(token,db)=>{const port=20000+require('crypto').randomInt(20000);const h=spawn(process.execPath,[path.join(__dirname,'server.js')],{env:{...process.env,PORT:String(port),DB:db,GOOGLE_USERINFO_URL:mu+'/userinfo',GOOGLE_TOKENINFO_URL:mu+'/tokeninfo',GOOGLE_CLIENT_IDS:'cli',MP_URL:mu,MP_TOKEN:token,MP_SEGUIDO:'1500',NODE_NO_WARNINGS:'1'},stdio:['ignore','ignore','inherit']});hijos.push(h);h.on('exit',c=>{if(c) console.log('MAL el servidor se cayo',c);});
+  const abrir=async(token,db)=>{const port=20000+require('crypto').randomInt(20000);const h=spawn(process.execPath,[path.join(__dirname,'server.js')],{env:{...process.env,PORT:String(port),DB:db,GOOGLE_USERINFO_URL:mu+'/userinfo',GOOGLE_TOKENINFO_URL:mu+'/tokeninfo',GOOGLE_CLIENT_IDS:'cli',MP_URL:mu,MP_TOKEN:token,MP_SEGUIDO:'1500',MP_REPASO:'700',NODE_NO_WARNINGS:'1'},stdio:['ignore','ignore','inherit']});hijos.push(h);h.on('exit',c=>{if(c) console.log('MAL el servidor se cayo',c);});
     const base='http://127.0.0.1:'+port;for(let i=0;i<60;i++){try{await fetch(base+'/api/precio');return base;}catch(e){await new Promise(r=>setTimeout(r,100));}}throw new Error('no abre');};
   try{
     const base=await abrir('TEST',DB),q=new DatabaseSync(DB);q.exec('PRAGMA busy_timeout=3000');
@@ -42,11 +43,14 @@ const mock=http.createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()
     cobros.s2.unshift(...Array.from({length:30},(_,i)=>({preapproval_id:'s2',transaction_amount:9900,currency_id:'ARS',payment:{id:500+i,status:'rejected'}})));
     // segundo mes y devolución
     cobrar('s2',4);viejo();await pedir('GET','/api/plan',null,t);const h2=cta('ana@example.com').plan_hasta;assert((h2-h1)/DIA>=28&&(h2-h1)/DIA<=31);
-    cobros.s2.find(x=>x.payment.id===4).payment.status='refunded';for(let i=0;i<2;i++){viejo();await pedir('GET','/api/plan',null,t);}assert.equal(cta('ana@example.com').plan_hasta,h1);
+    devueltos.add('4');for(let i=0;i<2;i++){viejo();await pedir('GET','/api/plan',null,t);}assert.equal(cta('ana@example.com').plan_hasta,h1);
     // Mercado Pago caído: el plan sigue, y no se cancela de mentira
     caido=true;viejo();assert.equal((await pedir('GET','/api/plan',null,t)).plan,'pro');assert.equal((await pedir('POST','/api/pago/cancelar',{},t)).st,502);assert.equal((await pedir('POST','/api/auth/eliminar',{confirmar:true},t)).st,502);assert(cta('ana@example.com'));caido=false;
     // cancelar: corta el cobro y conserva lo pagado
     assert.equal((await pedir('POST','/api/pago/cancelar',{},t)).st,200);assert.equal(subs.s2.status,'cancelled');assert.equal(cta('ana@example.com').plan_hasta,h1);
+    // devuelto después de cancelar, aunque el primer pago sea viejo: se descuenta solo, sin que abra la app, y una sola vez
+    const pp=q.prepare("SELECT primer_pago p FROM suscripciones WHERE mp_id='s2'").get().p;q.exec("UPDATE suscripciones SET primer_pago=1 WHERE mp_id='s2'");devueltos.add('3');for(let i=0;i<40&&cta('ana@example.com').plan_hasta===h1;i++) await new Promise(r=>setTimeout(r,200));assert.equal(cta('ana@example.com').plan_hasta,h0);
+    await new Promise(r=>setTimeout(r,900));assert.equal(cta('ana@example.com').plan_hasta,h0);q.prepare("UPDATE suscripciones SET primer_pago=? WHERE mp_id='s2'").run(pp);
     // Pro vencido y sin vencimiento
     const t2=await entrar('beto@example.com');q.prepare('UPDATE cuentas SET plan_hasta=? WHERE email=?').run(Date.now()-DIA,yo);await pedir('POST','/api/pago/crear',{email:'x@b.com',precio:9900},t2);subs.s3.status='authorized';cobrar('s3',9);viejo();
     assert.equal((await pedir('GET','/api/plan',null,t2)).plan,'pro');assert((cta(yo).plan_hasta-Date.now())/DIA>30);
@@ -55,6 +59,8 @@ const mock=http.createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()
     subs[s4].status='authorized';cobrar(s4,77);await new Promise(r=>setTimeout(r,2700));assert.equal((await pedir('GET','/api/pago',null,t4)).suscripcion.estado,'authorized');assert.equal((await pedir('GET','/api/plan',null,t4)).suscripto,true);
     const t5=await entrar('eva@example.com');await pedir('POST','/api/pago/crear',{email:'e@b.com',precio:9900},t5);const s5='s'+n;subs[s5].status='authorized';cobrar(s5,78);
     for(let i=0;i<30&&!q.prepare('SELECT primer_pago p FROM suscripciones WHERE mp_id=?').get(s5).p;i++) await new Promise(r=>setTimeout(r,200));assert(q.prepare('SELECT primer_pago p FROM suscripciones WHERE mp_id=?').get(s5).p,'sin volver');
+    // un cobro que ya se devolvió antes de que lo veamos no suma nada
+    const t6=await entrar('fede@example.com'),h6=cta(yo).plan_hasta;await pedir('POST','/api/pago/crear',{email:'f@b.com',precio:9900},t6);const s6='s'+n;subs[s6].status='authorized';devueltos.add('90');cobrar(s6,90);viejo();await pedir('GET','/api/plan',null,t6);assert.equal(cta('fede@example.com').plan_hasta,h6);
     // otra persona no ve ni cancela la de Beto; borrar la cuenta corta el cobro
     assert.equal((await pedir('POST','/api/pago/cancelar',{},t)).st,404);assert.equal(subs.s3.status,'authorized');
     assert.equal((await pedir('POST','/api/auth/eliminar',{confirmar:true},t2)).st,200);assert.equal(subs.s3.status,'cancelled');

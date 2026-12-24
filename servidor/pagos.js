@@ -2,7 +2,7 @@
 // Nunca se confía en lo que diga el celular ni en un aviso de afuera: el servidor le pregunta a Mercado Pago
 // y suma un mes de Pro por cada pago aprobado, una sola vez. LogiMap no ve ni guarda datos de tarjetas.
 // Se enciende poniendo MP_TOKEN (la credencial de producción) en servidor/.env; sin eso la app ofrece pedirlo por correo.
-const PRECIO=14900,PRECIO_LANZAMIENTO=9900,LUGARES=100,ANIO=365*86400000,DIA=86400000;
+const PRECIO=14900,PRECIO_LANZAMIENTO=9900,LUGARES=100,ANIO=365*86400000,DIA=86400000,VIGILA=60*DIA; // cuánto tiempo se sigue mirando si un pago se devolvió
 module.exports=({db,ult,todos,run,cuentaDe,volver})=>{
   const TOKEN=process.env.MP_TOKEN||'',API=(process.env.MP_URL||'https://api.mercadopago.com').replace(/\/$/,'');
   db.exec(`CREATE TABLE IF NOT EXISTS suscripciones(mp_id TEXT PRIMARY KEY,cuenta_id INTEGER NOT NULL,monto INTEGER NOT NULL,lanz INTEGER DEFAULT 0,estado TEXT NOT NULL,creado INTEGER,revisado INTEGER DEFAULT 0,proximo INTEGER,primer_pago INTEGER);
@@ -32,10 +32,16 @@ CREATE TABLE IF NOT EXISTS pagos(id TEXT PRIMARY KEY,mp_id TEXT NOT NULL,cuenta_
     for(let q,l;!q||(l.length&&lista.length<((q.paging||{}).total||0)&&lista.length<600);){
       q=await mp('GET','/authorized_payments/search?preapproval_id='+encodeURIComponent(s.mp_id)+'&limit=15&offset='+lista.length);l=q.results||[];lista.push(...l);
     }
+    // esa lista sigue diciendo "aprobado" aunque se haya devuelto la plata: el estado verdadero se le pregunta al pago mismo
+    const real=new Map();
+    for(const id of new Set([...lista.filter(a=>a.payment&&a.payment.id&&a.payment.status==='approved').map(a=>String(a.payment.id)),...todos('SELECT id FROM pagos WHERE mp_id=?',s.mp_id).map(x=>x.id)])){
+      const ya=ult('SELECT * FROM pagos WHERE id=?',id);
+      if(!ya||(!ya.devuelto&&ya.ts>Date.now()-VIGILA)) real.set(id,(await mp('GET','/v1/payments/'+encodeURIComponent(id))).status);
+    }
     db.exec('BEGIN');
     try{
       for(const a of lista){
-        const x=a.payment||{};if(!x.id||(a.preapproval_id&&a.preapproval_id!==s.mp_id)) continue;
+        const x={...a.payment};if(real.has(String(x.id))) x.status=real.get(String(x.id));if(!x.id||(a.preapproval_id&&a.preapproval_id!==s.mp_id)) continue;
         const ya=ult('SELECT * FROM pagos WHERE id=?',String(x.id)),c=ult('SELECT * FROM cuentas WHERE id=?',s.cuenta_id);
         if(!ya&&x.status==='approved'&&Number(a.transaction_amount)>=s.monto&&(!a.currency_id||a.currency_id==='ARS')){
           // no se pierden los días que quedaban; el primer pago lleva 3 días de margen por si un cobro se demora
@@ -65,7 +71,7 @@ CREATE TABLE IF NOT EXISTS pagos(id TEXT PRIMARY KEY,mp_id TEXT NOT NULL,cuenta_
   const repaso=async()=>{
     if(!TOKEN) return;
     // las canceladas se miran unos días más, por si hubo un cobro o una devolución a último momento
-    for(const s of todos("SELECT * FROM suscripciones WHERE estado IN('authorized','paused') OR (estado='pending' AND creado>?) OR (estado='cancelled' AND primer_pago>?)",Date.now()-95*DIA,Date.now()-45*DIA))
+    for(const s of todos("SELECT * FROM suscripciones WHERE estado IN('authorized','paused') OR (estado='pending' AND creado>?) OR (estado='cancelled' AND mp_id IN(SELECT mp_id FROM pagos WHERE devuelto=0 AND ts>?))",Date.now()-95*DIA,Date.now()-VIGILA))
       await revisarUna(s).catch(e=>console.error('pago:',e.message));
   };
   setInterval(repaso,Number(process.env.MP_REPASO)||3600000);
