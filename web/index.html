@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es-AR" class="sinjs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LogiMap: tus visitas del día, con la ruta armada</title>
+<meta name="description" content="Cargás las direcciones, LogiMap te arma el recorrido por las calles de Rosario y completás la planilla desde el celular. 30 días gratis.">
+<meta name="theme-color" content="#cfe1fb">
+<!-- al conectar logimap.app: sumar canonical y og:url con https://logimap.app/ -->
+<link rel="icon" href="img/logimap.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="LogiMap">
+<meta property="og:title" content="LogiMap: tus visitas del día, con la ruta armada">
+<meta property="og:description" content="Cargás las direcciones y salís con el recorrido hecho. Probala 30 días gratis.">
+<meta property="og:image" content="https://app.logimap.app/web/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<a class="salto" href="#instalar">Ir a instalar la app</a>
+<div class="aviso" id="aviso" hidden><p>Estás viendo la página dentro de otra aplicación. Para instalar LogiMap, abrila en <b id="avisoNav">tu navegador</b>.</p><button type="button" id="avisoX" aria-label="Cerrar el aviso">✕</button></div>
+
+<main>
+<section class="viaje" aria-label="Un día de trabajo con LogiMap">
+  <div class="esc">
+    <header><nav class="w">
+      <a class="m" href="#"><img src="img/logimap.svg" alt="" width="40" height="40"><b>LogiMap</b></a>
+      <a class="o" href="#funciona">Qué hace</a><a class="o" href="#precio">Precio</a><a class="o" href="#preguntas">Preguntas</a>
+      <a class="btn ch" data-instalar href="#instalar">Instalar</a>
+    </nav></header>
+    <img class="lienzo" id="poster" src="img/dia-m/000.webp" alt="Maqueta del centro de Rosario con la camioneta de LogiMap saliendo a recorrer cuatro visitas" width="860" height="668" fetchpriority="high">
+    <canvas class="lienzo" id="lienzo" width="1200" height="932" aria-hidden="true"></canvas>
+    <div class="po uno" data-p="0"><h1>Terminá el día antes que el sol.</h1><p>Cargás las direcciones y LogiMap te arma el recorrido por las calles de Rosario.</p><a class="btn" data-instalar href="#instalar">Probar gratis 30 días</a></div>
+    <div class="po" data-p=".2"><div class="hr">8:00</div><h2>Cargás las direcciones</h2><p>Pegás la lista entera, la escribís o la dictás.</p></div>
+    <div class="po" data-p=".4"><div class="hr">8:05</div><h2>Salís con la ruta armada</h2><p>El mapa te muestra la próxima parada y por dónde llegar.</p></div>
+    <div class="po" data-p=".6"><div class="hr">10:48</div><h2>Completás la planilla en la puerta</h2><p>Con fotos y tu firma, desde el celular.</p></div>
+    <div class="po" data-p=".8"><div class="hr">19:30</div><h2>La última, y a casa</h2><p>El PDF queda en tu Drive. No te llevás papeles.</p></div>
+    <div class="po" data-p="1"><h2 class="gr">Mañana, de nuevo en cinco minutos.</h2><p>Los primeros 30 días van por nuestra cuenta. No te pedimos tarjeta.</p><a class="btn am" data-instalar href="#instalar">Probar gratis</a></div>
+    <div class="fo" data-p=".2"><div class="tel"><img src="img/puntos.webp" alt="Pantalla con la lista de direcciones" width="560" height="1100" loading="lazy"></div></div>
+    <div class="fo" data-p=".4"><div class="tel"><img src="img/camino.webp" alt="Pantalla del mapa con el camino a la próxima parada" width="560" height="1100" loading="lazy"></div></div>
+    <div class="fo" data-p=".6"><div class="tel"><img src="img/planilla.webp" alt="Pantalla de la planilla de visita" width="560" height="1100" loading="lazy"></div></div>
+  </div>
+</section>
+
+<section class="bl" id="funciona"><div class="w">
+  <h2>Pensada para trabajar en la calle.</h2>
+  <div class="g">
+    <article class="k k1"><h3>Pegá la lista entera</h3><p>O dictala con la voz.</p><div class="tel"><img src="img/puntos.webp" alt="" width="560" height="1100" loading="lazy"></div></article>
+    <article class="k k2"><h3>Solo o en dupla</h3><p>Los dos ven lo mismo, al momento.</p><div class="tel"><img src="img/visitas.webp" alt="" width="560" height="1100" loading="lazy"></div></article>
+    <article class="k k3"><h3>Tu propia planilla</h3><p>Subís el PDF de tu empresa y lo completás desde el celular.</p><div class="tel"><img src="img/planilla.webp" alt="" width="560" height="1100" loading="lazy"></div></article>
+  </div>
+  <ul class="lis">
+    <li><b>Sigue sin señal</b>El mapa de tus puntos y el registro de visitas andan igual.</li>
+    <li><b>Te avisa cuando estás cerca</b>El celular te marca el punto al llegar.</li>
+    <li><b>Todo en tu Drive</b>Planillas, fotos y el Excel del día, ordenados por fecha.</li>
+    <li><b>Tu firma, una sola vez</b>La cargás y aparece en cada planilla.</li>
+  </ul>
+</div></section>
+
+<section class="ins" id="instalar"><div class="w"><div class="caja">
+  <div class="tx">
+    <h2>En tu celular, en un minuto.</h2>
+    <p class="sub">No ocupa casi lugar y se actualiza sola.</p>
+    <div class="tabs" role="tablist" aria-label="Elegí tu celular"><button type="button" role="tab" id="t-and" aria-controls="p-and" aria-selected="true">Android</button><button type="button" role="tab" id="t-ios" aria-controls="p-ios" aria-selected="false" tabindex="-1">iPhone</button></div>
+    <ol id="p-and" role="tabpanel" aria-labelledby="t-and"><li>Abrí LogiMap en Chrome con el botón<span class="cod"> o el código</span>.</li><li>Tocá <b>Instalar</b> en el cartel que aparece abajo.</li><li>Entrá con tu cuenta de Google y cargá la primera dirección.</li></ol>
+    <ol id="p-ios" role="tabpanel" aria-labelledby="t-ios" hidden><li>Abrí LogiMap en Safari con el botón<span class="cod"> o el código</span>.</li><li>Tocá <b>Compartir</b> y elegí <b>Agregar a pantalla de inicio</b>.</li><li>Abrila desde el ícono y entrá con tu cuenta de Google.</li></ol>
+    <a class="btn os abrir" href="https://app.logimap.app/app/?instalar=1">Abrir LogiMap</a>
+    <p class="chico">Próximamente también en Google Play.</p>
+  </div>
+  <figure class="qr"><img src="img/qr.svg" alt="Código QR que abre LogiMap en el celular" width="260" height="260"><figcaption>Apuntale con la cámara del celular</figcaption></figure>
+</div></div></section>
+
+<section class="bl pre" id="precio"><div class="w">
+  <h2>Empezás gratis.</h2>
+  <div class="pl">
+    <div><h3>Gratis</h3><b class="n">$0</b><ul><li>10 puntos por día</li><li>1 planilla propia</li></ul></div>
+    <div class="pro"><h3>Pro</h3><b class="n">$9.900<small> por mes</small></b><p class="lz">Precio lanzamiento para los primeros 100, durante un año. Después, $14.900.</p><ul><li>150 puntos por día</li><li>5 planillas propias</li><li>Solo o en dupla</li></ul><a class="btn am" data-instalar href="#instalar">Probar 30 días gratis</a></div>
+    <div><h3>Empresarial</h3><b class="n px">Próximamente</b><ul><li>500 puntos por día</li><li>10 planillas propias</li><li>Panel para el equipo</li></ul></div>
+  </div>
+</div></section>
+
+<section class="bl fq" id="preguntas"><div class="w">
+  <h2>Preguntas</h2>
+  <div class="qs">
+    <details><summary>¿Qué pasa cuando terminan los 30 días?</summary><p>Tu cuenta pasa sola al plan Gratis. No se te cobra nada y no se borra lo que guardaste. Si querés seguir con Pro, te suscribís desde la app.</p></details>
+    <details><summary>¿Anda en iPhone y en Android?</summary><p>Sí, en los dos. También podés abrirla en la computadora.</p></details>
+    <details><summary>¿Por qué no la bajo de una tienda?</summary><p>Porque se instala directo desde el navegador y queda con su ícono, como cualquier app. Estamos preparando la versión de Google Play.</p></details>
+    <details><summary>¿En qué ciudades funciona?</summary><p>El recorrido por calles está hecho para el Gran Rosario. En otros lugares podés cargar puntos, registrar visitas y completar planillas, y para llegar te abre Google Maps.</p></details>
+    <details><summary>¿Dónde queda lo que cargo?</summary><p>En tu celular y, si conectás tu cuenta, en tu Google Drive. LogiMap solo ve los archivos que ella misma crea.</p></details>
+    <details><summary>¿Cómo se paga y cómo se cancela?</summary><p>Se paga por mes con Mercado Pago. Lo cancelás cuando quieras desde la app o desde Mercado Pago, y seguís con Pro hasta que termine lo que ya pagaste.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="w">
+  <a class="hm" href="https://www.instagram.com/hivemind.solutions/" target="_blank" rel="noopener"><img src="img/hivemind.webp" alt="" width="48" height="48"><span>Hecho por<b>HiveMind Solutions</b></span></a>
+  <nav aria-label="Pie"><a href="https://app.logimap.app/app/">Entrar a la app</a><a href="mailto:logimap.soporte@gmail.com">Soporte</a><a href="https://app.logimap.app/app/privacidad.html">Privacidad</a><a href="https://app.logimap.app/app/terminos.html">Términos</a></nav>
+</div></footer>
+<a class="btn fijo" id="fijo" data-instalar href="#instalar">Instalar LogiMap</a>
+<script src="web.js" defer></script>
+</body>
+</html>

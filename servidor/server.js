@@ -381,11 +381,31 @@ const CSP=[
   "frame-src 'self' blob: https://accounts.google.com https://content.googleapis.com https://apis.google.com",
   "object-src 'none'","base-uri 'none'","form-action 'self'","frame-ancestors 'self'"].join('; ');
 const PERMISOS='geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), serial=(), bluetooth=(), midi=()';
+// La página de LogiMap (carpeta web/): se ve en logimap.app y también en app.logimap.app/web/
+const WEB_PUBLICO=/^(?:index\.html|web\.css|web\.js|robots\.txt|sitemap\.xml|img\/(?:dia\/|dia-m\/)?[\w-]+\.(?:webp|svg|png|jpg))$/;
+const WEB_MIME={...MIME,'.txt':'text/plain; charset=utf-8','.xml':'application/xml; charset=utf-8'};
+const WEB_CSP="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+function paginaWeb(rel,req,res){
+  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end();}
+  const f=path.join(APP_DIR,'web',rel||'index.html'),ext=path.extname(f).toLowerCase();
+  if(!WEB_PUBLICO.test(rel||'index.html')||!fs.existsSync(f)){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('No existe');}
+  res.writeHead(200,{'Content-Type':WEB_MIME[ext],'Cache-Control':rel.startsWith('img/')?'public, max-age=604800':'no-cache',...(ext==='.html'?{'Content-Security-Policy':WEB_CSP}:{})});
+  if(req.method==='HEAD') return res.end();
+  const arch=fs.createReadStream(f);arch.on('error',e=>{console.error('web:',e.message);res.destroy();});res.on('close',()=>arch.destroy());return arch.pipe(res);
+}
 const servidor=http.createServer(async(req,res)=>{
   try{
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('Strict-Transport-Security','max-age=15552000');
     if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end();}
     const url=new URL(req.url,'http://x');
+    const casa=String(req.headers.host||'').toLowerCase().split(':')[0];
+    if(APP_DIR&&(casa==='logimap.app'||casa==='www.logimap.app')){
+      if(casa!=='logimap.app'){res.writeHead(301,{Location:'https://logimap.app'+(url.pathname==='/'?'/':url.pathname)});return res.end();}
+      if(url.pathname==='/app'||url.pathname.startsWith('/app/')){res.writeHead(302,{Location:'https://app.logimap.app/app/'});return res.end();}
+      return paginaWeb(url.pathname.slice(1),req,res);
+    }
+    if(APP_DIR&&url.pathname==='/web'){res.writeHead(302,{Location:'/web/'});return res.end();}
+    if(APP_DIR&&url.pathname.startsWith('/web/')) return paginaWeb(url.pathname.slice(5),req,res);
     if(url.pathname==='/.well-known/assetlinks.json'){ // le confirma a Android que la app de Play y este sitio son del mismo dueño
       const f=path.join(APP_DIR||path.join(__dirname,'..'),'servidor','assetlinks.json');
       if(!fs.existsSync(f)){res.writeHead(404);return res.end('No existe');}
