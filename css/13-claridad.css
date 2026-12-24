@@ -417,3 +417,7 @@
 .pf-foto.pro{margin:6px}
 @keyframes aroPro{from{transform:rotate(-540deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.perfil-btn.pro::before,.pf-foto.pro::before{animation:none}}
+/* antes de entrar, el cartel de instalar va por encima de la pantalla de ingreso */
+html:not(.logged) #instBar{z-index:3001!important;bottom:calc(14px + env(safe-area-inset-bottom))!important}
+html:not(.logged) #instGuiaDlg{z-index:3002}
+@media(max-height:720px){html .gate .hero-light,html .gate .hero-dark{width:112px;height:112px}html .gate p{margin-bottom:14px}html .gate .gerr{margin-top:6px}html .gate .gleg{margin-top:4px}html .gate.show{padding-bottom:250px}}

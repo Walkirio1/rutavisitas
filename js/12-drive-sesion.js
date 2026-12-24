@@ -46,6 +46,11 @@ function asegurarScriptsGoogle(){
   }
 }
 
+const gisListo=()=>typeof google!=='undefined'&&!!google.accounts&&!!google.accounts.oauth2;
+async function esperarGis(ms=12000){
+  asegurarScriptsGoogle();
+  for(const fin=Date.now()+ms;!gisListo();await new Promise(r=>setTimeout(r,100))) if(Date.now()>fin) throw new Error('No cargó Google. Revisá tu internet y probá de nuevo.');
+}
 // Esperar a que GAPI y GIS carguen
 function waitForGoogleLibs(timeoutMs=15000){
   asegurarScriptsGoogle();
@@ -164,6 +169,11 @@ function initTokenClient(){
         return;
       }
       const silent=drv.silentTry; drv.silentTry=false;
+      if(!drv.gapiReady){
+        errorGate('Entrando…');
+        try{await waitForGoogleLibs();}catch(e){console.warn('google:',e);const m='No se pudo terminar de entrar. Revisá tu internet y probá de nuevo.';errorGate(m);if(!silent) showToast(m,true);return;}
+        errorGate('');
+      }
       drv.accessToken = resp.access_token;
       drv.tokenExpiry = Date.now() + ((resp.expires_in||3600)*1000) - 60000;
       gapi.client.setToken({access_token: drv.accessToken});
@@ -195,7 +205,12 @@ async function connectDrive(){
   if(!drv.clientId){showToast('Falta el Client ID de la app',true);return;}
   showToast('Conectando con Drive...');
   try{
-    await Promise.race([waitForGoogleLibs(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('No cargó Google. Revisá tu internet y probá de nuevo.')),12000))]);
+    if(!gisListo()){
+      const t0=Date.now();errorGate('Un momento, estamos conectando con Google…');
+      await esperarGis();errorGate('');
+      if(Date.now()-t0>700){errorGate('Listo. Tocá «Entrar con Google» de nuevo.');return;} // pasó mucho desde el toque: el celular no dejaría abrir la ventana
+    }
+    waitForGoogleLibs().catch(()=>{}); // Drive termina de prepararse mientras la persona elige su cuenta
     initTokenClient();
     drv.silentTry=false;
     // 'select_account' solo si nunca se conectó; después reutiliza la cuenta

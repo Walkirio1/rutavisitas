@@ -104,8 +104,9 @@ setTimeout(()=>{
   const forzar=new URLSearchParams(location.search).get('instalar')==='1'; // abrir la app con ?instalar=1 muestra siempre el aviso
   const cerrado=lsGet('sube:instdismiss2'); // clave nueva: ignora los cierres viejos
   if(ya||(!forzar&&cerrado&&Date.now()-cerrado<864e5)) return;
+  if(forzar&&!document.documentElement.classList.contains('logged')&&/iphone|ipad|ipod/i.test(navigator.userAgent)){instGuiaAbrir();return;} // en iPhone se instala a mano: directo los pasos
   const ib=document.getElementById('instBar');if(ib) ib.classList.add('show');
-},2500);
+},new URLSearchParams(location.search).get('instalar')==='1'?900:2500);
 
 // de 16-app-instalacion.js
 if('serviceWorker' in navigator && location.protocol==='https:' && !(typeof esAppNativa==='function'&&esAppNativa())){
@@ -117,12 +118,14 @@ setTimeout(()=>{
   updateDriveBadge();
   renderDriveTab();
   reconectarDrive();
+  if(!lsGet(SK_DRV_ON)) waitForGoogleLibs().catch(()=>{}); // primera vez: Google queda listo antes de que toquen «Entrar»
   _visitsCargadas.then(cargarFotosVisits);
   actualizarGate();
 },300);
 
 // de 16-app-instalacion.js
 actualizarGate();
+if((document.getElementById('gateErr')||{}).textContent) errorGate('Listo. Tocá «Entrar con Google».'); // tocó antes de que terminara de cargar
 
 // de 26-equipo.js
 eqInvitacionEnUrl();
