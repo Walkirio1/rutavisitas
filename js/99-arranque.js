@@ -155,7 +155,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden) setTimeou
 
 // de 25-ubicacion.js (aviso automático al acercarse a ≤160 m)
 setTimeout(()=>{if(typeof proxActualizar==='function') proxActualizar();},2000);
-document.addEventListener('visibilitychange',()=>{if(typeof proxActualizar==='function') proxActualizar();});
+document.addEventListener('visibilitychange',()=>{gpsAnotar(document.hidden?'app atrás':'app adelante');proxActualizar();if(!document.hidden) proxDespertar();});
+window.addEventListener('pageshow',e=>{if(e.persisted) proxDespertar();});
 
 // de 16-app-instalacion.js (aviso obligatorio de actualización al abrir, cada 3 min y al volver)
 setTimeout(()=>{if(typeof revisarActualizacion==='function') revisarActualizacion();},3000);

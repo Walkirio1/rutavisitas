@@ -57,8 +57,16 @@
 .veh-mini:has(canvas){background:linear-gradient(#eef2f7,#dbe3ed)}
 :root[data-theme="dark"] .veh-mini:has(canvas){background:linear-gradient(#33425a,#222e43)}
 /* camino hasta un punto */
-#caminoCard{display:none;width:100%;background:var(--bg-1);color:var(--text);border:1px solid var(--line-2);border-radius:16px;padding:12px;box-shadow:0 8px 24px -8px rgba(15,23,42,.45)}
-.mpie.con-camino #caminoCard{display:block}
+#llegaCard,#caminoCard{display:none;width:100%;background:var(--bg-1);color:var(--text);border:1px solid var(--line-2);border-radius:16px;padding:12px;box-shadow:0 8px 24px -8px rgba(15,23,42,.45)}
+.mpie.con-camino #caminoCard,.mpie.con-llega #llegaCard{display:block}
+.mpie.con-llega #caminoCard,#t2 .mpie.con-llega #mapaLeyenda,.mpie.con-llega>.btn{display:none!important}
+.llega-d{font-size:14px;font-weight:600;color:#1d4ed8}:root[data-theme="dark"] .llega-d{color:#a9c1ff}
+.llega-t{font-size:20px;font-weight:700;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+.llega-ok{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;color:#067647}.llega-ok .ico{width:21px;height:21px}:root[data-theme="dark"] .llega-ok{color:#6ce9a6}
+#llegaCard .cam-b{min-height:52px;flex:1 1 0}#llegaCard .llega-h{background:#067647;border-color:#067647;color:#fff}
+/* el botón se va llenando: cuando termina, el aviso se achica solo */
+.llega-seguir{position:relative;overflow:hidden}.llega-seguir::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:100%;background:#2563eb;transform-origin:left;animation:llegaBaja 6s linear both}
+@keyframes llegaBaja{to{transform:scaleX(0)}}
 #t2 .mpie.con-camino #mapaLeyenda,.mpie.con-camino>.btn{display:none!important}
 .cam-fila{display:flex;align-items:flex-start;gap:8px}
 .cam-txt{flex:1;min-width:0}

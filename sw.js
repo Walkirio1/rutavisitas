@@ -2,7 +2,7 @@
 // - Archivos de la app: red primero (siempre la versión nueva), con respaldo en caché.
 // - Librerías externas (mapas, Excel, PDF, fuentes): caché primero.
 // - Todo lo demás (Google Drive, geocodificación, mapa base) va directo a la red.
-const CACHE = 'sube-v136';
+const CACHE = 'sube-v137';
 const TILES = 'sube-tiles'; // mapa guardado para usar sin señal (no se borra al actualizar)
 const PRECACHE = [
   './', './index.html', './manifest.webmanifest', './privacidad.html', './terminos.html', './eliminar-cuenta.html', './lib/leaflet/leaflet.js', './lib/leaflet/leaflet.css', './lib/leaflet/images/layers.png', './lib/leaflet/images/layers-2x.png', './lib/leaflet/images/marker-icon.png', './lib/leaflet/images/marker-icon-2x.png', './lib/leaflet/images/marker-shadow.png', './lib/pdf-lib.min.js', './lib/xlsx.full.min.js', './lib/pdfjs/pdf.min.js', './lib/pdfjs/pdf.worker.min.js',
@@ -64,7 +64,7 @@ const PRECACHE = [
   './js/34-primeros-pasos.js',
   './js/35-pago.js',
   './js/36-leer-listas.js',
-  './js/37-dictado.js',
+  './js/37-dictado.js','./js/38-llegada.js',
   './js/99-arranque.js'
 ];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

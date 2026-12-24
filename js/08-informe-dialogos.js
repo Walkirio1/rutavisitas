@@ -124,8 +124,8 @@ function pintarAviso(cont,msg){
   return tono;
 }
 // Llegada o próxima parada: a quién visitar, bien grande, para leerlo de un vistazo en la calle.
-function avisoParada(p,titulo,dist){
-  mostrarDlgEnvio(titulo,[{txt:'Abrir la planilla',cls:'ba',fn:()=>openPl(p.id)},{txt:'Después',cls:'bd'}]);
+function avisoParada(p,titulo,dist,botones){
+  mostrarDlgEnvio(titulo,botones||[{txt:'Abrir la planilla',cls:'ba',fn:()=>openPl(p.id)},{txt:'Después',cls:'bd'}]);
   const cont=document.getElementById('envioMsg'),rub=rubroDePunto(p);
   cont.classList.add('parada');
   cont.innerHTML='<div class="av-pin" aria-hidden="true"><i></i><i></i><svg viewBox="-160 -160 320 430"><path d="M0 -150C-83 -150 -150 -83 -150 0C-150 95 -45 170 0 262C45 170 150 95 150 0C150 -83 83 -150 0 -150Z" fill="#ffc531"/><circle r="56" fill="#1741bd"/></svg></div>'

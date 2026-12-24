@@ -123,9 +123,11 @@ let _camRumbo=null,_camT=0;
 function vehCamara(){
   const gira=mapaGira()&&_veh&&_veh.conRumbo,h=mapa.el.clientHeight||500;
   if(!gira) _camRumbo=null;else if(_camRumbo===null) _camRumbo=_veh.rumbo;
-  return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:_camino?150:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:_camino?150:0,left:0,right:0}};
+  return gira?{bearing:_camRumbo,pitch:45,padding:{top:Math.round(h*.3),bottom:_camino||_llega?150:0,left:0,right:0}}:{bearing:0,pitch:0,padding:{top:0,bottom:_camino||_llega?150:0,left:0,right:0}};
 }
 function vehSeguir(ahora){ // devuelve true si todavía le falta girar
+  if(mapa.dedos&&Date.now()-mapa.dedoT>4000) mapa.dedos=0; // quedó anotado un dedo que ya no está
+  if(mapa.gesto&&!mapa.dedos&&!mapa.gl.isMoving()) mapa.gesto=false;
   if(!mapa.moderno||!_seguirAuto||mapa.gesto||mapa.dedos) return false; // con un dedo apoyado la cámara espera: si no, corta el gesto
   if(ahora<mapa.camHasta) return true;
   const dt=Math.min(200,ahora-_camT);if(dt<28) return true; // 30 cuadros por segundo alcanzan y cuidan la batería
@@ -178,6 +180,7 @@ function vehRetomar(lat,lng,acc){
 document.getElementById('mapa').addEventListener('touchstart',()=>{_segP=null;},{passive:true,capture:true}); // cada toque empieza la espera de nuevo
 function vehMover(lat,lng,acc,heading){
   vehMoverA(lat,lng,acc,heading);
+  gpsAnotarDato(acc,heading);
   if(mapa&&_veh&&_autoMarker){vehRetomar(lat,lng,acc);pintarSeguir();}
 }
 function vehMoverA(lat,lng,acc,heading){

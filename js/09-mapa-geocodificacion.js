@@ -136,7 +136,7 @@ function repararMapa(intento){
 function renderMapa(noFit){
   if(typeof renderListasMapa==='function') renderListasMapa();
   if(!mapa)return;
-  caminoRevisar();
+  caminoRevisar();llegadaPintar();
   markersLayer.clearLayers();
 
   const conGeo = puntos.filter(p=>p.lat&&p.lng);

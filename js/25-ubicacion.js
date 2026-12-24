@@ -298,6 +298,14 @@ function proxBarClick(){
   else openPl(_proxCercano.p.id);
 }
 
+// Con el mapa abierto hace falta el GPS aunque no queden visitas o el aviso esté apagado
+const proxHaceFalta=()=>(proxOn()&&typeof faltanVisitar==='function'&&faltanVisitar().length>0)||(!!mapa&&_tabPos===2&&!document.hidden);
+// El iPhone deja de mandar la ubicación cuando la app vuelve de atrás (Maps, WhatsApp, pantalla apagada) y no avisa: hay que pedirla de nuevo
+let _proxDespTs=0;
+function proxDespertar(){
+  if(document.hidden||_proxWatch===null||_proxEstado==='denegado'||!navigator.geolocation||Date.now()-_proxDespTs<4000) return;
+  _proxDespTs=Date.now();_proxAlta=true;gpsAnotar('GPS pedido de nuevo');proxIniciarWatch(false);
+}
 function proxEvaluar(lat,lng,acc,heading){
   _proxUltimoFixTs=Date.now();
   _proxEstado='activo';
@@ -306,7 +314,8 @@ function proxEvaluar(lat,lng,acc,heading){
   if(typeof _ultimaUbic!=='undefined') _ultimaUbic={lat,lng};
   if(typeof actualizarAutoMapa==='function') actualizarAutoMapa(lat,lng,acc,heading);
   const faltan=typeof faltanVisitar==='function'?faltanVisitar():[];
-  if(!faltan.length){proxDetener();return;}
+  if(!proxHaceFalta()){proxDetener();return;}
+  if(typeof llegadaMover==='function') llegadaMover(lat,lng);
   for(const [id,st] of _proxAvisados.entries()){
     const p=faltan.find(x=>String(x.id)===id);
     if(p&&distM(lat,lng,p.lat,p.lng)>PROX_SALIR_M) st.lejos=true;
@@ -320,7 +329,7 @@ function proxEvaluar(lat,lng,acc,heading){
   }
   _proxCercano=masCerca;
   renderProxBar();
-  if(!mejor) return;
+  if(!mejor||!proxOn()) return;
   if(typeof dpEsNavegante==='function'&&dpEsNavegante()){
     proxMarcarVisto(mejor.p.id);
     proxSonar();
@@ -338,7 +347,7 @@ function proxEvaluar(lat,lng,acc,heading){
   proxSonar();
   try{if(navigator.vibrate)navigator.vibrate([180,80,180]);}catch(e){}
   if(typeof enviarNotif==='function') enviarNotif('📍 Estás llegando: '+titPunto(mejor.p),'A '+fmtDist(mejor.d)+(subPunto(mejor.p)?' · '+subPunto(mejor.p):''),'prox-'+mejor.p.id,mejor.p.id);
-  avisoParada(mejor.p,'Estás llegando',fmtDist(mejor.d));
+  if(dupla()) avisoParada(mejor.p,'Estás llegando',fmtDist(mejor.d));else llegadaAvisar(mejor.p,mejor.d);
 }
 
 function proxVigilarPermiso(){
@@ -354,7 +363,7 @@ function proxVigilarPermiso(){
 }
 
 function proxActualizar(forzar){
-  if(!proxOn()||!navigator.geolocation||!window.isSecureContext||!(typeof faltanVisitar==='function'&&faltanVisitar().length)){
+  if(!navigator.geolocation||!window.isSecureContext||!proxHaceFalta()){
     proxDetener();return;
   }
   if(_esIOS()&&!forzar&&!lsGet('sube:proxok')){
@@ -365,13 +374,14 @@ function proxActualizar(forzar){
   else renderProxBar();
   if(!_proxGuard){
     _proxGuard=setInterval(()=>{
-      if(document.hidden||!proxOn()||_proxEstado==='denegado'||!(typeof faltanVisitar==='function'&&faltanVisitar().length)) return;
+      if(document.hidden||_proxEstado==='denegado'||!proxHaceFalta()) return;
       if(_proxWatch===null) proxActualizar();
-      if(_proxEstado==='activo'&&Date.now()-_proxUltimoFixTs>10000&&navigator.geolocation){
+      if(_proxEstado==='activo'&&Date.now()-Math.max(_proxUltimoFixTs,_proxDespTs)>9000&&navigator.geolocation){
+        proxDespertar();
         navigator.geolocation.getCurrentPosition(
           pos=>proxEvaluar(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,pos.coords.heading),
           ()=>{},
-          {enableHighAccuracy:false,maximumAge:4000,timeout:4000}
+          {enableHighAccuracy:true,maximumAge:2000,timeout:8000}
         );
       }
     },5000);

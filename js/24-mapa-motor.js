@@ -128,9 +128,11 @@ class MapaGL{
     g.on('moveend',()=>{if(this.gesto&&!g.isMoving()) this.gesto=false;this.ordenar();this.pedirAlturas();});
     g.on('rotate',()=>this.brujula());
     // el segundo dedo suele llegar un instante después del primero: era para agrandar, no para arrastrar
-    this.el.addEventListener('touchstart',e=>{this.dedos=e.touches.length;if(e.touches.length>1&&Date.now()-_segSolto<500){_seguirAuto=true;_mapaArrastrado=false;pintarSeguir();}},{passive:true});
+    this.el.addEventListener('touchstart',e=>{this.dedos=e.touches.length;this.dedoT=Date.now();if(e.touches.length>1&&Date.now()-_segSolto<500){_seguirAuto=true;_mapaArrastrado=false;pintarSeguir();}},{passive:true});
     const soltar=e=>{this.dedos=e.touches.length;if(!this.dedos) setTimeout(()=>{if(mapa!==this||this.dedos) return;if(this.gesto&&!g.isMoving()) this.gesto=false;if(_seguirAuto) vehAndar();},400);};
-    this.el.addEventListener('touchend',soltar,{passive:true});this.el.addEventListener('touchcancel',soltar,{passive:true});
+    this.el.addEventListener('touchmove',()=>{this.dedoT=Date.now();},{passive:true});
+    // en toda la pantalla: si lo que tocaste se redibujó mientras tanto, el mapa no se entera de que lo soltaste
+    ['touchend','touchcancel'].forEach(ev=>{this.el.addEventListener(ev,soltar,{passive:true});document.addEventListener(ev,soltar,{passive:true,capture:true});});
     g.on('move',()=>vehPintar3d());
     g.on('style.load',()=>{this._alt=0;this.pedirAlturas();if(mapa===this) pintarCamino();});
     g.on('error',e=>{if(e&&e.sourceId==='m') this.fallas=(this.fallas||0)+1;});
@@ -175,7 +177,7 @@ class MapaGL{
   tema(){this.gl.setStyle(estiloMapa(),{diff:false});}
   brujula(){const e=document.getElementById('mapaAguja');if(e) e.style.transform='rotate('+(-this.gl.getBearing()).toFixed(1)+'deg)';}
 }
-const mapaGira=()=>lsGet('sube:mapagira')!==false;
+const mapaGira=()=>lsGet('sube:mapagira2')!==false; // (hasta la 136 era 'mapagira': un toque para acomodarlo lo dejaba apagado sin querer)
 function marcaMapa(ll,o){return mapa.moderno?new MarcaGL(ll,o):L.marker(ll,o);}
 function grupoMapa(){return mapa.moderno?mapa.grupo():L.layerGroup().addTo(mapa);}
 
@@ -223,10 +225,14 @@ function pintarBrujula(){
 }
 function tocarBrujula(){
   if(!mapa||!mapa.moderno) return;
-  const gira=!mapaGira();lsSet('sube:mapagira',gira);pintarBrujula();
+  // el que la toca manejando quiere que se acomode: solo se apaga si ya te estaba siguiendo y apuntando bien
+  const bien=_seguirAuto&&!mapa.gesto&&_veh&&_veh.conRumbo&&Math.abs(vehGiro(mapa.gl.getBearing(),_veh.rumbo))<20;
+  const gira=!mapaGira()||!bien;lsSet('sube:mapagira2',gira);pintarBrujula();_camRumbo=null;gpsAnotar('brújula '+(gira?'sí':'no'));
+  if(gira&&typeof proxDespertar==='function') proxDespertar();
   if(_veh&&_autoMarker){_seguirAuto=true;_mapaArrastrado=false;mapa.closePopup();mapa.setView([_veh.lat,_veh.lng],Math.max(mapa.getZoom(),gira?17:16));}
   else mapa.setView([mapa.getCenter().lat,mapa.getCenter().lng]);
-  showToast(gira?(_veh?'El mapa gira con vos':'El mapa va a girar cuando te muevas'):'Norte siempre arriba');
+  pintarSeguir();
+  showToast(gira?(_veh?'El mapa gira con vos':'El mapa va a girar cuando te muevas'):'Norte arriba. Tocá la brújula para que vuelva a girar');
 }
 
 // ── SIN SEÑAL: los cuadros de alrededor de cada punto quedan en el celular (los guarda el service worker)
