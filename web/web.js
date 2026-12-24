@@ -21,6 +21,17 @@ function elegir(t,foco){tabs.forEach(x=>{const si=x===t;x.setAttribute('aria-sel
 tabs.forEach((t,i)=>{t.onclick=()=>elegir(t);t.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft')elegir(tabs[1-i],true);};});
 if(ios) elegir(q('#t-ios'));
 
+// ── Comparador: 20 visitas en el orden de la lista y ordenadas (números calculados con el mismo ordenador de la app)
+const C=q('.cmp'),bo=q('#ordenar'),ckm=q('#cKm'),cmin=q('#cMin'),LISTA=[90.7,154],ORD=[34.5,64];let ahora=LISTA,vuelta=0,solo=0;
+const poner=(k,m)=>{ckm.textContent=k.toFixed(1).replace('.',',');m=Math.round(m);cmin.textContent=Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';};
+function comparar(si){
+  clearTimeout(solo);solo=-1;C.dataset.modo=si?'logimap':'lista';bo.setAttribute('aria-pressed',si);bo.textContent=si?'Ver el orden de la lista':'Ordenar las visitas';
+  const de=ahora,a=si?ORD:LISTA,v=++vuelta,t0=performance.now(),d=matchMedia('(prefers-reduced-motion:reduce)').matches?1:si?2400:700;ahora=a;
+  requestAnimationFrame(function paso(t){if(v!==vuelta)return;const u=Math.max(0,Math.min(1,(t-t0)/d)),w=1-(1-u)**3;poner(de[0]+(a[0]-de[0])*w,de[1]+(a[1]-de[1])*w);if(u<1)requestAnimationFrame(paso);});
+}
+bo.onclick=()=>comparar(C.dataset.modo==='lista');
+if(window.IntersectionObserver)new IntersectionObserver((e,o)=>{if(e[0].isIntersecting&&!solo){o.disconnect();solo=setTimeout(()=>comparar(true),3200);}},{threshold:.6}).observe(q('.mp')); // si no lo toca, se ordena solo
+
 // ── El día sobre la maqueta. La cámara está quieta: la ciudad es una serie de fotos que se funden (cambia la luz) y la camioneta va aparte, en 320 pasos cortos
 const V=q('.viaje'),E=q('.esc'),cv=q('#lienzo'),cx=cv.getContext('2d'),poster=q('#poster'),fijo=q('#fijo'),inst=q('#instalar'),cielos=todos('.cielo i'),partes=todos('[data-p]').map(e=>({e,p:+e.dataset.p,fo:e.classList.contains('fo'),o:-1}));
 const chico=innerWidth<=980,carpeta=chico?'img/dia-m/':'img/dia/',N=31,luces=[];let van=null;
@@ -47,7 +58,7 @@ let pedido=0,actual=-1,dibujado=-1,antes=0,altoV=0;
 const medir=()=>{altoV=V.offsetHeight-E.offsetHeight;};
 function meta(){const u=lim(scrollY/altoV)*5,k=Math.min(4,Math.floor(u));return(k+suave(lim((u-k-.1)/.8)))/5;} // cada hora descansa un rato antes de seguir
 function cuadro(t){
-  pedido=0;const f=inst.getBoundingClientRect(),v=V.getBoundingClientRect().bottom;fijo.classList.toggle('ver',v<innerHeight*.6&&f.top>innerHeight*.9||f.bottom<0);
+  pedido=0;const f=inst.getBoundingClientRect(),v=V.getBoundingClientRect().bottom;const k=C.getBoundingClientRect();fijo.classList.toggle('ver',k.bottom<innerHeight*.55&&f.top>innerHeight*.9||f.bottom<0); // no tapa el comparador
   const m=meta();if(actual<0||lento||v<0)actual=m;else actual+=(m-actual)*(1-Math.exp(-Math.min(50,t-antes||16)/85)); // sigue al dedo con un poquito de inercia
   antes=t;if(Math.abs(m-actual)<.0002)actual=m;
   if(actual!==dibujado&&v>0){

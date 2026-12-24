@@ -382,7 +382,7 @@ const CSP=[
   "object-src 'none'","base-uri 'none'","form-action 'self'","frame-ancestors 'self'"].join('; ');
 const PERMISOS='geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), serial=(), bluetooth=(), midi=()';
 // La página de LogiMap (carpeta web/): se ve en logimap.app y también en app.logimap.app/web/
-const WEB_PUBLICO=/^(?:index\.html|web\.css|web\.js|robots\.txt|sitemap\.xml|img\/(?:dia\/|dia-m\/)?[\w-]+\.(?:webp|svg|png|jpg))$/;
+const WEB_PUBLICO=/^(?:index\.html|web\.css|web\.js|vehiculos\.js|robots\.txt|sitemap\.xml|img\/(?:dia\/|dia-m\/)?[\w-]+\.(?:webp|svg|png|jpg)|img\/vehiculos\/[a-z]+\.json)$/;
 const WEB_MIME={...MIME,'.txt':'text/plain; charset=utf-8','.xml':'application/xml; charset=utf-8'};
 const WEB_CSP="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 function paginaWeb(rel,req,res){
